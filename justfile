@@ -10,8 +10,8 @@ export PATH := env_var_or_default('HOME', '') / ".local/go/bin" + ":" + env_var_
 coverage_floor := "85"
 
 # Tools run at a pinned version, never added to go.mod.
-staticcheck := "honnef.co/go/tools/cmd/staticcheck@v0.8.1"
-govulncheck := "golang.org/x/vuln/cmd/govulncheck@v1.8.0"
+staticcheck := "honnef.co/go/tools/cmd/staticcheck@v0.8.2"
+govulncheck := "golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 
 # List the recipes
 default:
