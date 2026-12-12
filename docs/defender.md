@@ -158,6 +158,273 @@ use a profile with [your own app registration](authentication.md#your-own-app-re
 or have an admin consent the delegated permission for the Azure CLI's own app
 (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`).
 
+## Checking continuous rules offline
+
+```bash
+ldo-go xdr detections check                         # every rule in rules/
+ldo-go xdr detections check rules/email -o json
+```
+
+A rule whose `frequency` is `PT0S` runs continuously: Defender checks each event as it arrives,
+in near real time, rather than querying on a schedule. It runs one only when the query works on
+one event at a time, within the limits Microsoft lists in
+[Create and manage custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules):
+
+- one table from its list, read first, as the Terraform module also requires, so no `let`
+  before it (`IdentityInfo` is not on the list);
+- only the operators `where`, `extend`, `project`, `parse`, `parse-kv`, `project-away` and
+  `project-rename`, and the functions
+  [Azure Monitor's transformations](https://learn.microsoft.com/azure/azure-monitor/essentials/data-collection-transformations-structure)
+  allow: no `summarize`, `join`, `union` or `mv-expand`, and no `has_any`, `has_all`, `in~`
+  or `between`, for each of which the message says what to write instead;
+- no comments;
+- a regular expression written in the query as a quoted string, each backslash doubled
+  (`"\\d"` for `\d`), not verbatim (`@"\d"`);
+- not `EmailEvents`' `LatestDeliveryLocation` or `LatestDeliveryAction`.
+
+`check` names each problem at its line and column in the rule's file, in the same table as
+`ldo-go yaml check`'s, and exits 3 when there is one:
+
+```text
+FILE                                   LINE  COLUMN  SEVERITY  RULE                 MESSAGE
+-------------------------------------  ----  ------  --------  -------------------  -------------------------------------------------------------------------------------------------------------------
+rules/endpoint/event-log-cleared.yaml  14    62      error     continuous-operator  has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
+rules/endpoint/event-log-cleared.yaml  15    20      error     continuous-operator  in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead
+rules/endpoint/event-log-cleared.yaml  16    34      error     continuous-operator  has_any is not one of the operators a continuous rule may use: write has ... or has ... instead
+1 rule file(s), 1 continuous: 3 error(s), 0 warning(s)
+```
+
+A rule on a schedule may use all of KQL, and is not checked. Nothing signs in and the emulator
+is not needed: the query is read by ldo-go itself. Where Microsoft's pages disagree (the custom
+detections page shows a `summarize` as fit to run continuously, which the list it links to
+rules out), `check` follows the list. LibreDevOpsHelpers' `Test-LdoDetectionRule` checks the
+same, reading the query with Kusto.Language, and the two agree case for case.
+
+### Action types Defender writes
+
+```bash
+curl -fsSo action-types.json https://xdrinternals.com/ActionTypeSchema-latest.json
+ldo-go xdr detections check rules hunts --action-types action-types.json
+ldo-go xdr detections check --action-types action-types.json --action-types ours.yaml
+```
+
+A rule that compares `ActionType` with a value Defender never writes can never fire, and its
+tests pass all the same, since the rows they hold were written by the same hand as the query:
+`"SID History changed"` matches nothing, where Defender writes `"SID-History changed"`. With
+`--action-types`, `check` reads each value a query compares (`==`, `!=`, `=~`, `!~`, `in`,
+`in~`, `!in`, `!in~`, and `startswith`, `endswith`, `contains` and `has` with their `!` and
+`_cs` forms) against the list for the tables it reads, whatever its frequency:
+
+```text
+FILE                                       LINE  COLUMN  SEVERITY  RULE         MESSAGE
+-----------------------------------------  ----  ------  --------  -----------  ------------------------------------------------------------------------------------------------------------------------------
+rules/identity/sid-history-changed.yaml    15    25      error     action-type  "SID History changed" is not an action type of IdentityDirectoryEvents, as Defender's schema lists them: did you mean "SID-History changed"?
+hunts/network/beaconing.yaml               9     25      error     action-type  Defender writes "ConnectionSuccess": write it so, or compare with =~
+```
+
+Microsoft lists each table's action types only in the portal's schema reference.
+[XDRInternals](https://xdrinternals.com) publishes them as JSON, a list of `TableName` and
+`ActionTypes`, and any file of that shape, JSON or YAML, adds to it: repeat `--action-types`
+for a list of your own, of values Defender writes that the published one lacks. A query that
+reads a table with an `ActionType` column that no list covers, such as `CloudAppEvents`, whose
+action types are Office 365's audit operations, is not checked for them, since a value could be
+that table's. Values in a `let`, or built in the query, are not read. Hunt files can be checked
+too: this is all that applies to them.
+
+## Testing custom detections offline
+
+```bash
+docker run -d -e ACCEPT_EULA=Y -p 8080:8080 mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest
+ldo-go xdr detections test                          # every rule in rules/, with its tests in tests/
+ldo-go xdr detections test rules/endpoint --case "Word launches encoded PowerShell"
+ldo-go xdr detections test --tables tables.json -o json
+```
+
+`test` runs custom detection rules, in the layout of
+[terraform-msgraph-xdr-custom-detection-rules](https://github.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules),
+against rows a test file gives, in Microsoft's
+[Kusto emulator](https://learn.microsoft.com/en-us/azure/data-explorer/kusto-emulator-overview):
+the Kusto engine in a container on your own machine. No tenant is needed, so a rule can be
+proved to fire, and to stay quiet, before it is deployed, in CI as well as at your desk.
+Starting the emulator accepts Microsoft's licence for it (`ACCEPT_EULA=Y`); Podman works as
+Docker does.
+
+**Test files.** Each rule's tests are a YAML file of the same name anywhere under `tests/`
+(`--tests` names another folder): Terraform names a rule by its file name, so the names are
+unique. A file holds cases, each with the rows, by table, that the rule runs on:
+
+```yaml
+cases:
+  - name: Word launches encoded PowerShell
+    description: The phishing pattern the rule is for.
+    expect: alert                 # or no_alert
+    count: 1                      # optional: exactly this many rows
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -10m         # ten minutes before the run; or now, or 2026-12-01T10:00:00Z
+          ReportId: 101
+          DeviceId: device-1
+          DeviceName: finance-pc-07
+          InitiatingProcessFileName: WINWORD.EXE
+          FileName: powershell.exe
+          ProcessCommandLine: powershell.exe -NoP -enc SQBFAFgA
+  - name: An admin runs encoded PowerShell from a terminal
+    expect: no_alert
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -5m
+          InitiatingProcessFileName: WindowsTerminal.exe
+          FileName: pwsh.exe
+          ProcessCommandLine: pwsh -enc SQBFAFgA
+```
+
+A column a row leaves out is empty. Write a good case and a lookalike that must not alert
+for every rule: the lookalike is what keeps a rule quiet in a real estate.
+
+**What passes.** Each case runs alone in a scratch database, which is dropped at the end: its
+rows are loaded, the rule's query runs, and the case passes when it alerts (or not) as
+expected and its result has the columns Defender needs to raise the alert and every column
+the rule maps. Defender needs `Timestamp` always, with `DeviceId` and `ReportId` for a
+Device table, nothing more for an Alert table, and `ReportId` for any other. A rule with no
+tests fails, and so does anything wrong in a test file, each problem with its line and
+column: a table or column that does not exist (with the name you probably meant), a value
+of the wrong type (a quoted number, a time that is not one), a key a case does not have.
+
+**A query the engine refuses.** Each rule's query runs once on empty tables before its cases.
+If the engine refuses it, that is one failure for the rule, at the line and column in the rule's
+file, and its cases do not run, since they would all fail alike:
+
+```text
+rules/endpoint/event-log-cleared.yaml:14:5: the query failed: SYN0002: Query operator expected.
+rules/endpoint/shadow-copies-deleted.yaml:14:43: the query failed: SEM0100: 'where' operator: Failed to resolve table or column or scalar or graph expression named 'ProcessCommandLin'; did you mean ProcessCommandLine?
+```
+
+The engine places a syntax error by its line in the query, which a `query: |` block keeps as
+lines of the file; a query written another way (`>`, or quoted) is placed at its start, with
+the place in the query said beside it. A name the engine cannot resolve is placed where the
+query first writes it, with the table or column you probably meant.
+
+**Tables.** The emulator holds Defender's tables as advanced hunting has them: 41 of them,
+from the schemas Microsoft publishes for testing Sentinel's KQL
+([Files from Microsoft](development.md#files-from-microsoft)),
+without the columns a Log Analytics workspace adds (`TimeGenerated`, `TenantId` and the
+like), since a rule reading those runs only where Sentinel keeps a copy. A table it does not
+have, or one of your own, goes in a file given with `--tables`:
+
+```json
+{"tables": {"MyTable": {"Timestamp": "datetime", "ReportId": "long", "Detail": "string"}}}
+```
+
+`--engine` (or `LDO_KUSTO_ENGINE`) gives the emulator's address, `http://localhost:8080` by
+default; it must be on this machine, since the tests make and drop a database there.
+`test` exits 3 when a case fails, and 1 when the emulator cannot be reached.
+
+## Exclusions
+
+```bash
+ldo-go xdr detections check rules --exclusions exclusions
+ldo-go xdr detections test --exclusions exclusions
+```
+
+A rule that alerts on a service account doing its job is usually tuned by editing its query,
+and why, who asked and when to look again are lost in the diff. An exclusion keeps them beside
+the values it leaves out, in a file of its own:
+
+```yaml
+exclusions:
+  - kind: accounts                          # one of the rule's entity mapping groups
+    values: [svc-backup@contoso.com]
+    rules: [privileged-group-member-added]  # by id or file name, or ["*"] for every rule
+    reason: The backup service adds itself to Backup Operators each night.
+    expires: "2027-03-31"                   # the last day it applies (UTC), quoted
+    ticket: CHG0012345                      # optional
+    columns: [TargetAccountUpn]             # optional: only these of its mapped columns
+```
+
+Each value is compared, in any case, with every column the rule maps for that kind (`upn_column`,
+`name_column`, `sid_column` and the rest, for `accounts`), or only with the columns that
+`columns` names. Narrow an account to the column that means what you want to leave out: a
+service account that adds members is the account making the change, not the one changed, and
+leaving out the account changed would hide an attacker adding that account to a group. The
+exclusions that apply to a rule become one `where` on the end of its query, which a continuous
+rule may use too. A value is text: quote a number, and `yes`, `no`, `on` or `off`, which
+Terraform reads as true or false:
+
+```text
+| where tolower(tostring(TargetAccountUpn)) !in (@"svc-backup@contoso.com")
+```
+
+[terraform-msgraph-xdr-custom-detection-rules](https://github.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules)
+appends the same line at deploy, from the same files, from version 4.1.0. Its tests and ldo-go's
+meet the same cases, so what you test is what is deployed.
+
+`test --exclusions` runs each rule as it is deployed, with the exclusions in force applied,
+so a test case shows whether an exclusion hides an alert it should not. `check --exclusions`
+checks each file as it is written, and each exclusion against the rules: one past its date is
+an error, since it is no longer applied, and one within 30 days of it a warning, so it is
+renewed or let lapse on purpose. So is naming a rule there is not (with the name you probably
+meant), or one that maps nothing of the exclusion's kind, or a column no rule it applies to
+maps. Check the whole rules folder, so that every rule an exclusion names is among those
+checked. Write `"*"` quoted: unquoted, YAML reads it as an alias. Quote the date too, or
+Terraform's `yamldecode` makes it a time (`2027-03-31T00:00:00Z`), which the module reads as its
+day all the same, and `ldo-go yaml check` warns of it. An exclusion past its date stops applying at
+the first deploy after it, so plan on a schedule.
+
+## Testing hunting queries offline
+
+```bash
+ldo-go xdr hunts test                               # every hunt in hunts/, with its tests in tests/
+ldo-go xdr hunts test hunts/endpoint --case "A parent seen on one device"
+ldo-go yaml get hunts/endpoint/rare-parent-of-shell.yaml query | ldo-go xdr hunt   # run one in the tenant
+```
+
+A hunt is a hunting query kept as a YAML file, so a team can review, reuse and test it like a
+rule. `hunts test` reads only its `query`; anything else in the file (the question it answers,
+its ATT&CK techniques, what to do with its rows) is yours to keep, and to check with
+`ldo-go yaml check --schema` against a schema of your own:
+
+```yaml
+title: Shells started by rare parents
+query: |
+  DeviceProcessEvents
+  | where FileName in~ ("cmd.exe", "powershell.exe")
+  | summarize Devices = dcount(DeviceId) by Parent = tolower(InitiatingProcessFileName)
+  | where Devices <= 2
+```
+
+Its tests run in the Kusto emulator as a rule's do (see
+[Testing custom detections offline](#testing-custom-detections-offline): the same test file
+layout, rows, times and `--tables`), with two differences. A case expects `rows` or `no_rows`,
+not an alert, and may name the `columns` its result must have. And a hunt may summarise, so
+its result need not have the columns Defender needs to raise an alert:
+
+```yaml
+cases:
+  - name: A parent seen on one device
+    expect: rows                  # or no_rows
+    count: 1                      # optional: exactly this many rows
+    columns: [Parent, Devices]    # optional: the result has these
+    rows:
+      DeviceProcessEvents:
+        - Timestamp: -1h
+          DeviceId: device-1
+          InitiatingProcessFileName: updater.exe
+          FileName: cmd.exe
+  - name: The same parent in any case is one parent
+    expect: no_rows
+    rows:
+      DeviceProcessEvents:
+        - {Timestamp: -1h, DeviceId: d1, InitiatingProcessFileName: excel.exe, FileName: cmd.exe}
+        - {Timestamp: -1h, DeviceId: d2, InitiatingProcessFileName: excel.exe, FileName: cmd.exe}
+        - {Timestamp: -1h, DeviceId: d3, InitiatingProcessFileName: EXCEL.EXE, FileName: cmd.exe}
+```
+
+The second case is the kind worth writing: without `tolower`, `summarize` counts `excel.exe`
+and `EXCEL.EXE` as two parents, each rare, and the hunt reports both. Only the real engine
+shows that, which is why hunts are tested in it. A hunt with no tests, anything wrong in a
+test file and a query the engine refuses fail, each at its line and column, and `hunts test`
+exits 3 when a case fails, and 1 when the emulator cannot be reached.
+
 ## MDE Client Analyzer results
 
 Microsoft's [MDE Client Analyzer](https://learn.microsoft.com/defender-endpoint/overview-client-analyzer)

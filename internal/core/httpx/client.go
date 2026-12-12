@@ -445,8 +445,11 @@ func origin(address *url.URL) string {
 	return address.Scheme + "://" + strings.ToLower(address.Hostname()) + ":" + port
 }
 
+// isLocal reports whether a host is this machine: localhost however it is cased (Python's
+// urlsplit lower-cases a host name, and Go's url.Parse keeps it as written), or a loopback
+// or link-local address.
 func isLocal(host string) bool {
-	if host == "localhost" {
+	if strings.EqualFold(host, "localhost") {
 		return true
 	}
 	address := net.ParseIP(host)

@@ -1,0 +1,13 @@
+{
+  "status": "Succeeded",
+  "outputs": {
+    "statusCode": 200,
+    "body": {
+      "title": "Phish reported",
+      "hosts": [
+        "web01",
+        "web02"
+      ]
+    }
+  }
+}

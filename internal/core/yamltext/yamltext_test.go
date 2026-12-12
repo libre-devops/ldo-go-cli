@@ -2,6 +2,7 @@ package yamltext
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -54,8 +55,31 @@ func TestFloatsAsPythonWritesThem(t *testing.T) {
 		t.Error("numbers")
 	}
 	// Too big for a float is infinity, as Python's json reads it.
-	if number("1e400") != "Infinity" || number("-1e400") != "-Infinity" || number("-1e-400") != "-0.0" || number("1e+x") != "1e+x" {
+	// which YAML spells .inf, and what is not a number .nan: JSON's own words for them
+	// are strings to a YAML reader.
+	if number("1e400") != ".inf" || number("-1e400") != "-.inf" || number("-1e-400") != "-0.0" || number("1e+x") != "1e+x" {
 		t.Error(number("1e400"), number("-1e-400"))
+	}
+	if got := Dumps([]any{math.NaN(), math.Inf(1), math.Inf(-1)}, 2, nil); got != "- .nan\n- .inf\n- -.inf\n" {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestAnObjectIsSetAndDeletedFromKeepingItsOrder(t *testing.T) {
+	object := Ordered{{"b", 1}, {"a", 2}}
+	object = object.Set("a", 3).Set("c", 4)
+	if strings.Join(object.Keys(), ",") != "b,a,c" || !object.Has("c") || object.Has("d") {
+		t.Error(object)
+	}
+	if value, _ := object.Get("a"); value != 3 {
+		t.Error(value)
+	}
+	without := object.Delete("a")
+	if strings.Join(without.Keys(), ",") != "b,c" || len(object) != 3 {
+		t.Error(without, object)
+	}
+	if same := object.Delete("missing"); len(same) != 3 {
+		t.Error(same)
 	}
 }
 

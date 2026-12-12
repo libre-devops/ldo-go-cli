@@ -1,0 +1,278 @@
+{
+  "about": "Workflow Definition Language expressions: the Python package's microsoft.logicapps.expressions.problems and the PowerShell module's twin. Each case is a string value from a definition and what Azure would make of the expressions it holds: [severity, rule, message] for each, in order. TFTPL_TOKEN is a Terraform template's ${...}, blanked.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "plain-text-is-no-expression",
+      "value": "Sophia Owen",
+      "problems": []
+    },
+    {
+      "name": "an-at-sign-inside-text-is-text",
+      "value": "mail soc@example.com",
+      "problems": []
+    },
+    {
+      "name": "a-whole-expression",
+      "value": "@parameters('customerName')",
+      "problems": []
+    },
+    {
+      "name": "interpolations-in-text",
+      "value": "First name: @{parameters('firstName')} Last name: @{parameters('lastName')}",
+      "problems": []
+    },
+    {
+      "name": "at-at-at-the-start-is-a-literal-at",
+      "value": "@@{not an expression",
+      "problems": []
+    },
+    {
+      "name": "at-at-brace-in-text-is-a-literal",
+      "value": "My age is @@{parameters('myAge')",
+      "problems": []
+    },
+    {
+      "name": "braces-in-quotes-do-not-close-an-interpolation",
+      "value": "@{concat('{', '}')}",
+      "problems": []
+    },
+    {
+      "name": "a-brace-in-an-interpolation-is-a-fault",
+      "value": "@{concat({)}",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @{concat({)}: \"{\" is not part of the language (character 10)"
+        ]
+      ]
+    },
+    {
+      "name": "two-quotes-are-a-quote",
+      "value": "@concat('it''s', 'x')",
+      "problems": []
+    },
+    {
+      "name": "indexing-safe-and-dotted",
+      "value": "@body('Read')?['value']?[0].id?.name",
+      "problems": []
+    },
+    {
+      "name": "numbers-negative-and-starting-with-a-point",
+      "value": "@add(sub(10.3, .3), -1)",
+      "problems": []
+    },
+    {
+      "name": "true-false-and-null",
+      "value": "@if(true, null, false)",
+      "problems": []
+    },
+    {
+      "name": "function-names-in-any-case",
+      "value": "@TOUPPER(triggerbody()?['title'])",
+      "problems": []
+    },
+    {
+      "name": "every-workflow-function-shorthand",
+      "value": "@{actionBody('A')}@{actionOutputs('A')}",
+      "problems": []
+    },
+    {
+      "name": "a-misspelt-function-names-the-one-meant",
+      "value": "@concatt('a', 'b')",
+      "problems": [
+        [
+          "error",
+          "expression-unknown-function",
+          "concatt() is not a function the workflow definition language has: did you mean concat()?"
+        ]
+      ]
+    },
+    {
+      "name": "an-unknown-function-with-none-close",
+      "value": "@frobnicate()",
+      "problems": [
+        [
+          "error",
+          "expression-unknown-function",
+          "frobnicate() is not a function the workflow definition language has"
+        ]
+      ]
+    },
+    {
+      "name": "a-function-inside-another-is-checked",
+      "value": "@toUpper(formatDatetim(utcNow(), 'yyyy'))",
+      "problems": [
+        [
+          "error",
+          "expression-unknown-function",
+          "formatDatetim() is not a function the workflow definition language has: did you mean formatDateTime()?"
+        ]
+      ]
+    },
+    {
+      "name": "each-interpolation-is-checked",
+      "value": "@{concatt('a')} and @{sbustring('b', 1)}",
+      "problems": [
+        [
+          "error",
+          "expression-unknown-function",
+          "concatt() is not a function the workflow definition language has: did you mean concat()?"
+        ],
+        [
+          "error",
+          "expression-unknown-function",
+          "sbustring() is not a function the workflow definition language has: did you mean substring()?"
+        ]
+      ]
+    },
+    {
+      "name": "a-deprecated-function-is-a-warning",
+      "value": "@decodeBase64('aGk=')",
+      "problems": [
+        [
+          "warning",
+          "expression-deprecated",
+          "decodeBase64() is deprecated: use base64ToString() instead"
+        ]
+      ]
+    },
+    {
+      "name": "a-missing-argument",
+      "value": "@concat('a', )",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @concat('a', ): a value is needed, not \")\" (character 14)"
+        ]
+      ]
+    },
+    {
+      "name": "a-missing-bracket",
+      "value": "@concat('a'",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @concat('a': it ends where \")\" or \",\" is needed (character 12)"
+        ]
+      ]
+    },
+    {
+      "name": "an-interpolation-never-closed",
+      "value": "Hello @{concat('a')",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read Hello @{concat('a'): its @{ is never closed with } (character 7)"
+        ]
+      ]
+    },
+    {
+      "name": "text-never-closed",
+      "value": "@concat('a)",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @concat('a): \"'\" is not part of the language (character 9)"
+        ]
+      ]
+    },
+    {
+      "name": "no-object-literals",
+      "value": "@string( { \"name\": \"Sophie Owen\" } )",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @string( { \"name\": \"Sophie Owen\" } ): \"{\" is not part of the language (character 10)"
+        ]
+      ]
+    },
+    {
+      "name": "a-function-needs-brackets",
+      "value": "@body",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @body: body is not a value: a function is called with brackets, body(...) (character 2)"
+        ]
+      ]
+    },
+    {
+      "name": "something-after-the-expression",
+      "value": "@body('a') body('b')",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @body('a') body('b'): \"body\" follows the end of it (character 12)"
+        ]
+      ]
+    },
+    {
+      "name": "an-empty-expression",
+      "value": "@",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @: it is empty"
+        ]
+      ]
+    },
+    {
+      "name": "an-empty-interpolation",
+      "value": "Hi @{}",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @{}: it is empty"
+        ]
+      ]
+    },
+    {
+      "name": "a-property-name-after-a-dot",
+      "value": "@body('a').['b']",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read @body('a').['b']: a property name is needed after \".\", not \"[\" (character 12)"
+        ]
+      ]
+    },
+    {
+      "name": "a-template-token-is-a-value",
+      "value": "@equals(TFTPL_TOKEN, 1)",
+      "problems": []
+    },
+    {
+      "name": "a-template-token-in-a-name-is-passed-over",
+      "value": "@TFTPL_TOKEN_lookup('x')",
+      "problems": []
+    },
+    {
+      "name": "an-expression-a-template-token-leaves-unreadable-is-passed-over",
+      "value": "@{concat('a', TFTPL_TOKEN TFTPL_TOKEN)}",
+      "problems": []
+    },
+    {
+      "name": "a-long-expression-is-shown-around-its-fault",
+      "value": "@concat('part 0', 'part 1', 'part 2', 'part 3', 'part 4', 'part 5', 'part 6', 'part 7', 'part 8', 'part 9', 'part 10', 'part 11', , 'end')",
+      "problems": [
+        [
+          "error",
+          "expression-syntax",
+          "cannot read ...rt 8', 'part 9', 'part 10', 'part 11', , 'end'): a value is needed, not \",\" (character 131)"
+        ]
+      ]
+    }
+  ]
+}

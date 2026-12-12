@@ -1,0 +1,719 @@
+{
+  "about": "Applying exclusions to custom detection rules: the Python package's microsoft.detections.exclusions (xdr detections test and check --exclusions) and the Terraform module terraform-msgraph-xdr-custom-detection-rules (its exclusions variable), which must append the same line to the same rules. kinds are the entity mapping groups an exclusion may name. Each case gives the day it is applied on (today, UTC), the rules, each with its file under the rules folder and what it holds, the exclusions, and each rule's query as it is deployed, by the rule's id as the module keys it (its id field, or else its file name). A value is lowered as Kusto's tolower lowers it, since that is what the line compares it with: each character on its own (a capital sigma is the same small sigma wherever it stands) and the dotted capital I, U+0130, kept; and a column's values are listed in order of code point.",
+  "version": 1,
+  "kinds": [
+    "accounts",
+    "amazon_resources",
+    "azure_resources",
+    "cloud_applications",
+    "dns",
+    "files",
+    "google_cloud_resources",
+    "hosts",
+    "ips",
+    "mail_clusters",
+    "mail_messages",
+    "mailboxes",
+    "oauth_applications",
+    "processes",
+    "registry_values",
+    "security_groups",
+    "urls"
+  ],
+  "cases": [
+    {
+      "name": "an-account-on-every-column-it-maps",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "identity/group-added.yaml",
+          "rule": {
+            "display_name": "Group added",
+            "frequency": "PT1H",
+            "query": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "PrivilegeEscalation",
+                  "techniques": [
+                    "T1098"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "accounts": [
+                  {
+                    "upn_column": "TargetAccountUpn"
+                  },
+                  {
+                    "name_column": "AccountName",
+                    "nt_domain_column": "AccountDomain"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "accounts",
+          "values": [
+            "svc-backup@contoso.com"
+          ],
+          "rules": [
+            "group-added"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "group-added": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n| where tolower(tostring(AccountDomain)) !in (@\"svc-backup@contoso.com\") and tolower(tostring(AccountName)) !in (@\"svc-backup@contoso.com\") and tolower(tostring(TargetAccountUpn)) !in (@\"svc-backup@contoso.com\")"
+      }
+    },
+    {
+      "name": "narrowed-to-a-column",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "identity/group-added.yaml",
+          "rule": {
+            "display_name": "Group added",
+            "frequency": "PT1H",
+            "query": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "PrivilegeEscalation",
+                  "techniques": [
+                    "T1098"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "accounts": [
+                  {
+                    "upn_column": "TargetAccountUpn"
+                  },
+                  {
+                    "name_column": "AccountName",
+                    "nt_domain_column": "AccountDomain"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "accounts",
+          "values": [
+            "SVC-Backup@Contoso.com"
+          ],
+          "rules": [
+            "group-added"
+          ],
+          "columns": [
+            "TargetAccountUpn"
+          ],
+          "ticket": "CHG0012345",
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "group-added": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n| where tolower(tostring(TargetAccountUpn)) !in (@\"svc-backup@contoso.com\")"
+      }
+    },
+    {
+      "name": "every-rule-that-maps-the-kind",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "endpoint/psexec.yaml",
+          "rule": {
+            "display_name": "Psexec",
+            "frequency": "PT1H",
+            "query": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.002"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ],
+                "accounts": [
+                  {
+                    "name_column": "AccountName"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "file": "network/rdp.yaml",
+          "rule": {
+            "display_name": "Rdp",
+            "frequency": "PT1H",
+            "query": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.001"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "file": "identity/group-added.yaml",
+          "rule": {
+            "display_name": "Group added",
+            "frequency": "PT1H",
+            "query": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "PrivilegeEscalation",
+                  "techniques": [
+                    "T1098"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "accounts": [
+                  {
+                    "upn_column": "TargetAccountUpn"
+                  },
+                  {
+                    "name_column": "AccountName",
+                    "nt_domain_column": "AccountDomain"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "JUMP01",
+            "jump01.contoso.com"
+          ],
+          "rules": [
+            "*"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "psexec": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n| where tolower(tostring(DeviceId)) !in (@\"jump01\", @\"jump01.contoso.com\") and tolower(tostring(DeviceName)) !in (@\"jump01\", @\"jump01.contoso.com\")",
+        "rdp": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceId)) !in (@\"jump01\", @\"jump01.contoso.com\") and tolower(tostring(DeviceName)) !in (@\"jump01\", @\"jump01.contoso.com\")",
+        "group-added": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n"
+      }
+    },
+    {
+      "name": "named-by-id-or-file-name",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "endpoint/psexec.yaml",
+          "rule": {
+            "id": "lateral-psexec",
+            "display_name": "Psexec",
+            "frequency": "PT1H",
+            "query": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.002"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "file": "network/rdp.yaml",
+          "rule": {
+            "id": "4021",
+            "display_name": "Rdp",
+            "frequency": "PT1H",
+            "query": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.001"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "build01"
+          ],
+          "rules": [
+            "lateral-psexec"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        },
+        {
+          "kind": "hosts",
+          "values": [
+            "build02"
+          ],
+          "rules": [
+            "rdp"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "lateral-psexec": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n| where tolower(tostring(DeviceId)) !in (@\"build01\") and tolower(tostring(DeviceName)) !in (@\"build01\")",
+        "4021": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceId)) !in (@\"build02\") and tolower(tostring(DeviceName)) !in (@\"build02\")"
+      }
+    },
+    {
+      "name": "values-merged-by-column",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "endpoint/psexec.yaml",
+          "rule": {
+            "display_name": "Psexec",
+            "frequency": "PT1H",
+            "query": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.002"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ],
+                "accounts": [
+                  {
+                    "name_column": "AccountName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "srv02",
+            "SRV01"
+          ],
+          "rules": [
+            "psexec"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        },
+        {
+          "kind": "hosts",
+          "values": [
+            "srv01",
+            "Ä-host",
+            "say \"hi\""
+          ],
+          "rules": [
+            "psexec"
+          ],
+          "columns": [
+            "DeviceName"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        },
+        {
+          "kind": "accounts",
+          "values": [
+            "o'brien"
+          ],
+          "rules": [
+            "psexec"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "psexec": "DeviceProcessEvents\n| where FileName =~ \"psexec.exe\"\n| project Timestamp, ReportId, DeviceId, DeviceName, AccountName\n| where tolower(tostring(AccountName)) !in (@\"o'brien\") and tolower(tostring(DeviceId)) !in (@\"srv01\", @\"srv02\") and tolower(tostring(DeviceName)) !in (@\"say \"\"hi\"\"\", @\"srv01\", @\"srv02\", @\"ä-host\")"
+      }
+    },
+    {
+      "name": "in-force-to-the-end-of-its-day",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "network/rdp.yaml",
+          "rule": {
+            "display_name": "Rdp",
+            "frequency": "PT1H",
+            "query": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.001"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "today01"
+          ],
+          "rules": [
+            "rdp"
+          ],
+          "reason": "Ends today.",
+          "expires": "2027-01-15"
+        },
+        {
+          "kind": "hosts",
+          "values": [
+            "yesterday01"
+          ],
+          "rules": [
+            "rdp"
+          ],
+          "reason": "Ended.",
+          "expires": "2027-01-14"
+        }
+      ],
+      "queries": {
+        "rdp": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceId)) !in (@\"today01\") and tolower(tostring(DeviceName)) !in (@\"today01\")"
+      }
+    },
+    {
+      "name": "a-rule-nothing-applies-to-is-unchanged",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "email/phish.yaml",
+          "rule": {
+            "display_name": "Phish",
+            "frequency": "PT1H",
+            "query": "EmailEvents\n| where ThreatTypes has \"Phish\"\n| project Timestamp, ReportId, NetworkMessageId, RecipientEmailAddress\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "InitialAccess",
+                  "techniques": [
+                    "T1566.001"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "mailboxes": [
+                  {
+                    "primary_address_column": "RecipientEmailAddress"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "file": "identity/group-added.yaml",
+          "rule": {
+            "display_name": "Group added",
+            "frequency": "PT1H",
+            "query": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "PrivilegeEscalation",
+                  "techniques": [
+                    "T1098"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "accounts": [
+                  {
+                    "upn_column": "TargetAccountUpn"
+                  },
+                  {
+                    "name_column": "AccountName",
+                    "nt_domain_column": "AccountDomain"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "accounts",
+          "values": [
+            "svc"
+          ],
+          "rules": [
+            "*"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        },
+        {
+          "kind": "mailboxes",
+          "values": [
+            "old@contoso.com"
+          ],
+          "rules": [
+            "phish"
+          ],
+          "reason": "Ended.",
+          "expires": "2026-12-31"
+        }
+      ],
+      "queries": {
+        "phish": "EmailEvents\n| where ThreatTypes has \"Phish\"\n| project Timestamp, ReportId, NetworkMessageId, RecipientEmailAddress\n",
+        "group-added": "IdentityDirectoryEvents\n| where ActionType == \"Group Membership changed\"\n| project Timestamp, ReportId, TargetAccountUpn, AccountName, AccountDomain\n| where tolower(tostring(AccountDomain)) !in (@\"svc\") and tolower(tostring(AccountName)) !in (@\"svc\") and tolower(tostring(TargetAccountUpn)) !in (@\"svc\")"
+      }
+    },
+    {
+      "name": "trailing-space-is-trimmed-first",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "network/rdp.yaml",
+          "rule": {
+            "display_name": "Rdp",
+            "frequency": "PT1H",
+            "query": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName  \n\n\t\n",
+            "alert": {
+              "severity": "high",
+              "mitre": [
+                {
+                  "tactic": "LateralMovement",
+                  "techniques": [
+                    "T1021.001"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "device_id_column": "DeviceId",
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "jump01"
+          ],
+          "rules": [
+            "rdp"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "rdp": "DeviceNetworkEvents\n| where RemotePort == 3389\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceId)) !in (@\"jump01\") and tolower(tostring(DeviceName)) !in (@\"jump01\")"
+      }
+    },
+    {
+      "name": "letters-lowered-as-kusto-lowers-them",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "endpoint/scripts.yaml",
+          "rule": {
+            "display_name": "Scripts",
+            "frequency": "PT1H",
+            "query": "DeviceProcessEvents\n| project Timestamp, ReportId, DeviceId, DeviceName\n",
+            "alert": {
+              "severity": "low",
+              "mitre": [
+                {
+                  "tactic": "Execution",
+                  "techniques": [
+                    "T1059"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "İSTANBUL-PC",
+            "ΟΔΟΣ",
+            "STRAẞE",
+            "ÉCOLE-01"
+          ],
+          "rules": [
+            "scripts"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "scripts": "DeviceProcessEvents\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceName)) !in (@\"straße\", @\"école-01\", @\"İstanbul-pc\", @\"οδοσ\")"
+      }
+    },
+    {
+      "name": "values-in-order-of-code-point",
+      "today": "2027-01-15",
+      "rules": [
+        {
+          "file": "endpoint/scripts.yaml",
+          "rule": {
+            "display_name": "Scripts",
+            "frequency": "PT1H",
+            "query": "DeviceProcessEvents\n| project Timestamp, ReportId, DeviceId, DeviceName\n",
+            "alert": {
+              "severity": "low",
+              "mitre": [
+                {
+                  "tactic": "Execution",
+                  "techniques": [
+                    "T1059"
+                  ]
+                }
+              ],
+              "entity_mappings": {
+                "hosts": [
+                  {
+                    "name_column": "DeviceName"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "kind": "hosts",
+          "values": [
+            "ａbc",
+            "😀",
+            "zebra"
+          ],
+          "rules": [
+            "scripts"
+          ],
+          "reason": "Expected behaviour.",
+          "expires": "2027-06-30"
+        }
+      ],
+      "queries": {
+        "scripts": "DeviceProcessEvents\n| project Timestamp, ReportId, DeviceId, DeviceName\n| where tolower(tostring(DeviceName)) !in (@\"zebra\", @\"ａbc\", @\"😀\")"
+      }
+    }
+  ]
+}

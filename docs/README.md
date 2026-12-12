@@ -27,12 +27,14 @@
 | [Jira and Confluence](atlassian.md) | `jira ...`, `confluence ...` |
 | [Message Center and Planner](message-center.md) | `news ...`, `planner ...` |
 | [Terraform modules](terraform.md) | `terraform sort`, `terraform docs` |
+| [JSON and YAML](json-and-yaml.md) | `json show`, `get`, `check`, `merge`; `yaml show`, `get`, `check` |
 
 ## Working on it
 
 | Page | What it covers |
 | --- | --- |
 | [Development](development.md) | building, the `just` recipes, the tests and their fakes, the self-test, CI and releasing |
+| [Logic App validation notes](logic-app-validation-notes.md) | why each Logic App check exists, the engine behaviour they and `logicapp eval` rest on, and the checks to come |
 | [AI.md](../AI.md) | the conventions, for people and for AI coding assistants alike |
 | [Contributing](../CONTRIBUTING.md) | how to propose a change |
 | [Security](../SECURITY.md) | reporting a vulnerability, and what the tool does and does not do with your data |

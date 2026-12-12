@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"syscall"
 )
 
 const bom = "\xef\xbb\xbf"
@@ -82,8 +83,13 @@ func Write(file File, text string) error {
 	return nil
 }
 
-// reason is an operating system error without the path it repeats.
+// reason is an operating system error without the path it repeats, in the system's own
+// words for it (No such file or directory), as Python's strerror gives them.
 func reason(err error) string {
+	var number syscall.Errno
+	if errors.As(err, &number) {
+		return systemWords(number.Error())
+	}
 	var path *fs.PathError
 	if errors.As(err, &path) {
 		return path.Err.Error()
@@ -93,4 +99,14 @@ func reason(err error) string {
 		return link.Err.Error()
 	}
 	return err.Error()
+}
+
+// systemWords is an error number's text as the C library writes it. Go keeps the same
+// words with the first letter lowered (unless the word is all capitals), so raising it
+// gives them back.
+func systemWords(text string) string {
+	if len(text) < 2 || text[0] < 'a' || text[0] > 'z' || text[1] < 'a' || text[1] > 'z' {
+		return text
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
 }

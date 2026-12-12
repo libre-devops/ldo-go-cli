@@ -164,7 +164,7 @@ func logicappValidate(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			document, err := logicapps.Load(args[0])
+			document, err := logicapps.Load(pathText(args[0]))
 			if err != nil {
 				return err
 			}

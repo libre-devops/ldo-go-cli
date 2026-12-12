@@ -1,0 +1,104 @@
+{
+  "definition": {
+    "triggers": {
+      "manual": {
+        "type": "Request"
+      }
+    },
+    "actions": {
+      "Read": {
+        "type": "Http",
+        "runAfter": {}
+      },
+      "Each": {
+        "type": "Foreach",
+        "foreach": "@body('Read')",
+        "runAfter": {
+          "Read": [
+            "Succeeded"
+          ]
+        },
+        "actions": {
+          "Get": {
+            "type": "Http"
+          },
+          "Keep": {
+            "type": "Query",
+            "inputs": {
+              "from": "@body('Get')",
+              "where": "@true"
+            },
+            "runAfter": {
+              "Get": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Decide": {
+            "type": "If",
+            "expression": "@true",
+            "runAfter": {
+              "Keep": [
+                "Succeeded"
+              ]
+            },
+            "actions": {
+              "Yes": {
+                "type": "Compose"
+              },
+              "Then": {
+                "type": "Compose",
+                "runAfter": {
+                  "Yes": [
+                    "Succeeded"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "actions": {
+                "No": {
+                  "type": "Compose"
+                }
+              }
+            }
+          },
+          "Route": {
+            "type": "Switch",
+            "expression": "@item()",
+            "runAfter": {
+              "Decide": [
+                "Succeeded"
+              ]
+            },
+            "cases": {
+              "a": {
+                "actions": {
+                  "CaseA": {
+                    "type": "Compose"
+                  }
+                }
+              },
+              "b": {
+                "actions": {
+                  "CaseB": {
+                    "type": "Compose"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Done": {
+        "type": "Compose",
+        "runAfter": {
+          "Each": [
+            "Succeeded",
+            "Failed"
+          ]
+        }
+      }
+    }
+  }
+}

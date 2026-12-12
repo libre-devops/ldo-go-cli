@@ -1,0 +1,1414 @@
+{
+  "about": "Reading YAML: the Python package's core.yaml_reader and the PowerShell module's YAML reader. Each case gives YAML text and what reading it gives: the documents (as JSON, where a float is written with a point or an exponent, so it stays a float), or, when they hold .inf or .nan, which JSON cannot, the YAML core.yaml_text writes for them; and the notes, each [line, column, severity, rule]. A case that is refused gives the error's rule, line and column instead, or rule empty for a text with no document.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "core-nulls",
+      "text": "[null, Null, NULL, ~, '', nULL]\n",
+      "documents": [
+        [
+          null,
+          null,
+          null,
+          null,
+          "",
+          "nULL"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "core-booleans",
+      "text": "[true, True, TRUE, false, False, FALSE, tRUE]\n",
+      "documents": [
+        [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          "tRUE"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "yaml-1.1-words-stay-strings",
+      "text": "[yes, no, on, off, y, n, Yes, NO, On]\n",
+      "documents": [
+        [
+          "yes",
+          "no",
+          "on",
+          "off",
+          "y",
+          "n",
+          "Yes",
+          "NO",
+          "On"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "whole-numbers",
+      "text": "[0, -0, +1, 10, 010, -42, 0o17, 0x1f, 0xFF, 123456789012345678901234567890]\n",
+      "documents": [
+        [
+          0,
+          0,
+          1,
+          10,
+          10,
+          -42,
+          15,
+          31,
+          255,
+          123456789012345678901234567890
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "floats",
+      "text": "[1.5, .5, 1., -1.5e+3, 1e3, 2E-2, +0.0, -0.0, 0.1]\n",
+      "documents": [
+        [
+          1.5,
+          0.5,
+          1.0,
+          -1500.0,
+          1000.0,
+          0.02,
+          0.0,
+          -0.0,
+          0.1
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "non-finite",
+      "text": "[.inf, -.inf, +.inf, .Inf, .INF, .nan, .NaN, .NAN]\n",
+      "written": "- .inf\n- -.inf\n- .inf\n- .inf\n- .inf\n- .nan\n- .nan\n- .nan\n",
+      "notes": []
+    },
+    {
+      "name": "number-like-strings",
+      "text": "[1_000, 0b11, 0x, 0o8, 1:20, 12:30:00, inf, nan, .Nan, 1e, -.5.5, '1', \"2\"]\n",
+      "documents": [
+        [
+          "1_000",
+          "0b11",
+          "0x",
+          "0o8",
+          "1:20",
+          "12:30:00",
+          "inf",
+          "nan",
+          ".Nan",
+          "1e",
+          "-.5.5",
+          "1",
+          "2"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "dates-stay-strings",
+      "text": "a: 2026-09-24\nb: 2026-09-24T10:00:00Z\nc: 10:30\n",
+      "documents": [
+        {
+          "a": "2026-09-24",
+          "b": "2026-09-24T10:00:00Z",
+          "c": "10:30"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "tags",
+      "text": "a: !!str 123\nb: !!int \"42\"\nc: !!float 1\nd: !!bool 'true'\ne: !!null ''\nf: !!map {x: 1}\ng: !!seq [1]\nh: !<tag:yaml.org,2002:str> 5\n",
+      "documents": [
+        {
+          "a": "123",
+          "b": 42,
+          "c": 1.0,
+          "d": true,
+          "e": null,
+          "f": {
+            "x": 1
+          },
+          "g": [
+            1
+          ],
+          "h": "5"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "non-specific-tag",
+      "text": "[! 12, ! true, ! null]\n",
+      "documents": [
+        [
+          "12",
+          "true",
+          "null"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "float-tag-past-the-largest-float",
+      "text": "- !!float 1e400\n- !!float 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n- !!float -9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n- !!float 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\n- !!float 10\n",
+      "written": "- .inf\n- .inf\n- -.inf\n- .inf\n- 10.0\n",
+      "notes": []
+    },
+    {
+      "name": "keys-as-written",
+      "text": "1: a\ntrue: b\n0x10: c\n~: d\n1.0: e\n",
+      "documents": [
+        {
+          "1": "a",
+          "true": "b",
+          "0x10": "c",
+          "~": "d",
+          "1.0": "e"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "keys-quoted-and-plain",
+      "text": "a b: 1\na:b: 2\n\"q:\": 3\n'x y': 4\n-n: 5\n?x: 6\n:c: 7\n",
+      "documents": [
+        {
+          "a b": 1,
+          "a:b": 2,
+          "q:": 3,
+          "x y": 4,
+          "-n": 5,
+          "?x": 6,
+          ":c": 7
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "duplicate-key",
+      "text": "a: 1\nb: 2\na: 3\n",
+      "documents": [
+        {
+          "a": 3,
+          "b": 2
+        }
+      ],
+      "notes": [
+        [
+          3,
+          1,
+          "warning",
+          "duplicate-key"
+        ]
+      ]
+    },
+    {
+      "name": "duplicate-key-in-flow",
+      "text": "{a: 1, a: 2}\n",
+      "documents": [
+        {
+          "a": 2
+        }
+      ],
+      "notes": [
+        [
+          1,
+          8,
+          "warning",
+          "duplicate-key"
+        ]
+      ]
+    },
+    {
+      "name": "explicit-keys",
+      "text": "? a\n: 1\n? |\n  block key\n: 2\n? \"q\"\n:\n  - x\n? plain\n  key\n: 3\n? alone\n",
+      "documents": [
+        {
+          "a": 1,
+          "block key\n": 2,
+          "q": [
+            "x"
+          ],
+          "plain key": 3,
+          "alone": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "explicit-key-in-flow",
+      "text": "{? a : 1, ? b}\n",
+      "documents": [
+        {
+          "a": 1,
+          "b": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "explicit-key-in-a-flow-list",
+      "text": "[? a : 1, ? b, c]\n",
+      "documents": [
+        [
+          {
+            "a": 1
+          },
+          {
+            "b": null
+          },
+          "c"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "nested-maps",
+      "text": "a:\n  b:\n    c: 1\n  d: 2\ne: 3\n",
+      "documents": [
+        {
+          "a": {
+            "b": {
+              "c": 1
+            },
+            "d": 2
+          },
+          "e": 3
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "lists",
+      "text": "- a\n- b: 1\n  c: 2\n- - x\n  - y\n- []\n",
+      "documents": [
+        [
+          "a",
+          {
+            "b": 1,
+            "c": 2
+          },
+          [
+            "x",
+            "y"
+          ],
+          []
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "compact-nesting",
+      "text": "- - - a\n    - b\n  - c\n- a: 1\n  b:\n  - x\n  c: 2\n",
+      "documents": [
+        [
+          [
+            [
+              "a",
+              "b"
+            ],
+            "c"
+          ],
+          {
+            "a": 1,
+            "b": [
+              "x"
+            ],
+            "c": 2
+          }
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "list-at-key-indent",
+      "text": "a:\n- 1\n- 2\nb:\n  - 3\nc: 4\n",
+      "documents": [
+        {
+          "a": [
+            1,
+            2
+          ],
+          "b": [
+            3
+          ],
+          "c": 4
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "indented-root",
+      "text": "   a: 1\n   b:\n     c: 2\n",
+      "documents": [
+        {
+          "a": 1,
+          "b": {
+            "c": 2
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "empty-values",
+      "text": "a:\nb: ~\nc: # nothing\nd: ''\ne:\n  -\n  - \n",
+      "documents": [
+        {
+          "a": null,
+          "b": null,
+          "c": null,
+          "d": "",
+          "e": [
+            null,
+            null
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "top-level-scalar",
+      "text": "just\n  some\ntext\n",
+      "documents": [
+        "just some text"
+      ],
+      "notes": []
+    },
+    {
+      "name": "top-level-list-of-maps",
+      "text": "- name: web\n  port: 80\n- name: db\n  port: 5432\n",
+      "documents": [
+        [
+          {
+            "name": "web",
+            "port": 80
+          },
+          {
+            "name": "db",
+            "port": 5432
+          }
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "comments",
+      "text": "# top\na: 1 # after\n# between\nb: # empty value\n  - x # item\n  # inside\n  - y\nc: 'q # not' # yes\nd: b#c\n",
+      "documents": [
+        {
+          "a": 1,
+          "b": [
+            "x",
+            "y"
+          ],
+          "c": "q # not",
+          "d": "b#c"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "flow-collections",
+      "text": "a: [1, # one\n  2,\n  {b: c, d: [e, f]}, ]\nb: {x: 1,\n    y: 2}\ne: []\nf: {}\n",
+      "documents": [
+        {
+          "a": [
+            1,
+            2,
+            {
+              "b": "c",
+              "d": [
+                "e",
+                "f"
+              ]
+            }
+          ],
+          "b": {
+            "x": 1,
+            "y": 2
+          },
+          "e": [],
+          "f": {}
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "flow-pairs-in-a-list",
+      "text": "[a: 1, b, 'c': 2]\n",
+      "documents": [
+        [
+          {
+            "a": 1
+          },
+          "b",
+          {
+            "c": 2
+          }
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "flow-plain-text",
+      "text": "[a b, c:d, http://x.y/z, -1, ?x]\n",
+      "documents": [
+        [
+          "a b",
+          "c:d",
+          "http://x.y/z",
+          -1,
+          "?x"
+        ]
+      ],
+      "notes": []
+    },
+    {
+      "name": "flow-json-like-keys",
+      "text": "{\"j\":1, 'k':2, \"l\":[3]}\n",
+      "documents": [
+        {
+          "j": 1,
+          "k": 2,
+          "l": [
+            3
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "flow-key-with-no-value",
+      "text": "{a, b: 1, c}\n",
+      "documents": [
+        {
+          "a": null,
+          "b": 1,
+          "c": null
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "json-as-yaml",
+      "text": "{\"a\": [1, 2.5, -3e2, true, null], \"b\": {\"c\": \"d\\u00e9\\ud83d\\ude00\"}, \"e\": -0}\n",
+      "documents": [
+        {
+          "a": [
+            1,
+            2.5,
+            -300.0,
+            true,
+            null
+          ],
+          "b": {
+            "c": "dé😀"
+          },
+          "e": 0
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "json-with-tabs",
+      "text": "{\n\t\"a\": [1,\n\t\t2]\n}\n",
+      "documents": [
+        {
+          "a": [
+            1,
+            2
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "plain-multi-line",
+      "text": "a: one\n  two\n\n  three\nb:\n  - item one\n    continued\n  - two\n",
+      "documents": [
+        {
+          "a": "one two\nthree",
+          "b": [
+            "item one continued",
+            "two"
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "plain-spaces-and-colons",
+      "text": "a: x:y z\nb:    spaced   \nc: a - b\nd: a[b]c\n",
+      "documents": [
+        {
+          "a": "x:y z",
+          "b": "spaced",
+          "c": "a - b",
+          "d": "a[b]c"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "tab-after-colon",
+      "text": "a:\tb\nc: [1,\t2]\n",
+      "documents": [
+        {
+          "a": "b",
+          "c": [
+            1,
+            2
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "double-quoted-escapes",
+      "text": "a: \"\\x41\\u00e9\\U0001F600\\N\\_\\L\\P\\e\\0\\/\\t\\\\\\\"\"\n",
+      "documents": [
+        {
+          "a": "Aé😀   \u001b\u0000/\t\\\""
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "double-quoted-folding",
+      "text": "a: \"one\n  two\n\n  three\"\nb: \"trail  \n  next\"\nc: \"esc\\\n  aped\"\nd: \"keep \\\n  space\"\n",
+      "documents": [
+        {
+          "a": "one two\nthree",
+          "b": "trail next",
+          "c": "escaped",
+          "d": "keep space"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "single-quoted",
+      "text": "a: 'it''s'\nb: 'one\n  two\n\n\n  three'\nc: '\\n stays'\n",
+      "documents": [
+        {
+          "a": "it's",
+          "b": "one two\n\nthree",
+          "c": "\\n stays"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "surrogate-pair-escape",
+      "text": "a: \"\\ud83d\\ude00\"\n",
+      "documents": [
+        {
+          "a": "😀"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "nel-is-not-a-break",
+      "text": "a: \"x\\Ny\"\nb: xy\n",
+      "documents": [
+        {
+          "a": "xy",
+          "b": "xy"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal",
+      "text": "a: |\n  one\n  two\nb: |\n  three\n",
+      "documents": [
+        {
+          "a": "one\ntwo\n",
+          "b": "three\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-chomping",
+      "text": "strip: |-\n  x\n\nclip: |\n  y\n\nkeep: |+\n  z\n\nlast: 1\n",
+      "documents": [
+        {
+          "strip": "x",
+          "clip": "y\n",
+          "keep": "z\n\n",
+          "last": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-keep-at-end",
+      "text": "|+\n  a\n\n",
+      "documents": [
+        "a\n\n"
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-no-final-break",
+      "text": "a: |\n  no break at the end",
+      "documents": [
+        {
+          "a": "no break at the end"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-indentation-indicator",
+      "text": "a: |2\n   three spaces\n  two\nb: |1-\n  two\n",
+      "documents": [
+        {
+          "a": " three spaces\ntwo\n",
+          "b": " two"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-leading-empty-lines",
+      "text": "a: |\n\n\n  after empty lines\n",
+      "documents": [
+        {
+          "a": "\n\nafter empty lines\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "literal-more-indented-lines",
+      "text": "a: |\n  top\n    indented\n  back\n",
+      "documents": [
+        {
+          "a": "top\n  indented\nback\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "folded",
+      "text": "a: >\n  one\n  two\n\n  three\n",
+      "documents": [
+        {
+          "a": "one two\nthree\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "folded-more-indented",
+      "text": ">\n folded\n line\n\n next\n line\n   * bullet\n\n   * list\n   * lines\n\n last\n line\n",
+      "documents": [
+        "folded line\nnext line\n  * bullet\n\n  * list\n  * lines\n\nlast line\n"
+      ],
+      "notes": []
+    },
+    {
+      "name": "folded-chomping",
+      "text": "a: >-\n  x\n  y\n\nb: >+\n  z\n\n",
+      "documents": [
+        {
+          "a": "x y",
+          "b": "z\n\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "empty-blocks",
+      "text": "a: |\nb: >-\nc: |+\n\nd: 1\n",
+      "documents": [
+        {
+          "a": "",
+          "b": "",
+          "c": "\n",
+          "d": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "block-as-document",
+      "text": "--- |\n  block doc\n--- >-\n  folded\n  doc\n",
+      "documents": [
+        "block doc\n",
+        "folded doc"
+      ],
+      "notes": []
+    },
+    {
+      "name": "anchors-and-aliases",
+      "text": "base: &b {x: 1, y: [2, 3]}\ncopy: *b\nlist: [*b, *b]\nscalar: &s hello\nagain: *s\n",
+      "documents": [
+        {
+          "base": {
+            "x": 1,
+            "y": [
+              2,
+              3
+            ]
+          },
+          "copy": {
+            "x": 1,
+            "y": [
+              2,
+              3
+            ]
+          },
+          "list": [
+            {
+              "x": 1,
+              "y": [
+                2,
+                3
+              ]
+            },
+            {
+              "x": 1,
+              "y": [
+                2,
+                3
+              ]
+            }
+          ],
+          "scalar": "hello",
+          "again": "hello"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "anchor-redefined",
+      "text": "a: &x 1\nb: *x\nc: &x 2\nd: *x\n",
+      "documents": [
+        {
+          "a": 1,
+          "b": 1,
+          "c": 2,
+          "d": 2
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "merge-order",
+      "text": "base: &b\n  x: 1\n  y: 2\nuse:\n  w: 0\n  <<: *b\n  z: 3\n",
+      "documents": [
+        {
+          "base": {
+            "x": 1,
+            "y": 2
+          },
+          "use": {
+            "w": 0,
+            "x": 1,
+            "y": 2,
+            "z": 3
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "merge-list-first-wins",
+      "text": "a: &a {x: 1, y: 1}\nb: &b {y: 2, z: 2}\nc:\n  <<: [*a, *b]\n",
+      "documents": [
+        {
+          "a": {
+            "x": 1,
+            "y": 1
+          },
+          "b": {
+            "y": 2,
+            "z": 2
+          },
+          "c": {
+            "x": 1,
+            "y": 1,
+            "z": 2
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "merge-own-key-wins",
+      "text": "base: &b {x: 1, y: 2}\nuse:\n  <<: *b\n  y: 9\nalso:\n  y: 8\n  <<: *b\n",
+      "documents": [
+        {
+          "base": {
+            "x": 1,
+            "y": 2
+          },
+          "use": {
+            "x": 1,
+            "y": 9
+          },
+          "also": {
+            "y": 8,
+            "x": 1
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "merge-quoted-is-a-key",
+      "text": "a: &a {x: 1}\nb:\n  '<<': *a\n",
+      "documents": [
+        {
+          "a": {
+            "x": 1
+          },
+          "b": {
+            "<<": {
+              "x": 1
+            }
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "documents",
+      "text": "---\na: 1\n---\n- b\n--- text\n",
+      "documents": [
+        {
+          "a": 1
+        },
+        [
+          "b"
+        ],
+        "text"
+      ],
+      "notes": []
+    },
+    {
+      "name": "document-end-markers",
+      "text": "a: 1\n...\n---\nb: 2\n...\n",
+      "documents": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "empty-documents",
+      "text": "---\n---\n...\n",
+      "documents": [
+        null,
+        null
+      ],
+      "notes": []
+    },
+    {
+      "name": "yaml-1.2-directive",
+      "text": "%YAML 1.2\n---\na: 1\n",
+      "documents": [
+        {
+          "a": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "yaml-1.1-directive",
+      "text": "%YAML 1.1\n---\na: yes\n",
+      "documents": [
+        {
+          "a": "yes"
+        }
+      ],
+      "notes": [
+        [
+          1,
+          1,
+          "warning",
+          "yaml-version"
+        ]
+      ]
+    },
+    {
+      "name": "markers-in-text",
+      "text": "a: ---x\nb: '---'\nc: x ... y\n",
+      "documents": [
+        {
+          "a": "---x",
+          "b": "---",
+          "c": "x ... y"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "crlf-line-breaks",
+      "text": "a: 1\r\nb:\r\n  - x\r\nc: |\r\n  y\r\n",
+      "documents": [
+        {
+          "a": 1,
+          "b": [
+            "x"
+          ],
+          "c": "y\n"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "byte-order-mark",
+      "text": "﻿a: 1\n",
+      "documents": [
+        {
+          "a": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "tab-in-indentation",
+      "text": "a:\n\tb: 1\n",
+      "error": {
+        "rule": "tab-indent",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "custom-tag",
+      "text": "Resources:\n  Name: !Ref Bucket\n",
+      "error": {
+        "rule": "tag",
+        "line": 2,
+        "column": 9
+      }
+    },
+    {
+      "name": "gitlab-reference-tag",
+      "text": "script:\n  - !reference [.setup, script]\n",
+      "error": {
+        "rule": "tag",
+        "line": 2,
+        "column": 5
+      }
+    },
+    {
+      "name": "yaml-1.1-tag",
+      "text": "when: !!timestamp 2026-01-01\n",
+      "error": {
+        "rule": "tag",
+        "line": 1,
+        "column": 7
+      }
+    },
+    {
+      "name": "tag-on-the-wrong-value",
+      "text": "a: !!int abc\n",
+      "error": {
+        "rule": "tag-value",
+        "line": 1,
+        "column": 10
+      }
+    },
+    {
+      "name": "tag-on-the-wrong-collection",
+      "text": "a: !!seq {b: 1}\n",
+      "error": {
+        "rule": "tag-value",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "unknown-alias",
+      "text": "a: *nope\n",
+      "error": {
+        "rule": "unknown-alias",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "recursive-alias",
+      "text": "a: &x [1, *x]\n",
+      "error": {
+        "rule": "recursive-alias",
+        "line": 1,
+        "column": 11
+      }
+    },
+    {
+      "name": "list-as-key",
+      "text": "[a, b]: c\n",
+      "error": {
+        "rule": "complex-key",
+        "line": 1,
+        "column": 1
+      }
+    },
+    {
+      "name": "alias-as-key",
+      "text": "base: &b k\n*b : v\n",
+      "error": {
+        "rule": "complex-key",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "anchor-on-key",
+      "text": "&a key: v\n",
+      "error": {
+        "rule": "complex-key",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "explicit-key-not-text",
+      "text": "? - a\n: b\n",
+      "error": {
+        "rule": "complex-key",
+        "line": 1,
+        "column": 3
+      }
+    },
+    {
+      "name": "map-on-the-key-line",
+      "text": "a: b: c\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "list-on-the-key-line",
+      "text": "a: - b\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "indent-lines-up-with-nothing",
+      "text": "a:\n    b: 1\n  c: 2\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 3,
+        "column": 3
+      }
+    },
+    {
+      "name": "key-under-a-value",
+      "text": "a: 1\n  b: 2\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 3
+      }
+    },
+    {
+      "name": "key-after-list",
+      "text": "- a\nb: 1\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "item-among-keys",
+      "text": "a: 1\n- b\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "no-colon",
+      "text": "a: 1\nb\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "unclosed-double-quote",
+      "text": "a: \"open\nb: 1\n",
+      "error": {
+        "rule": "unclosed-quote",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "unclosed-single-quote",
+      "text": "a: 'open\n",
+      "error": {
+        "rule": "unclosed-quote",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "unclosed-list",
+      "text": "a: [1, 2\nb: 3\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "missing-comma",
+      "text": "{a: 1 b: 2}\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 8
+      }
+    },
+    {
+      "name": "bad-escape",
+      "text": "a: \"\\q\"\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 5
+      }
+    },
+    {
+      "name": "short-hex-escape",
+      "text": "a: \"\\x4\"\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 5
+      }
+    },
+    {
+      "name": "control-character",
+      "text": "a: b\u0007c\n",
+      "error": {
+        "rule": "control-character",
+        "line": 1,
+        "column": 5
+      }
+    },
+    {
+      "name": "tag-directive",
+      "text": "%TAG ! tag:example.com,2000:\n---\na: 1\n",
+      "error": {
+        "rule": "directive",
+        "line": 1,
+        "column": 1
+      }
+    },
+    {
+      "name": "directive-without-document",
+      "text": "%YAML 1.2\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "more-after-the-document",
+      "text": "{a: 1}\nb: 2\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 1
+      }
+    },
+    {
+      "name": "reserved-indicator",
+      "text": "a: @handle\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "merge-of-a-scalar",
+      "text": "a:\n  <<: 5\n",
+      "error": {
+        "rule": "merge",
+        "line": 2,
+        "column": 3
+      }
+    },
+    {
+      "name": "merge-from-keys-named-keys-values-and-count",
+      "text": "base: &b {Keys: 1, Values: 2, Count: 3}\njob:\n  <<: *b\n  name: x\n",
+      "documents": [
+        {
+          "base": {
+            "Keys": 1,
+            "Values": 2,
+            "Count": 3
+          },
+          "job": {
+            "Keys": 1,
+            "Values": 2,
+            "Count": 3,
+            "name": "x"
+          }
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "alias-bomb",
+      "text": "a: &a [x,x,x,x,x,x,x,x,x,x]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e,*e]\n",
+      "error": {
+        "rule": "alias-limit",
+        "line": 6,
+        "column": 29
+      }
+    },
+    {
+      "name": "alias-bomb-of-maps-with-a-key-named-values",
+      "text": "a: &a {Values: 0, k: [x,x,x,x,x,x,x,x,x,x]}\nb: &b {Values: 0, k: [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]}\nc: &c {Values: 0, k: [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]}\nd: &d {Values: 0, k: [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]}\ne: &e {Values: 0, k: [*d,*d,*d,*d,*d,*d,*d,*d,*d,*d]}\nf: &f {Values: 0, k: [*e,*e,*e,*e,*e,*e,*e,*e,*e,*e]}\n",
+      "error": {
+        "rule": "alias-limit",
+        "line": 6,
+        "column": 41
+      }
+    },
+    {
+      "name": "too-deep",
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n",
+      "error": {
+        "rule": "too-deep",
+        "line": 1,
+        "column": 101
+      }
+    },
+    {
+      "name": "number-too-long",
+      "text": "a: 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\n",
+      "error": {
+        "rule": "number",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "hex-number-too-long",
+      "text": "a: 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\n",
+      "error": {
+        "rule": "number",
+        "line": 1,
+        "column": 4
+      }
+    },
+    {
+      "name": "octal-number-too-long",
+      "text": "- 0o777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777\n",
+      "error": {
+        "rule": "number",
+        "line": 1,
+        "column": 3
+      }
+    },
+    {
+      "name": "indentation-indicator-0",
+      "text": "a: |0\n  x\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 5
+      }
+    },
+    {
+      "name": "text-after-block-header",
+      "text": "a: | text\n  x\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 6
+      }
+    },
+    {
+      "name": "empty-line-wider-than-block",
+      "text": "a: |\n      \n  text\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 3,
+        "column": 3
+      }
+    },
+    {
+      "name": "two-anchors",
+      "text": "a: &x &y 1\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 1,
+        "column": 7
+      }
+    },
+    {
+      "name": "alias-with-an-anchor",
+      "text": "a: &x 1\nb: &y *x\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 7
+      }
+    },
+    {
+      "name": "text-after-document-end",
+      "text": "a: 1\n... junk\n",
+      "error": {
+        "rule": "not-yaml",
+        "line": 2,
+        "column": 5
+      }
+    },
+    {
+      "name": "empty",
+      "text": "  \n\n",
+      "error": {
+        "rule": "empty"
+      }
+    },
+    {
+      "name": "only-comments",
+      "text": "# just\n# comments\n",
+      "error": {
+        "rule": "empty"
+      }
+    }
+  ]
+}

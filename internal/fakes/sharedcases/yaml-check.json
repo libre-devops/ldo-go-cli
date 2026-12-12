@@ -1,0 +1,616 @@
+{
+  "about": "Checking YAML: the Python package's core.yaml_check and the PowerShell module's Test-LdoYaml. Each case gives YAML text and every note checking it gives, in order, each [line, column, severity, rule, message]. The dates are as Terraform 1.16's yamldecode rewrites them, and the numbers as PyYAML reads them, both checked against the real readers.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "boolean-words-as-values",
+      "text": "a: yes\nb: No\nc: ON\nd: off\ne: y\nf: N\ng: true\nh: 'yes'\ni: !!str on\nj: Yes please\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "boolean-word",
+          "yes is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "boolean-word",
+          "No is text, as YAML 1.2 and yq read it, but false to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write false"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "boolean-word",
+          "ON is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "boolean-word",
+          "off is text, as YAML 1.2 and yq read it, but false to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write false"
+        ],
+        [
+          5,
+          4,
+          "warning",
+          "boolean-word",
+          "y is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          6,
+          4,
+          "warning",
+          "boolean-word",
+          "N is text, as YAML 1.2 and yq read it, but false to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write false"
+        ]
+      ]
+    },
+    {
+      "name": "boolean-words-as-keys",
+      "text": "on: push\nyes: 1\n\"no\": 2\n",
+      "notes": [
+        [
+          1,
+          1,
+          "warning",
+          "boolean-word",
+          "the key on is text, as YAML 1.2 and yq read it, but \"true\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning true in its map: quote it"
+        ],
+        [
+          2,
+          1,
+          "warning",
+          "boolean-word",
+          "the key yes is text, as YAML 1.2 and yq read it, but \"true\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning true in its map: quote it"
+        ]
+      ]
+    },
+    {
+      "name": "boolean-words-in-flow",
+      "text": "{y: 1, n: [on, off]}\n",
+      "notes": [
+        [
+          1,
+          2,
+          "warning",
+          "boolean-word",
+          "the key y is text, as YAML 1.2 and yq read it, but \"true\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning true in its map: quote it"
+        ],
+        [
+          1,
+          8,
+          "warning",
+          "boolean-word",
+          "the key n is text, as YAML 1.2 and yq read it, but \"false\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning false in its map: quote it"
+        ],
+        [
+          1,
+          12,
+          "warning",
+          "boolean-word",
+          "on is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          1,
+          16,
+          "warning",
+          "boolean-word",
+          "off is text, as YAML 1.2 and yq read it, but false to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write false"
+        ]
+      ]
+    },
+    {
+      "name": "explicit-key",
+      "text": "? off\n: 1\n",
+      "notes": [
+        [
+          1,
+          3,
+          "warning",
+          "boolean-word",
+          "the key off is text, as YAML 1.2 and yq read it, but \"false\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning false in its map: quote it"
+        ]
+      ]
+    },
+    {
+      "name": "anchored-value-once",
+      "text": "base: &b {retry: yes}\njob:\n  <<: *b\n  again: *b\n",
+      "notes": [
+        [
+          1,
+          18,
+          "warning",
+          "boolean-word",
+          "yes is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ]
+      ]
+    },
+    {
+      "name": "documents",
+      "text": "a: on\n---\nb: off\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "boolean-word",
+          "on is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "boolean-word",
+          "off is text, as YAML 1.2 and yq read it, but false to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write false"
+        ]
+      ]
+    },
+    {
+      "name": "dates",
+      "text": "a: 2026-09-24\nb: 2026-9-4\nc: 2026-09-24T10:00:00.5+01:00\nd: 2026-09-24 10:00:00\ne: 2026-09-24T10:00:00Z\nf: 2026-02-30\ng: 2024-02-29\nh: \"2026-09-24\"\ni: 2026-09-24 10:00:00 +01:00\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "date",
+          "2026-09-24 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T00:00:00Z\", and YAML 1.1 a date: quote it to keep it as written"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "date",
+          "2026-9-4 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-04T00:00:00Z\": quote it to keep it as written"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00.5+01:00 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T10:00:00+01:00\", and YAML 1.1 a date and time: quote it to keep it as written"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "date",
+          "2026-09-24 10:00:00 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T10:00:00Z\", and YAML 1.1 a date and time: quote it to keep it as written"
+        ],
+        [
+          5,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00Z is text, as YAML 1.2, yq and Terraform read it, but a date and time to YAML 1.1: quote it to keep it as written"
+        ],
+        [
+          6,
+          4,
+          "warning",
+          "date",
+          "2026-02-30 is text, as YAML 1.2, yq and Terraform read it, but a date to YAML 1.1: quote it to keep it as written"
+        ],
+        [
+          7,
+          4,
+          "warning",
+          "date",
+          "2024-02-29 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2024-02-29T00:00:00Z\", and YAML 1.1 a date: quote it to keep it as written"
+        ],
+        [
+          9,
+          4,
+          "warning",
+          "date",
+          "2026-09-24 10:00:00 +01:00 is text, as YAML 1.2, yq and Terraform read it, but a date and time to YAML 1.1: quote it to keep it as written"
+        ]
+      ]
+    },
+    {
+      "name": "dates-as-go-reads-them",
+      "text": "a: 2026-09-24t10:00:00+00:60\nb: 2026-09-24  1:2:3\nc: 2026-09-24T10:00:00,5Z\nd: 2026-09-24T10:00:00-00:00\ne: 2026-09-24T10:00:00+01\nf: 0000-02-29\ng: 1900-02-29\nh: 2026-09-24T10:00:00+24:00\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "date",
+          "2026-09-24t10:00:00+00:60 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T10:00:00+01:00\", and YAML 1.1 a date and time: quote it to keep it as written"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "date",
+          "2026-09-24  1:2:3 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T01:02:03Z\": quote it to keep it as written"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00,5Z is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T10:00:00Z\": quote it to keep it as written"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00-00:00 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T10:00:00Z\", and YAML 1.1 a date and time: quote it to keep it as written"
+        ],
+        [
+          5,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00+01 is text, as YAML 1.2, yq and Terraform read it, but a date and time to YAML 1.1: quote it to keep it as written"
+        ],
+        [
+          6,
+          4,
+          "warning",
+          "date",
+          "0000-02-29 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"0000-02-29T00:00:00Z\", and YAML 1.1 a date: quote it to keep it as written"
+        ],
+        [
+          7,
+          4,
+          "warning",
+          "date",
+          "1900-02-29 is text, as YAML 1.2, yq and Terraform read it, but a date to YAML 1.1: quote it to keep it as written"
+        ],
+        [
+          8,
+          4,
+          "warning",
+          "date",
+          "2026-09-24T10:00:00+24:00 is text, as YAML 1.2, yq and Terraform read it, but a date and time to YAML 1.1: quote it to keep it as written"
+        ]
+      ]
+    },
+    {
+      "name": "date-key",
+      "text": "2026-09-24: release\n",
+      "notes": [
+        [
+          1,
+          1,
+          "warning",
+          "date",
+          "the key 2026-09-24 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2026-09-24T00:00:00Z\", and YAML 1.1 a date: quote it to keep it as written"
+        ]
+      ]
+    },
+    {
+      "name": "numbers-yaml-1.1-reads-differently",
+      "text": "a: 010\nb: 08\nc: 0o17\nd: 12:30\ne: 1:20:30.5\nf: 1e3\ng: 1.5e+3\nh: 0x1F\ni: 1.0\nj: 0777\nk: -1:30\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "number-form",
+          "010 is 10, as YAML 1.2 and Terraform read it, but 8 to YAML 1.1 (PyYAML, Ansible): write 10, or quote it to keep it text"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "number-form",
+          "08 is 8, as YAML 1.2 and Terraform read it, but text to YAML 1.1 (PyYAML, Ansible): write 8, or quote it to keep it text"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "number-form",
+          "0o17 is 15, as YAML 1.2 and Terraform read it, but text to YAML 1.1 (PyYAML, Ansible): write 15, or quote it to keep it text"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "number-form",
+          "12:30 is text, as YAML 1.2 and Terraform read it, but 750 to YAML 1.1 (PyYAML, Ansible): quote it to keep it text, or write 750 for the number"
+        ],
+        [
+          5,
+          4,
+          "warning",
+          "number-form",
+          "1:20:30.5 is text, as YAML 1.2 and Terraform read it, but 4830.5 to YAML 1.1 (PyYAML, Ansible): quote it to keep it text, or write 4830.5 for the number"
+        ],
+        [
+          6,
+          4,
+          "warning",
+          "number-form",
+          "1e3 is 1000.0, as YAML 1.2 and Terraform read it, but text to YAML 1.1 (PyYAML, Ansible): write 1000.0, or quote it to keep it text"
+        ],
+        [
+          10,
+          4,
+          "warning",
+          "number-form",
+          "0777 is 777, as YAML 1.2 and Terraform read it, but 511 to YAML 1.1 (PyYAML, Ansible): write 777, or quote it to keep it text"
+        ],
+        [
+          11,
+          4,
+          "warning",
+          "number-form",
+          "-1:30 is text, as YAML 1.2 and Terraform read it, but -90 to YAML 1.1 (PyYAML, Ansible): quote it to keep it text, or write -90 for the number"
+        ]
+      ]
+    },
+    {
+      "name": "numbers-yq-reads-as-yaml-1.1",
+      "text": "a: 1_000\nb: 1_000.5\nc: 0b101\nd: -0x1F\ne: 0x_1F\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "number-form",
+          "1_000 is text, as YAML 1.2 and Terraform read it, but 1000 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write 1000 for the number"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "number-form",
+          "1_000.5 is text, as YAML 1.2 and Terraform read it, but 1000.5 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write 1000.5 for the number"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "number-form",
+          "0b101 is text, as YAML 1.2 and Terraform read it, but 5 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write 5 for the number"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "number-form",
+          "-0x1F is text, as YAML 1.2 and Terraform read it, but -31 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write -31 for the number"
+        ],
+        [
+          5,
+          4,
+          "warning",
+          "number-form",
+          "0x_1F is text, as YAML 1.2 and Terraform read it, but 31 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write 31 for the number"
+        ]
+      ]
+    },
+    {
+      "name": "non-finite",
+      "text": "a: .inf\nb: -.Inf\nc: +.INF\nd: .NaN\ne: '.nan'\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "non-finite",
+          ".inf is infinity, which Terraform's yamldecode reads but cannot write to a plan or state, and JSON cannot hold: quote it to keep it text"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "non-finite",
+          "-.Inf is infinity, which Terraform's yamldecode reads but cannot write to a plan or state, and JSON cannot hold: quote it to keep it text"
+        ],
+        [
+          3,
+          4,
+          "warning",
+          "non-finite",
+          "+.INF is infinity, which Terraform's yamldecode reads but cannot write to a plan or state, and JSON cannot hold: quote it to keep it text"
+        ],
+        [
+          4,
+          4,
+          "warning",
+          "non-finite",
+          ".NaN is NaN (not a number), which Terraform's yamldecode refuses, and JSON cannot hold: quote it to keep it text"
+        ]
+      ]
+    },
+    {
+      "name": "near-misses-are-quiet",
+      "text": "a: yess\nb: 2026-09\nc: 1.2.3\nd: 0x\ne: tRUE\nf: .5\ng: -0\nh: 1-2-3\n",
+      "notes": []
+    },
+    {
+      "name": "numbers-only-yaml-1.1-takes-for-numbers",
+      "text": "a: 1_\nb: 12:3\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "number-form",
+          "1_ is text, as YAML 1.2 and Terraform read it, but 1 to YAML 1.1 (PyYAML, Ansible) and yq: quote it to keep it text, or write 1 for the number"
+        ],
+        [
+          2,
+          4,
+          "warning",
+          "number-form",
+          "12:3 is text, as YAML 1.2 and Terraform read it, but 723 to YAML 1.1 (PyYAML, Ansible): quote it to keep it text, or write 723 for the number"
+        ]
+      ]
+    },
+    {
+      "name": "numbers-past-what-can-be-written",
+      "text": "a: 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111:30\nb: -0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\nc: 0o777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777\n",
+      "notes": [
+        [
+          3,
+          4,
+          "error",
+          "number",
+          "a number of more than 4300 digits"
+        ]
+      ]
+    },
+    {
+      "name": "duplicate-key",
+      "text": "a: 1\nb: 2\na: 3\n",
+      "notes": [
+        [
+          3,
+          1,
+          "warning",
+          "duplicate-key",
+          "the key \"a\" again (first at line 1, column 1): YAML forbids it, and readers keep the last, as this does, or refuse the file"
+        ]
+      ]
+    },
+    {
+      "name": "yaml-1.1-directive",
+      "text": "%YAML 1.1\n---\na: 1\n",
+      "notes": [
+        [
+          1,
+          1,
+          "warning",
+          "yaml-version",
+          "a %YAML 1.1 directive, but this reads YAML 1.2, where yes and on are strings and 010 is ten"
+        ]
+      ]
+    },
+    {
+      "name": "warnings-then-error",
+      "text": "a: yes\nb: [1, 2\n",
+      "notes": [
+        [
+          1,
+          4,
+          "warning",
+          "boolean-word",
+          "yes is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          2,
+          4,
+          "error",
+          "not-yaml",
+          "not YAML: the [ never closed by ]"
+        ]
+      ]
+    },
+    {
+      "name": "custom-tag",
+      "text": "Resources:\n  Name: !Ref Bucket\n",
+      "notes": [
+        [
+          2,
+          9,
+          "error",
+          "tag",
+          "the tag !Ref: YAML 1.2's core schema has no such type (a custom tag, such as CloudFormation's !Ref or GitLab's !reference, means something only to the tool it was written for, so it is not read)"
+        ]
+      ]
+    },
+    {
+      "name": "tab-indent",
+      "text": "a:\n\tb: 1\n",
+      "notes": [
+        [
+          2,
+          1,
+          "error",
+          "tab-indent",
+          "not YAML: a tab in the indentation (YAML indents with spaces only)"
+        ]
+      ]
+    },
+    {
+      "name": "control-character",
+      "text": "a: \u0007\n",
+      "notes": [
+        [
+          1,
+          4,
+          "error",
+          "control-character",
+          "not YAML: a control character (U+0007): YAML allows none in a file (write it inside double quotes as an escape, such as \\u0007)"
+        ]
+      ]
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "empty",
+          "the input is empty"
+        ]
+      ]
+    },
+    {
+      "name": "only-comments",
+      "text": "# nothing\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "empty",
+          "the input holds no document, only comments"
+        ]
+      ]
+    },
+    {
+      "name": "detection-rule",
+      "text": "# A rule as the detections module reads it.\ndisplay_name: Certutil used to download remote content\nstatus: enabled\nfrequency: PT3H\nquery: |\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\nalert:\n  severity: medium\n  mitre:\n    - tactic: CommandAndControl\n      techniques: [T1105]\n",
+      "notes": []
+    },
+    {
+      "name": "detection-rule-with-surprises",
+      "text": "display_name: Legacy sign-in\nstatus: on\nreview_by: 2027-01-31\nalert:\n  severity: low\n  custom_details:\n    n: AccountName\n    y: IPAddress\n",
+      "notes": [
+        [
+          2,
+          9,
+          "warning",
+          "boolean-word",
+          "on is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          3,
+          12,
+          "warning",
+          "date",
+          "2027-01-31 is text, as YAML 1.2 and yq read it, but Terraform's yamldecode makes it \"2027-01-31T00:00:00Z\", and YAML 1.1 a date: quote it to keep it as written"
+        ],
+        [
+          7,
+          5,
+          "warning",
+          "boolean-word",
+          "the key n is text, as YAML 1.2 and yq read it, but \"false\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning false in its map: quote it"
+        ],
+        [
+          8,
+          5,
+          "warning",
+          "boolean-word",
+          "the key y is text, as YAML 1.2 and yq read it, but \"true\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning true in its map: quote it"
+        ]
+      ]
+    }
+  ]
+}

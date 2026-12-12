@@ -45,6 +45,9 @@ const ourPackages = "github.com/libre-devops/ldo-go-cli/internal/"
 
 const jsonSample = `{"value": [{"id": "1", "name": "web01", "on": true, "at": null}]}`
 
+const yamlSample = "defaults: &defaults\n  image: alpine:3\n  on: yes\n" +
+	"jobs:\n  - name: build\n    <<: *defaults\n  - name: test # a comment\n    at: 12:30\n"
+
 // selfTestCase is one command to run: its arguments, with {device}, {short}, {user},
 // {group}, {workspace} and {vault} filled in, and what it needs to be worth running.
 type selfTestCase struct {
@@ -72,7 +75,12 @@ func selfTestCases() []selfTestCase {
 	device, group, user := []string{"device"}, []string{"group"}, []string{"user"}
 	return []selfTestCase{
 		{args: words("welcome")}, {args: words("profiles")}, {args: words("config path")}, {args: words("network test")},
-		{args: words("az whoami")}, {args: words("json"), stdin: jsonSample}, {args: words("json --yaml"), stdin: jsonSample},
+		{args: words("az whoami")},
+		{args: words("json show"), stdin: jsonSample}, {args: words("json show --yaml"), stdin: jsonSample},
+		{args: words("json get - ."), stdin: jsonSample}, {args: words("json check -"), stdin: jsonSample},
+		{args: words("json merge -"), stdin: jsonSample},
+		{args: words("yaml show"), stdin: yamlSample}, {args: words("yaml show --json"), stdin: yamlSample},
+		{args: words("yaml get - jobs[].name"), stdin: yamlSample}, {args: words("yaml check -"), stdin: yamlSample},
 		{args: words("entra token graph")}, {args: words("entra token mde")}, {args: words("entra token arm")},
 		{args: words("graph whoami")}, {args: words("graph get me")},
 		{args: words("graph get organization --select id,displayName")}, {args: words("entra ca-policies")},

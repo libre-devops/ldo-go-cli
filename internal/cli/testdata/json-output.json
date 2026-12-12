@@ -719,6 +719,32 @@
     "site": "string",
     "time_zone": "string"
   },
+  "json check testdata/documents/messy.json": [
+    {
+      "column": "number",
+      "file": "string",
+      "line": "number",
+      "message": "string",
+      "rule": "string",
+      "severity": "string"
+    }
+  ],
+  "json get testdata/documents/messy.json a --repair": [
+    {
+      "file": "string",
+      "path": "string",
+      "value": "number"
+    }
+  ],
+  "json merge testdata/documents/messy.json testdata/documents/overlay.json --repair --changes": [
+    {
+      "change": "string",
+      "file": "string",
+      "from": "null|number",
+      "path": "string",
+      "to": "boolean|string"
+    }
+  ],
   "keyvault expiry kv-app": [
     {
       "attributes": {
@@ -735,6 +761,8 @@
   ],
   "logicapp check testdata/logicapps/code-view.json": [
     {
+      "column": "null",
+      "line": "null",
       "message": "string",
       "rule": "string",
       "severity": "string",
@@ -755,6 +783,15 @@
     }
   ],
   "logicapp diff testdata/logicapps/arm.json testdata/logicapps/bare.json": [],
+  "logicapp eval": [
+    {
+      "action": "string",
+      "inputs": "null|{\"body\":{\"hosts\":\"string\",\"short_description\":\"string\"},\"method\":\"string\"}|{\\\"hosts\\\":\\\"string\\\",\\\"method\\\":\\\"string\\\",\\\"short_description\\\":\\\"string\\\",\\\"uri\\\":\\\"string\\\"}",
+      "outputs": "null|{\"body\":{},\"statusCode\":\"number\"}|{\\\"body\\\":{\\\"hosts\\\":[\\\"string\\\"],\\\"title\\\":\\\"string\\\"},\\\"hosts\\\":\\\"string\\\",\\\"short_description\\\":\\\"string\\\",\\\"statusCode\\\":\\\"number\\\"}",
+      "status": "string",
+      "type": "string"
+    }
+  ],
   "logicapp export -g rg-int --name router": [
     {
       "id": "string",
@@ -1209,6 +1246,16 @@
       "warnings": "number"
     }
   ],
+  "xdr detections check": [
+    {
+      "column": "number",
+      "file": "string",
+      "line": "number",
+      "message": "string",
+      "rule": "string",
+      "severity": "string"
+    }
+  ],
   "xdr detections list": [
     {
       "createdBy": "string",
@@ -1327,9 +1374,31 @@
       "period": "string"
     }
   },
+  "xdr detections test": [
+    {
+      "case": "null|string",
+      "count": "null|number",
+      "detail": "null|string",
+      "expect": "null|string",
+      "passed": "boolean",
+      "rows": "null|number",
+      "rule": "string"
+    }
+  ],
   "xdr hunt DeviceInfo --endpoint": [
     {
       "DeviceName": "string"
+    }
+  ],
+  "xdr hunts test": [
+    {
+      "case": "null|string",
+      "count": "null|number",
+      "detail": "null|string",
+      "expect": "null|string",
+      "hunt": "string",
+      "passed": "boolean",
+      "rows": "null|number"
     }
   ],
   "xdr incidents latest": [
@@ -1526,6 +1595,23 @@
       "name": "string",
       "publicExploit": "boolean",
       "severity": "string"
+    }
+  ],
+  "yaml check testdata/documents/surprises.yaml": [
+    {
+      "column": "number",
+      "file": "string",
+      "line": "number",
+      "message": "string",
+      "rule": "string",
+      "severity": "string"
+    }
+  ],
+  "yaml get testdata/documents/pipeline.yml jobs[].name": [
+    {
+      "file": "string",
+      "path": "string",
+      "value": "string"
     }
   ]
 }

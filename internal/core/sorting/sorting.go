@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // SeverityRank is each severity's place, lowest first.
@@ -199,7 +200,8 @@ func ColumnIndex(headers []string, name string) (int, error) {
 			named = append(named, header)
 		}
 	}
-	return 0, errs.Inputf("there is no %q column", name).WithHint("columns: %s", strings.Join(named, ", "))
+	// The name is quoted as Python's repr quotes it ('NOPE'), as the Python ldo's is.
+	return 0, errs.Inputf("there is no %s column", util.PythonRepr(name)).WithHint("columns: %s", strings.Join(named, ", "))
 }
 
 func squash(text string) string {

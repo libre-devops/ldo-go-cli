@@ -9,7 +9,6 @@ package render
 
 import (
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -272,18 +271,16 @@ func (c *Console) Arranged(headers []string, rows [][]Cell) ([][]Cell, error) {
 
 // CSVText is CSV with a header row, colours dropped.
 func CSVText(headers []string, rows [][]Cell) string {
-	var buffer bytes.Buffer
-	writer := csv.NewWriter(&buffer)
-	_ = writer.Write(headers)
+	var out strings.Builder
+	writeCSVRow(&out, headers)
 	for _, row := range rows {
 		record := make([]string, len(row))
 		for index, cell := range row {
 			record[index] = cell.Text
 		}
-		_ = writer.Write(record)
+		writeCSVRow(&out, record)
 	}
-	writer.Flush()
-	return strings.ReplaceAll(buffer.String(), "\r\n", "\n")
+	return out.String()
 }
 
 var tsvUnsafe = regexp.MustCompile(`[\t\r\n]+`)

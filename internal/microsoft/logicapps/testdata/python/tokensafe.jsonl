@@ -1,0 +1,81 @@
+{"kind": "tokensafe", "text": "{\"a\": ${x}, \"b\": \"p-${y}-q\", \"c\": \"\\\"${z}\\\"\", \"d\": \"$${kept}\", \"e\": ${ {nested} }}", "plain": "{\"a\": \"TFTPL_TOKEN\", \"b\": \"p-TFTPL_TOKEN-q\", \"c\": \"\\\"TFTPL_TOKEN\\\"\", \"d\": \"${kept}\", \"e\": \"TFTPL_TOKEN\"}", "same": "{\"a\": \"__\", \"b\": \"p-____-q\", \"c\": \"\\\"____\\\"\", \"d\": \"$${kept}\", \"e\": \"___________\"}"}
+{"kind": "tokensafe", "text": "{\"a\": ${x}, \"b\": \"p-${y.z}-q\", \"c\": \"$${kept}\", \"d\": ${ {\n  nested\n} }, \"\u00e9\": \"${\u00e9\u00e9}\"}", "plain": "{\"a\": \"TFTPL_TOKEN\", \"b\": \"p-TFTPL_TOKEN-q\", \"c\": \"${kept}\", \"d\": \"TFTPL_TOKEN\", \"\u00e9\": \"TFTPL_TOKEN\"}", "same": "{\"a\": \"__\", \"b\": \"p-______-q\", \"c\": \"$${kept}\", \"d\": \"___\n________\n__\", \"\u00e9\": \"_____\"}"}
+{"kind": "tokensafe", "text": "${", "plain": "${", "same": "${"}
+{"kind": "tokensafe", "text": "${}", "plain": "\"TFTPL_TOKEN\"", "same": "\"_\""}
+{"kind": "tokensafe", "text": "$${", "plain": "${", "same": "$${"}
+{"kind": "tokensafe", "text": "$${x}", "plain": "${x}", "same": "$${x}"}
+{"kind": "tokensafe", "text": "${ unclosed", "plain": "${ unclosed", "same": "${ unclosed"}
+{"kind": "tokensafe", "text": "\"${a}\"${b}\"${c}", "plain": "\"TFTPL_TOKEN\"\"TFTPL_TOKEN\"\"TFTPL_TOKEN", "same": "\"____\"\"__\"\"____"}
+{"kind": "tokensafe", "text": "\"\\${a}\" ${b}", "plain": "\"\\${a}\" \"TFTPL_TOKEN\"", "same": "\"\\${a}\" \"__\""}
+{"kind": "tokensafe", "text": "\"\\\\${a}\"", "plain": "\"\\\\TFTPL_TOKEN\"", "same": "\"\\\\____\""}
+{"kind": "tokensafe", "text": "${a}${b}", "plain": "\"TFTPL_TOKEN\"\"TFTPL_TOKEN\"", "same": "\"__\"\"__\""}
+{"kind": "tokensafe", "text": "{\"k\": \"${a}${b}\"}", "plain": "{\"k\": \"TFTPL_TOKENTFTPL_TOKEN\"}", "same": "{\"k\": \"________\"}"}
+{"kind": "tokensafe", "text": "\"a\\", "plain": "\"a\\", "same": "\"a\\"}
+{"kind": "tokensafe", "text": "${{}}", "plain": "\"TFTPL_TOKEN\"", "same": "\"___\""}
+{"kind": "tokensafe", "text": "${}}}", "plain": "\"TFTPL_TOKEN\"}}", "same": "\"_\"}}"}
+{"kind": "tokensafe", "text": "\"${\"}\"}\"", "plain": "\"TFTPL_TOKEN\"}\"", "same": "\"____\"}\""}
+{"kind": "tokensafe", "text": "x${\ud83d\ude00}y", "plain": "x\"TFTPL_TOKEN\"y", "same": "x\"__\"y"}
+{"kind": "tokensafe", "text": "{\"a\": \"\\\"${x}\"}", "plain": "{\"a\": \"\\\"TFTPL_TOKEN\"}", "same": "{\"a\": \"\\\"____\"}"}
+{"kind": "tokensafe", "text": "$$${x}", "plain": "$${x}", "same": "$$${x}"}
+{"kind": "tokensafe", "text": "$ {x}", "plain": "$ {x}", "same": "$ {x}"}
+{"kind": "tokensafe", "text": "\"${a\nb}\"", "plain": "\"TFTPL_TOKEN\"", "same": "\"___\n__\""}
+{"kind": "tokensafe", "text": "${a\r\nb}", "plain": "\"TFTPL_TOKEN\"", "same": "\"___\n_\""}
+{"kind": "tokensafe", "text": "\n\u00e9\n$${$${ $\"\"", "plain": "\n\u00e9\n${${ $\"\"", "same": "\n\u00e9\n$${$${ $\"\""}
+{"kind": "tokensafe", "text": "}", "plain": "}", "same": "}"}
+{"kind": "tokensafe", "text": "$${}\n${\\${\":", "plain": "${}\n${\\${\":", "same": "$${}\n${\\${\":"}
+{"kind": "tokensafe", "text": "$a\"\\", "plain": "$a\"\\", "same": "$a\"\\"}
+{"kind": "tokensafe", "text": "${a{}:", "plain": "${a{}:", "same": "${a{}:"}
+{"kind": "tokensafe", "text": "{\n:\u00e9${\na${a}a ", "plain": "{\n:\u00e9${\na\"TFTPL_TOKEN\"a ", "same": "{\n:\u00e9${\na\"__\"a "}
+{"kind": "tokensafe", "text": "}}: \\", "plain": "}}: \\", "same": "}}: \\"}
+{"kind": "tokensafe", "text": " {${{$\"$${{\u00e9", "plain": " {${{$\"${{\u00e9", "same": " {${{$\"$${{\u00e9"}
+{"kind": "tokensafe", "text": " ${  \n$a${:", "plain": " ${  \n$a${:", "same": " ${  \n$a${:"}
+{"kind": "tokensafe", "text": "}${{\u00e9", "plain": "}${{\u00e9", "same": "}${{\u00e9"}
+{"kind": "tokensafe", "text": "${$${{{{\\a", "plain": "${${{{{\\a", "same": "${$${{{{\\a"}
+{"kind": "tokensafe", "text": "a\\ $${\" ${{\n$${{", "plain": "a\\ ${\" ${{\n${{", "same": "a\\ $${\" ${{\n$${{"}
+{"kind": "tokensafe", "text": "{$${$${\"", "plain": "{${${\"", "same": "{$${$${\""}
+{"kind": "tokensafe", "text": "\\${${", "plain": "\\${${", "same": "\\${${"}
+{"kind": "tokensafe", "text": "\u00e9: a\\ ", "plain": "\u00e9: a\\ ", "same": "\u00e9: a\\ "}
+{"kind": "tokensafe", "text": "$${${\n$${{\\ {:\"$${a", "plain": "${${\n${{\\ {:\"${a", "same": "$${${\n$${{\\ {:\"$${a"}
+{"kind": "tokensafe", "text": "\"}\n{a\u00e9\na\\\\\"\\", "plain": "\"}\n{a\u00e9\na\\\\\"\\", "same": "\"}\n{a\u00e9\na\\\\\"\\"}
+{"kind": "tokensafe", "text": "}{}", "plain": "}{}", "same": "}{}"}
+{"kind": "tokensafe", "text": "a{\n", "plain": "a{\n", "same": "a{\n"}
+{"kind": "tokensafe", "text": "${ :$${\u00e9 \\$:", "plain": "${ :${\u00e9 \\$:", "same": "${ :$${\u00e9 \\$:"}
+{"kind": "tokensafe", "text": "\"", "plain": "\"", "same": "\""}
+{"kind": "tokensafe", "text": "\"$\"\u00e9\"}${\\\u00e9{{}${", "plain": "\"$\"\u00e9\"}${\\\u00e9{{}${", "same": "\"$\"\u00e9\"}${\\\u00e9{{}${"}
+{"kind": "tokensafe", "text": ":$${:\n\n$${$${\"${\\$${:\\", "plain": ":${:\n\n${${\"${\\$${:\\", "same": ":$${:\n\n$${$${\"${\\$${:\\"}
+{"kind": "tokensafe", "text": "\\", "plain": "\\", "same": "\\"}
+{"kind": "tokensafe", "text": "$${$${a{ \"a$\"{ }${", "plain": "${${a{ \"a$\"{ }${", "same": "$${$${a{ \"a$\"{ }${"}
+{"kind": "tokensafe", "text": "a\\ :${${\"}:$}{$", "plain": "a\\ :\"TFTPL_TOKEN\"{$", "same": "a\\ :\"_______\"{$"}
+{"kind": "tokensafe", "text": "${$\n$$a${\u00e9${{} \" ", "plain": "${$\n$$a${\u00e9${{} \" ", "same": "${$\n$$a${\u00e9${{} \" "}
+{"kind": "tokensafe", "text": ": {$${${\" \u00e9", "plain": ": {${${\" \u00e9", "same": ": {$${${\" \u00e9"}
+{"kind": "tokensafe", "text": "}\n${\n: ", "plain": "}\n${\n: ", "same": "}\n${\n: "}
+{"kind": "tokensafe", "text": " $\\\u00e9\\a", "plain": " $\\\u00e9\\a", "same": " $\\\u00e9\\a"}
+{"kind": "tokensafe", "text": "::", "plain": "::", "same": "::"}
+{"kind": "tokensafe", "text": "\n{\u00e9\n{}\\\n$\u00e9${$", "plain": "\n{\u00e9\n{}\\\n$\u00e9${$", "same": "\n{\u00e9\n{}\\\n$\u00e9${$"}
+{"kind": "tokensafe", "text": "a{}$${:$$${\u00e9\u00e9:\"", "plain": "a{}${:$${\u00e9\u00e9:\"", "same": "a{}$${:$$${\u00e9\u00e9:\""}
+{"kind": "tokensafe", "text": "${$a}\\${$${${$${", "plain": "\"TFTPL_TOKEN\"\\${${${${", "same": "\"___\"\\${$${${$${"}
+{"kind": "tokensafe", "text": "$:", "plain": "$:", "same": "$:"}
+{"kind": "tokensafe", "text": "\n${:\"${a}: $a", "plain": "\n${:\"TFTPL_TOKEN: $a", "same": "\n${:\"____: $a"}
+{"kind": "tokensafe", "text": "\n\n { $${", "plain": "\n\n { ${", "same": "\n\n { $${"}
+{"kind": "tokensafe", "text": "$}{\" a}:\n\\", "plain": "$}{\" a}:\n\\", "same": "$}{\" a}:\n\\"}
+{"kind": "tokensafe", "text": ":a{:", "plain": ":a{:", "same": ":a{:"}
+{"kind": "tokensafe", "text": "\\\"", "plain": "\\\"", "same": "\\\""}
+{"kind": "tokensafe", "text": "$\"\\\u00e9", "plain": "$\"\\\u00e9", "same": "$\"\\\u00e9"}
+{"kind": "tokensafe", "text": "\u00e9${\"${$${a\"${a\"\"", "plain": "\u00e9${\"${${a\"${a\"\"", "same": "\u00e9${\"${$${a\"${a\"\""}
+{"kind": "tokensafe", "text": "\"{$${\n\\\":$\u00e9}$", "plain": "\"{${\n\\\":$\u00e9}$", "same": "\"{$${\n\\\":$\u00e9}$"}
+{"kind": "tokensafe", "text": "{  ", "plain": "{  ", "same": "{  "}
+{"kind": "tokensafe", "text": "\na ", "plain": "\na ", "same": "\na "}
+{"kind": "tokensafe", "text": "\\${:\n\"}\na$", "plain": "\\\"TFTPL_TOKEN\"\na$", "same": "\\\"__\n_\"\na$"}
+{"kind": "tokensafe", "text": "$  a\\\u00e9\\} a{\u00e9", "plain": "$  a\\\u00e9\\} a{\u00e9", "same": "$  a\\\u00e9\\} a{\u00e9"}
+{"kind": "tokensafe", "text": ":\u00e9\n\\{$\\$${${\\}{$${${", "plain": ":\u00e9\n\\{$\\${\"TFTPL_TOKEN\"{${${", "same": ":\u00e9\n\\{$\\$${\"__\"{$${${"}
+{"kind": "tokensafe", "text": "\"\n\n{ a$${ \n${}\n ", "plain": "\"\n\n{ a${ \nTFTPL_TOKEN\n ", "same": "\"\n\n{ a$${ \n___\n "}
+{"kind": "tokensafe", "text": "}}a\"${${${", "plain": "}}a\"${${${", "same": "}}a\"${${${"}
+{"kind": "tokensafe", "text": "${\n$${", "plain": "${\n${", "same": "${\n$${"}
+{"kind": "tokensafe", "text": "$${\na}", "plain": "${\na}", "same": "$${\na}"}
+{"kind": "tokensafe", "text": "\u00e9\"\"\":${\n}{", "plain": "\u00e9\"\"\":TFTPL_TOKEN{", "same": "\u00e9\"\"\":__\n_{"}
+{"kind": "tokensafe", "text": "}}$${\\\n}}$${\u00e9\u00e9\"$${${", "plain": "}}${\\\n}}${\u00e9\u00e9\"${${", "same": "}}$${\\\n}}$${\u00e9\u00e9\"$${${"}
+{"kind": "tokensafe", "text": "\"${\"${}${\u00e9\u00e9}\u00e9}", "plain": "\"TFTPL_TOKEN", "same": "\"_____________"}
+{"kind": "tokensafe", "text": ":${}$${\n\"", "plain": ":\"TFTPL_TOKEN\"${\n\"", "same": ":\"_\"$${\n\""}
+{"kind": "tokensafe", "text": "a\n: }a", "plain": "a\n: }a", "same": "a\n: }a"}
+{"kind": "tokensafe", "text": "}\n$\"", "plain": "}\n$\"", "same": "}\n$\""}
+{"kind": "tokensafe", "text": "$ \" :}", "plain": "$ \" :}", "same": "$ \" :}"}

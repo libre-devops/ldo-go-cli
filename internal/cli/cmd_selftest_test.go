@@ -30,12 +30,14 @@ func TestEverySelfTestCaseIsACommandThisBuildHas(t *testing.T) {
 func TestSelfTestRunsTheCasesChosenAndSaysWhatEachDid(t *testing.T) {
 	h := newHarness(t, nil)
 	report := filepath.Join(t.TempDir(), "report.json")
-	h.ok("self-test", "--only", "welcome", "--only", "json", "--only", "config", "--only", "entra token graph", "--report", report)
-	contains(t, h.out.String(), "welcome", "json --yaml", "config path", "entra token graph")
-	contains(t, h.err.String(), "running 5 commands; each one's output is discarded", "1/5  ok ", "5 ok")
+	h.ok("self-test", "--only", "welcome", "--only", "json", "--only", "yaml", "--only", "config", "--only", "entra token graph",
+		"--report", report)
+	contains(t, h.out.String(), "welcome", "json show --yaml", "json get - .", "json check -", "json merge -", "yaml show --json",
+		"yaml get - jobs[].name", "yaml check -", "config path", "entra token graph")
+	contains(t, h.err.String(), "running 12 commands; each one's output is discarded", "1/12  ok ", "12 ok")
 	var outcomes []map[string]any
 	data, _ := os.ReadFile(report)
-	if err := json.Unmarshal(data, &outcomes); err != nil || len(outcomes) != 5 || outcomes[0]["command"] != "welcome" ||
+	if err := json.Unmarshal(data, &outcomes); err != nil || len(outcomes) != 12 || outcomes[0]["command"] != "welcome" ||
 		outcomes[0]["exit_code"] != 0.0 || outcomes[0]["hint"] != nil {
 		t.Error(string(data), err)
 	}

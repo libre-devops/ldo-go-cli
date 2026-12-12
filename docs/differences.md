@@ -3,10 +3,15 @@
 [Back to the docs](README.md)
 
 `ldo-go` was checked against the Python `ldo` side by side: the same commands against the same
-tenant, instance and files, and the same fixtures in the tests. Tables, CSV, KQL, YAML, the
-`json` command, Terraform files and READMEs, rewritten Logic App definitions and Message
-Center tasks come out byte for byte the same; JSON records hold the same keys and values; and
-`self-test` gives every command the same result in both. What differs is below.
+tenant, instance and files, and the same fixtures in the tests. Tables, CSV, KQL, YAML, what
+the `json` and `yaml` commands show, find and report, Terraform files and READMEs, rewritten
+Logic App definitions, a Logic App run offline, the offline tests of detections and hunts
+(against the same Kusto emulator) and Message Center tasks come out byte for byte the same;
+JSON records hold the same keys and values; and `self-test` gives every command the same
+result in both. The code that reads JSON and YAML, checks them against a schema, evaluates
+Logic App expressions and checks KQL was also run against the Python's on hundreds of
+thousands of generated inputs each, and the cases both tools share
+(`internal/fakes/sharedcases`) pass in both. What differs is below.
 
 ## Signing in
 
@@ -32,6 +37,35 @@ Center tasks come out byte for byte the same; JSON records hold the same keys an
   kept.
 - **Times.** A timestamp ends in `Z` (`2026-09-24T12:00:00Z`), where Python's `isoformat()`
   writes `+00:00`. Both are RFC 3339 in UTC.
+- **Characters outside ASCII** are written as they are (`Zürich`), where the Python `ldo`
+  writes them as `\u00fc` escapes when its output is piped. Both are the same JSON.
+
+## Reading JSON and YAML
+
+- **Where the Python stops with a traceback, `ldo-go` answers.** A few inputs make the
+  Python `ldo` fail with an error of Python's own rather than a message: `NaN` or `Infinity`
+  run into a longer word (`NaNx`) under `json check` or `--repair`, a whole number of more
+  than 4,300 digits, JSON nested about 10,000 deep, a path whose item number is that long, a
+  merge or patch of a document nested about 1,000 deep, hundreds of `? ` in a row inside
+  YAML's `[ ]`, and input that is not UTF-8 on stdin. `ldo-go` reads what can be read (the
+  long number, the deep document) and gives an error with its place for the rest.
+- **Half a surrogate pair.** `"\ud800"` alone is not a character. Python keeps it and Go's
+  text cannot, so it is read as U+FFFD, as Go's own JSON reader reads it, and two keys that
+  differ only in such halves are one key.
+- **Newer Unicode.** Go 1.27 knows Unicode 17 and Python 3.13 knows 15.1. A value quoted in
+  a message has the characters that do not print written as escapes, and the 9,988
+  characters added since print in Go and are escaped by that Python. Keys that "differ only
+  in case" are compared with Python 3.13's own table, so those agree.
+- **A JSON Schema `pattern` Go's regular expressions cannot do** is refused, with the
+  words a pattern that cannot be read gets ("cannot be read as a regular expression here"):
+  lookahead and lookbehind (`(?=`, `(?!`, `(?<=`, `(?<!`), a backreference (`\1`,
+  `(?P=name)`) or a conditional, a possessive repeat (`a*+`) or an atomic group (`(?>`),
+  `\N{NAME}`, repeats that multiply out past 1,000,000, and groups more than 300 deep. The
+  Python reads these. Every other pattern matches as it does in the Python, which is as
+  ECMA 262 reads it (`\d` is 0 to 9, `$` is the end of the text). A count in the tens of
+  thousands that is not tied to the start of the text (`[\s\S]{0,65535}$`) takes seconds
+  on a long value, where the Python is instant; tied to the start (`^[\s\S]{0,65535}$`)
+  it is fast.
 
 ## The network
 
@@ -48,6 +82,32 @@ Center tasks come out byte for byte the same; JSON records hold the same keys an
   certificate Go hands back with the error, rather than connecting a second time as the
   Python does, and says so when a server answers `https` in plain HTTP.
 
+## Logic App definitions
+
+- **Where the Python stops with a traceback, `ldo-go` gives the error.** An expression the
+  evaluator cannot finish for a reason of Python's own (a result too big to hold, a value
+  that holds itself) ends `logicapp eval` with Python's name for it and its words, as an
+  error rather than a traceback, even where `--show` leaves out the step that holds such a
+  value and the Python's run goes on.
+- **Very large values.** A whole number of more than 4,300 digits written in an expression
+  is read, where the Python refuses it; `range()` and repeated text stop at 16,777,216
+  items, where the Python goes on while memory lasts; and an expression nested hundreds
+  deep is read, where the Python gives up.
+- **`NaN` and `Infinity` in a definition** are read and checked as the Python reads them,
+  but `logicapp diff -o json` and `logicapp validate` refuse such a definition, where the
+  Python writes `NaN`. JSON has no such number, and Azure takes neither.
+
+## Testing detections and hunts offline
+
+- **The scratch database** each run makes in the Kusto emulator, and drops, is named
+  `ldo_go_` and 12 hexadecimal digits, where the Python's is `ldo_` and the digits: Kusto
+  does not take a hyphen in a name.
+- **Odd times in a test file.** Where the Python stops with a traceback (a time past the
+  year 9999, a span longer than Python's `timedelta` holds, a case whose name is a list),
+  `ldo-go` reports the case's problem at its line and column. A span that reaches back
+  before the year 1000 is written with four digits (`0125-08-11`), where the Python on
+  Linux writes `125-08-11`.
+
 ## Logs
 
 OTLP records carry the message, its level, the attributes and the trace context as the
@@ -56,11 +116,25 @@ attributes.
 
 ## Smaller things
 
-- **Help.** `--help` is cobra's, not Typer's panels; the text is the same.
-- **The `json` command's errors.** A document that is not JSON is reported with Go's own
-  words for why, at the same line and column.
+- **Help and usage errors.** `--help` is cobra's, not Typer's panels; the text is the same,
+  with what Typer shows in a panel of arguments as a last paragraph, and an option's
+  environment variable in its own help (`Default: $LDO_KUSTO_ENGINE, else ...`). A command
+  line that cannot be read (an unknown option, a value out of range) is refused in cobra's
+  words, with the Python's exit code, 2. cobra also takes what Typer refuses:
+  `--colour=false`, `-o=json`, and a root option written after the command.
+- **Whole numbers on the command line** are read as Go reads them: `--indent 010` is 8,
+  where the Python reads 10.
+- **A request that gets no answer** is reported with Go's own words for why (`Post
+  "http://localhost:8080/v1/rest/mgmt": dial tcp 127.0.0.1:8080: connect: connection
+  refused`), where the Python names its exception (`ConnectionError`).
 - **Case.** Sorting and matching fold case the way Go's `strings.ToLower` does, which agrees
   with Python's `casefold` for everything but a few letters such as `ß`.
+- **Paths on Windows.** The Python's answers were recorded on Linux, and on Windows a path
+  a message names is Go's to clean: `a\..\b` is written `b`, where Python's `pathlib` keeps
+  the `..`. Files under a folder are sorted with case mattering (`B.json` before `a.json`),
+  where `pathlib` on Windows ignores case, and reading a folder as a file is refused with
+  Windows' words (`[Errno 1] Incorrect function.`) rather than the Python's
+  (`[Errno 13] Permission denied`).
 - **Line ends.** A Terraform file is split on `\n` (and so `\r\n`); Python's `splitlines`
   also splits on rarer line breaks such as a form feed.
 

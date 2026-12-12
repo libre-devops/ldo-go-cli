@@ -29,8 +29,10 @@ assistants alike.
 cmd/ldo-go/             main: signals, then cli.Execute
 internal/core/          vendor-neutral: errors, config, brand, the HTTP client, the network
                         rules and probe, the token store, polling, inputs and workbooks,
-                        row filters, logging, the YAML and JSON writers, Markdown, render,
-                        colour, sorting, text files, the browser
+                        row filters, logging, the shape of a document (value), the JSON
+                        and YAML readers, writers and checks, field paths, merging, JSON
+                        Patch and JSON Schema, Markdown, render, colour, sorting, text
+                        files, the browser
 internal/microsoft/     the shared Microsoft layer (clouds, profiles, tokens, API clients),
                         with identity/ (every sign-in) and azcli/ (the Azure CLI) as helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, logicapps, ...
@@ -64,6 +66,17 @@ clock, so an hour-long watch runs in microseconds:
 | `terraformfake` | a module on disk, and terraform fmt and terraform-docs |
 | `certfake` | certificate authorities and the certificates they sign, for the TLS tests |
 | `workbookfake` | Excel workbooks built by hand |
+| `kustofake` | the Kusto emulator: its databases and tables, and the answer to each query |
+| `sharedcases` | not a fake: the cases the Python `ldo` and the PowerShell module run too, below |
+
+`internal/fakes/sharedcases` holds cases three tools must meet: the Python `ldo`,
+[LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers) (its PowerShell
+twin) and `ldo-go`. They cover reading, repairing and checking JSON, field paths, merging,
+JSON Patch, writing, reading and checking YAML, checking either against a JSON Schema,
+Logic Apps' expressions, and the checks of a detection rule. Each file is a copy of the
+Python repository's `tests/fakes/shared`, and the tests of the package it names run every
+case, so the three agree exactly. A case changes in the Python repository first; then copy
+the folder here.
 
 CLI tests run through the harness in `internal/cli/harness_test.go`: `newHarness(t,
 handler)`, then `h.ok(args...)` for a command that must succeed, `h.fails(code, args...)`
@@ -80,17 +93,34 @@ The docs are tested too: every `ldo-go` example in the README, AI.md and `docs/`
 `--help`, every `just` example is a recipe, every relative link and heading it names is
 there, and no file holds an em or en dash.
 
+## Files from Microsoft
+
+Two data files are built into the binary, each made from files Microsoft publishes under the
+MIT licence, and each carrying Microsoft's notice in its `$comment`:
+
+| File | What it is | Made from |
+| --- | --- | --- |
+| `internal/microsoft/logicapps/workflow-definition.schema.json` | Logic Apps' workflow definition schema, corrected for what the runtime takes | Microsoft's schema in [Azure/logicapps-migration-agent](https://github.com/Azure/logicapps-migration-agent) |
+| `internal/microsoft/detections/defender-tables.json` | Defender XDR's 41 advanced hunting tables, for testing rules offline | the table schemas in [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) |
+
+Both are the Python `ldo`'s files, byte for byte. Its repository keeps Microsoft's originals
+with their licences in `third_party/`, and the scripts that make these from them (`just wdl`
+and `just defender-tables` there), each saying why it changes what it changes. To take a
+newer file, make it there, then copy it here.
+
 ## Checking parity with the Python ldo
 
 The Python `ldo` is the reference, and a difference is a bug unless
 [How it differs](differences.md) says why. Where the Python has a golden output (KQL, YAML,
 detection exports, analyzer reports, Message Center tasks, Logic App rewrites), the Go test
-compares with it byte for byte, from `testdata/`. For the rest, run both side by side, with
-the same config and inputs:
+compares with it byte for byte, from `testdata/`, and the shared cases above hold the
+readers and checks to the Python's answers. For the rest, run both side by side, with the
+same config and inputs:
 
 ```bash
 diff <(ldo-go xdr timeline web01 --since 1h --show-query) <(ldo xdr timeline web01 --since 1h --show-query)
 diff <(ldo-go terraform sort ./module-a --check -o csv) <(ldo terraform sort ./module-b --check -o csv)
+diff <(ldo-go yaml check rules/ -o csv) <(ldo yaml check rules/ -o csv)
 ```
 
 and compare the JSON shapes: `internal/cli/testdata/json-output.json` against the Python's

@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/term"
+
 	"github.com/libre-devops/ldo-go-cli/internal/core/auth"
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
@@ -65,6 +67,10 @@ type Runtime struct {
 	// Context is cancelled on Ctrl-C.
 	Context context.Context
 
+	// args is the command line being run, for the few things that turn on where an
+	// option was typed.
+	args []string
+
 	mu      sync.Mutex
 	file    *config.File
 	loaded  bool
@@ -80,9 +86,11 @@ func NewRuntime() *Runtime {
 	return &Runtime{Console: render.Stdio(), Stdin: os.Stdin, StdinIsTerminal: isTerminal(os.Stdin), Context: context.Background()}
 }
 
+// isTerminal reports whether a person is at file. A device that is no terminal is not
+// one: a build gives a command /dev/null for stdin, and that is read (and found empty),
+// as the Python ldo reads it, rather than waited on.
 func isTerminal(file *os.File) bool {
-	info, err := file.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return term.IsTerminal(int(file.Fd()))
 }
 
 // Env is one environment variable.

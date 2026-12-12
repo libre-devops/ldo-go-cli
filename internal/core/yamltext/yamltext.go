@@ -4,7 +4,7 @@
 // in block style. A string is left plain only when no YAML reader could take it for
 // anything else: yes, no, null, 1.0, 2026-09-24, @odata.context and a: b are all quoted,
 // as JSON strings, which YAML reads the same way. A multi-line string becomes a | block.
-// There is no parser: reading YAML is not needed here.
+// core/yamlreader reads it back.
 //
 // Go maps have no order, so an object whose keys must stay in order is an Ordered; a map
 // is written with its keys sorted.
@@ -39,6 +39,47 @@ func (o Ordered) Get(key string) (any, bool) {
 		}
 	}
 	return nil, false
+}
+
+// Has reports whether key is there.
+func (o Ordered) Has(key string) bool {
+	_, found := o.Get(key)
+	return found
+}
+
+// Keys is the object's keys, in order.
+func (o Ordered) Keys() []string {
+	keys := make([]string, len(o))
+	for index, pair := range o {
+		keys[index] = pair.Key
+	}
+	return keys
+}
+
+// Set is the object with key holding value: in the place it has when it is there, and at
+// the end when it is new, as a Python dict keeps its keys. The object is changed where it
+// is when the key is there, and may be when it is new, so use what Set gives.
+func (o Ordered) Set(key string, value any) Ordered {
+	for index := range o {
+		if o[index].Key == key {
+			o[index].Value = value
+			return o
+		}
+	}
+	return append(o, Pair{Key: key, Value: value})
+}
+
+// Delete is the object without key, its other keys in order. It is a new object when the
+// key was there, and this one when it was not.
+func (o Ordered) Delete(key string) Ordered {
+	for index := range o {
+		if o[index].Key == key {
+			kept := make(Ordered, 0, len(o)-1)
+			kept = append(kept, o[:index]...)
+			return append(kept, o[index+1:]...)
+		}
+	}
+	return o
 }
 
 // MarshalJSON writes the object with its keys in order.
@@ -300,15 +341,16 @@ func (w writer) scalar(value any) []string {
 }
 
 // float is a float as Python's json writes one (its repr: 1.5, 2.0, 1e-07, 1e+16), made
-// one every YAML reader takes as a float: YAML 1.1 wants a point, so 1e-07 is 1.0e-07.
+// one every YAML reader takes as a float: YAML 1.1 wants a point, so 1e-07 is 1.0e-07, and
+// YAML spells what JSON cannot hold .nan, .inf and -.inf.
 func float(value float64) string {
 	switch {
 	case math.IsNaN(value):
-		return "NaN"
+		return ".nan"
 	case math.IsInf(value, 1):
-		return "Infinity"
+		return ".inf"
 	case math.IsInf(value, -1):
-		return "-Infinity"
+		return "-.inf"
 	}
 	scientific := strconv.FormatFloat(value, 'e', -1, 64)
 	mantissa, exponentText, _ := strings.Cut(scientific, "e")

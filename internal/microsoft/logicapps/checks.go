@@ -8,7 +8,11 @@ import (
 	"strings"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/fieldpaths"
+	"github.com/libre-devops/ldo-go-cli/internal/core/jsonschema"
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
+	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 )
 
@@ -24,6 +28,15 @@ import (
 //     wired at deploy time; nothing checks it until a run fails.
 //   - A native Workflow dispatch action's target is checked when the caller is written
 //     (NestedWorkflowNotFound), so a caller deploys after the workflow it calls.
+//   - The actions themselves, however nested: runAfter levels, the inputs each control and
+//     data type needs, variable writes under a parallel Foreach and item() where nothing
+//     binds it. Those rules are in action_checks.go.
+//   - An expression Azure cannot read, or one calling a function the language does not
+//     have, is refused when the workflow is saved (InvalidTemplate); each is placed at its
+//     line in the file.
+//   - Given a schema (WDLSchema), the definition is checked against it, each problem placed
+//     at its line in the file. A value a Terraform template has yet to fill in is passed
+//     over, as nothing can be said of it until it is.
 //
 // Nothing here touches the network.
 
@@ -48,13 +61,18 @@ type ParameterStatus struct {
 	Source      string `json:"source"`
 }
 
-// Finding is something wrong with a definition: an error Azure rejects, or a warning.
+// Finding is something wrong with a definition: an error Azure rejects, or a warning. A
+// problem with one value is placed at its Line and Column in the file (from 1); one with
+// the definition as a whole has neither, and both are 0 (the Python's None, which is null
+// when a finding is written as JSON).
 type Finding struct {
 	Workflow string `json:"workflow"`
 	Severity string `json:"severity"`
 	Rule     string `json:"rule"`
 	Message  string `json:"message"`
 	Source   string `json:"source"`
+	Line     int    `json:"line"`
+	Column   int    `json:"column"`
 }
 
 // Connection is a managed API connection a wrapper resolves, and how it authenticates.
@@ -138,19 +156,27 @@ func ParameterStatuses(document Document, supplied []string) []ParameterStatus {
 }
 
 // CheckOptions are what a deployment brings: parameters it supplies, connections it wires,
-// and a trigger it calls back.
+// and a trigger it calls back (nil for none: a trigger named "" is one the definition
+// cannot have, as the Python has it). Schema, when there is one, is a schema to check the
+// definition against too (WDLSchema).
 type CheckOptions struct {
 	Supplied        []string
 	Connections     []string
-	CallbackTrigger string
+	CallbackTrigger *string
+	Schema          *jsonschema.Schema
 }
 
-// Check is every offline finding for document, errors first.
+// Check is every offline finding for document, errors first; with a Schema, what the
+// definition breaks of it too (SchemaFindings).
 //
 // Errors (the deploy is rejected): a parameter with no value; a supplied parameter the
 // definition does not declare; connections wired to a definition without a $connections
-// declaration; a callback trigger the definition does not have. Warnings (it deploys, then
-// surprises you): no triggers; no actions; a $connections declaration with nothing wired.
+// declaration; a callback trigger the definition does not have; an action whose runAfter
+// names itself or an action at another level; a control or data action missing what its
+// type needs; item() or items() where no loop binds it; an expression Azure cannot read.
+// Warnings (it deploys, then surprises you): no triggers; no actions; a $connections
+// declaration with nothing wired to it; a variable written inside a parallel Foreach; a
+// deprecated function.
 func Check(document Document, opts CheckOptions) []Finding {
 	var found []Finding
 	add := func(severity, rule, message string) {
@@ -158,13 +184,14 @@ func Check(document Document, opts CheckOptions) []Finding {
 	}
 	for _, status := range ParameterStatuses(document, opts.Supplied) {
 		if !status.Satisfied {
-			add("error", "parameter-has-no-value", fmt.Sprintf("parameter '%s' (%s) has no value: %s", status.Name, pyNone(status.Type), status.Reason))
+			add("error", "parameter-has-no-value", fmt.Sprintf("parameter %s (%s) has no value: %s", util.PythonRepr(status.Name),
+				typeShown(document, status.Name), status.Reason))
 		}
 	}
 	for _, name := range opts.Supplied {
 		if !has(document.Declarations(), name) {
-			add("error", "supplied-parameter-not-declared", fmt.Sprintf("parameter '%s' is supplied but not declared: the definition is "+
-				"the contract, and values only fill it", name))
+			add("error", "supplied-parameter-not-declared", fmt.Sprintf("parameter %s is supplied but not declared: the definition is "+
+				"the contract, and values only fill it", util.PythonRepr(name)))
 		}
 	}
 	declared := has(document.Declarations(), Connections)
@@ -176,19 +203,288 @@ func Check(document Document, opts CheckOptions) []Finding {
 		add("warning", "connections-unwired", "the definition declares $connections, but no connections are wired to it")
 	}
 	shapeFindings(document, opts.CallbackTrigger, add)
+	found = append(found, ActionFindings(document)...)
+	found = append(found, ExpressionFindings(document)...)
+	if opts.Schema != nil {
+		found = append(found, SchemaFindings(document, opts.Schema)...)
+	}
 	sort.SliceStable(found, func(a, b int) bool { return found[a].Severity == "error" && found[b].Severity != "error" })
 	return found
 }
 
-// pyNone is text as Python's formatting shows a value that may be None.
-func pyNone(text string) string {
-	if text == "" {
-		return "None"
-	}
-	return text
+// definitionAt is where the definition sits in a file of each shape.
+var definitionAt = map[string]value.Path{
+	"bare":      {},
+	"code-view": {"definition"},
+	"arm":       {"properties", "definition"},
 }
 
-func shapeFindings(document Document, callback string, add func(severity, rule, message string)) {
+// SchemaFindings is what the definition breaks of schema, each problem placed at the line
+// and column of the value (or key) at fault in the file as written. A message names the
+// value by its path in the definition. A value a Terraform template has yet to fill in is
+// passed over.
+func SchemaFindings(document Document, schema *jsonschema.Schema) []Finding {
+	places := placesOf(document.Text)
+	at := definitionAt[document.Shape]
+	var found []Finding
+	for _, problem := range schema.Check(document.Definition) {
+		if holdsToken(document.Definition, problem.Path) {
+			continue
+		}
+		found = append(found, placed(document, places, joined(at, problem.Path), problem.Key, problem.Severity, problem.Rule, problem.Message))
+	}
+	return found
+}
+
+// ActionFindings is what is wrong with the definition's actions, however nested
+// (ActionProblems), each placed at the action, the runAfter entry or the value at fault in
+// the file as written.
+func ActionFindings(document Document) []Finding {
+	problems := ActionProblems(document.Actions())
+	if len(problems) == 0 {
+		return nil
+	}
+	places := placesOf(document.Text)
+	at := definitionAt[document.Shape].With("actions")
+	var found []Finding
+	for _, problem := range problems {
+		found = append(found, placed(document, places, joined(at, problem.Path), problem.Key, problem.Severity, problem.Rule, problem.Message))
+	}
+	return found
+}
+
+// ExpressionFindings is what Azure would refuse of the expressions in the definition's
+// triggers, actions and outputs (ExpressionProblems): one it cannot read, a function the
+// language does not have. Each is placed at its value in the file as written, and named by
+// its path in the definition. An action's description and metadata are notes, not
+// evaluated, so are passed over.
+func ExpressionFindings(document Document) []Finding {
+	type refused struct {
+		path    value.Path
+		problem ExpressionProblem
+	}
+	var problems []refused
+	for _, held := range expressionValues(document.Definition) {
+		for _, problem := range ExpressionProblems(held.text) {
+			problems = append(problems, refused{held.path, problem})
+		}
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	places := placesOf(document.Text)
+	at := definitionAt[document.Shape]
+	var found []Finding
+	for _, item := range problems {
+		message := subject(item.path) + ": " + item.problem.Message
+		found = append(found, placed(document, places, joined(at, item.path), false, item.problem.Severity, item.problem.Rule, message))
+	}
+	return found
+}
+
+// placed is a finding for document about the value at path in its file (its key, with
+// key), placed there when places knows where that is.
+func placed(document Document, places *jsontext.Places, path value.Path, key bool, severity, rule, message string) Finding {
+	line, column := placeOf(places, path, key)
+	return Finding{Workflow: document.Name, Severity: severity, Rule: rule, Message: message, Source: document.Source, Line: line, Column: column}
+}
+
+// joined is one path followed by another, as a new path.
+func joined(first, second value.Path) value.Path {
+	whole := make(value.Path, 0, len(first)+len(second))
+	return append(append(whole, first...), second...)
+}
+
+// expression is a string that holds an expression, with its path in the definition.
+type expression struct {
+	path value.Path
+	text string
+}
+
+// expressionValues is each string in the triggers, actions and outputs that holds an
+// expression, with its path in the definition.
+func expressionValues(definition yamltext.Ordered) []expression {
+	var found []expression
+	for _, section := range []string{"triggers", "actions"} {
+		if steps, ok := get(definition, section).(yamltext.Ordered); ok {
+			stepExpressions(steps, value.Path{section}, &found)
+		}
+	}
+	stringExpressions(get(definition, "outputs"), value.Path{"outputs"}, &found)
+	return found
+}
+
+// stepExpressions adds the expressions of each trigger or action in steps, and of the
+// actions inside a loop, a condition and its else, a switch's cases and default, and a
+// scope.
+func stepExpressions(steps yamltext.Ordered, path value.Path, found *[]expression) {
+	for _, named := range steps {
+		step, ok := named.Value.(yamltext.Ordered)
+		if !ok {
+			continue
+		}
+		for _, pair := range step {
+			place := path.With(named.Key).With(pair.Key)
+			inside, isObject := pair.Value.(yamltext.Ordered)
+			switch {
+			case pair.Key == "description" || pair.Key == "metadata":
+			case pair.Key == "else" || pair.Key == "default":
+				branchExpressions(pair.Value, place, found)
+			case pair.Key == "cases" && isObject:
+				for _, branch := range inside {
+					branchExpressions(branch.Value, place.With(branch.Key), found)
+				}
+			case pair.Key == "actions" && isObject:
+				stepExpressions(inside, place, found)
+			default:
+				stringExpressions(pair.Value, place, found)
+			}
+		}
+	}
+}
+
+// branchExpressions adds the expressions of an else, a default or a case: its actions as
+// actions, and whatever else it holds as values.
+func branchExpressions(branch any, path value.Path, found *[]expression) {
+	held, ok := branch.(yamltext.Ordered)
+	if !ok {
+		return
+	}
+	for _, pair := range held {
+		if actions, isObject := pair.Value.(yamltext.Ordered); pair.Key == "actions" && isObject {
+			stepExpressions(actions, path.With(pair.Key), found)
+			continue
+		}
+		stringExpressions(pair.Value, path.With(pair.Key), found)
+	}
+}
+
+// stringExpressions adds each string in found that holds an expression, however deep.
+func stringExpressions(held any, path value.Path, found *[]expression) {
+	switch inside := held.(type) {
+	case string:
+		if IsExpression(inside) {
+			*found = append(*found, expression{path, inside})
+		}
+	case yamltext.Ordered:
+		for _, pair := range inside {
+			stringExpressions(pair.Value, path.With(pair.Key), found)
+		}
+	case []any:
+		for index, item := range inside {
+			stringExpressions(item, path.With(index), found)
+		}
+	}
+}
+
+// subject is the path to a value in the definition, written as the get commands read one.
+func subject(path value.Path) string {
+	written := ""
+	for _, step := range path {
+		if index, ok := step.(int); ok {
+			written = fmt.Sprintf("%s[%d]", written, index)
+			continue
+		}
+		key, _ := step.(string)
+		written = fieldpaths.KeyPath(written, key)
+	}
+	return written
+}
+
+// placesOf is where each value of a file is, its template tokens blanked where they
+// stand; nil when that is not JSON (a token across lines inside a string).
+//
+// The Python gives up the same way where a key cannot be read. jsontext also refuses text
+// in which a bracket closes nothing, where the Python would stop with an IndexError it
+// does not mean to: no definition that Parse reads has been found to get there, and
+// nothing would be placed here if one did.
+func placesOf(text string) *jsontext.Places {
+	places, err := jsontext.NewPlaces(TokenSafeJSONSameLength(text))
+	if err != nil {
+		return nil
+	}
+	return places
+}
+
+// placeOf is the line and column of the value at path (of its key, with key), or 0 and 0
+// when nothing is known of where it is.
+func placeOf(places *jsontext.Places, path value.Path, key bool) (int, int) {
+	if places == nil {
+		return 0, 0
+	}
+	line, column, ok := places.At(path, key, 0)
+	if !ok {
+		return 0, 0
+	}
+	return line, column
+}
+
+// holdsToken reports whether the value at path, or a key on the way to it, is a Terraform
+// token.
+func holdsToken(definition any, path value.Path) bool {
+	node := definition
+	for _, step := range path {
+		if key, ok := step.(string); ok && strings.Contains(key, TokenMark) {
+			return true
+		}
+		inside, ok := stepInto(node, step)
+		if !ok {
+			return false
+		}
+		node = inside
+	}
+	held, ok := node.(string)
+	return ok && strings.Contains(held, TokenMark)
+}
+
+// stepInto is node[step] as Python reads it, and whether there is one: an object's value
+// by its key, and a list's item or a string's character by its number.
+func stepInto(node, step any) (any, bool) {
+	switch held := node.(type) {
+	case yamltext.Ordered:
+		key, isKey := step.(string)
+		if !isKey {
+			return nil, false
+		}
+		return held.Get(key)
+	case []any:
+		if index, ok := indexIn(step, len(held)); ok {
+			return held[index], true
+		}
+	case string:
+		characters := []rune(held)
+		if index, ok := indexIn(step, len(characters)); ok {
+			return string(characters[index]), true
+		}
+	}
+	return nil, false
+}
+
+// indexIn is step as an index into something length long, counted from the end when it
+// is negative, and whether it is one.
+func indexIn(step any, length int) (int, bool) {
+	index, ok := step.(int)
+	if !ok {
+		return 0, false
+	}
+	if index < 0 {
+		index += length
+	}
+	return index, index >= 0 && index < length
+}
+
+// typeShown is a declared parameter's type as a message shows it: the text it is given
+// as, which may be empty, and None (as the Python writes having none) when it is given no
+// type, or one that is not text.
+func typeShown(document Document, name string) string {
+	kind, isText := get(get(document.Declarations(), name), "type").(string)
+	if !isText {
+		return "None"
+	}
+	return kind
+}
+
+func shapeFindings(document Document, callback *string, add func(severity, rule, message string)) {
 	var triggers []string
 	for _, pair := range document.Triggers() {
 		triggers = append(triggers, pair.Key)
@@ -196,12 +492,12 @@ func shapeFindings(document Document, callback string, add func(severity, rule, 
 	if len(triggers) == 0 {
 		add("warning", "no-trigger", "the definition has no triggers, so nothing can start it")
 	}
-	if callback != "" && !slices.Contains(triggers, callback) {
+	if callback != nil && !slices.Contains(triggers, *callback) {
 		listed := strings.Join(triggers, ", ")
 		if listed == "" {
 			listed = "none"
 		}
-		add("error", "callback-trigger-not-found", fmt.Sprintf("callback trigger '%s' is not in the definition (triggers: %s)", callback, listed))
+		add("error", "callback-trigger-not-found", fmt.Sprintf("callback trigger %s is not in the definition (triggers: %s)", util.PythonRepr(*callback), listed))
 	}
 	if len(document.Actions()) == 0 {
 		add("warning", "no-actions", "the definition has no actions, so it does nothing when it runs")
@@ -290,7 +586,7 @@ func DeployOrder(documents []Document) ([]DeployStep, error) {
 			name = document.Source
 		}
 		if _, seen := byName[name]; seen {
-			return nil, errs.Inputf("two definitions are both called '%s'", name)
+			return nil, errs.Inputf("two definitions are both called %s", util.PythonRepr(name))
 		}
 		byName[name] = document
 		names = append(names, name)
@@ -347,7 +643,7 @@ func dispatchTargets(document Document, name string, siblings []string) []string
 			continue
 		}
 		if id := text(get(get(get(node.Action, "inputs"), "host"), "workflow"), "id"); id != "" {
-			targets = append(targets, strings.ToLower(id))
+			targets = append(targets, lower(id))
 		}
 	}
 	found := []string{}
@@ -355,7 +651,7 @@ func dispatchTargets(document Document, name string, siblings []string) []string
 		if sibling == name {
 			continue
 		}
-		if slices.ContainsFunc(targets, func(target string) bool { return strings.HasSuffix(target, "/workflows/"+strings.ToLower(sibling)) }) {
+		if slices.ContainsFunc(targets, func(target string) bool { return strings.HasSuffix(target, "/workflows/"+lower(sibling)) }) {
 			found = append(found, sibling)
 		}
 	}

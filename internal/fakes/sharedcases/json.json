@@ -1,0 +1,1581 @@
+{
+  "about": "Reading, repairing and checking JSON text: the Python package's core.json_text and the PowerShell module's ConvertFrom-LdoJson, Repair-LdoJson and Test-LdoJson. A read case gives text, and what reading it strictly gives, what reading it repaired gives, and what checking it finds. Each is documents (compared with key order kept and numbers by value) and notes, or an error: for strict reading, the rules repairing would fix (repairable) and whether that would be all (complete). A note is [line, column, severity, rule], counted from 1 in the text as given, a column in characters (code points); a not-json note's column is null, since readers (and Python versions) place it differently, so not-json notes are compared by line alone, and the other notes in order. An expand case gives a value, what expanding it gives, and how many strings it unpacked.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "clean",
+      "kind": "read",
+      "text": "{\"a\": 1, \"b\": [true, false, null], \"c\": \"x\", \"d\": {}, \"e\": []}",
+      "strict": {
+        "documents": [
+          {
+            "a": 1,
+            "b": [
+              true,
+              false,
+              null
+            ],
+            "c": "x",
+            "d": {},
+            "e": []
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1,
+            "b": [
+              true,
+              false,
+              null
+            ],
+            "c": "x",
+            "d": {},
+            "e": []
+          }
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "json-lines",
+      "kind": "read",
+      "text": "{\"a\": 1}\n{\"a\": 2}\n",
+      "strict": {
+        "documents": [
+          {
+            "a": 1
+          },
+          {
+            "a": 2
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1
+          },
+          {
+            "a": 2
+          }
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "pretty-documents-back-to-back",
+      "kind": "read",
+      "text": "{\n  \"a\": 1\n}\n{\n  \"a\": 2\n}\n",
+      "strict": {
+        "documents": [
+          {
+            "a": 1
+          },
+          {
+            "a": 2
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1
+          },
+          {
+            "a": 2
+          }
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "scalars-as-documents",
+      "kind": "read",
+      "text": "1\n\"two\"\ntrue\nnull\n",
+      "strict": {
+        "documents": [
+          1,
+          "two",
+          true,
+          null
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          1,
+          "two",
+          true,
+          null
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "numbers",
+      "kind": "read",
+      "text": "[0, -1, 1.5, -0.25, 1e3, 2E-2, 12345678901234567890, 0.1]",
+      "strict": {
+        "documents": [
+          [
+            0,
+            -1,
+            1.5,
+            -0.25,
+            1000.0,
+            0.02,
+            12345678901234567890,
+            0.1
+          ]
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          [
+            0,
+            -1,
+            1.5,
+            -0.25,
+            1000.0,
+            0.02,
+            12345678901234567890,
+            0.1
+          ]
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "unicode-and-escapes",
+      "kind": "read",
+      "text": "{\"city\": \"Zürich\", \"e\": \"\\u00e9\", \"q\": \"say \\\"hi\\\"\", \"t\": \"a\\tb\", \"s\": \"\\/\"}",
+      "strict": {
+        "documents": [
+          {
+            "city": "Zürich",
+            "e": "é",
+            "q": "say \"hi\"",
+            "t": "a\tb",
+            "s": "/"
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "city": "Zürich",
+            "e": "é",
+            "q": "say \"hi\"",
+            "t": "a\tb",
+            "s": "/"
+          }
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "comments",
+      "kind": "read",
+      "text": "{\n  // a line comment\n  \"a\": 1, /* a block */ \"b\": 2\n  /* two\n     lines */\n}",
+      "strict": {
+        "error": {
+          "repairable": [
+            "comment"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1,
+            "b": 2
+          }
+        ],
+        "notes": [
+          [
+            2,
+            3,
+            "fixed",
+            "comment"
+          ],
+          [
+            3,
+            11,
+            "fixed",
+            "comment"
+          ],
+          [
+            4,
+            3,
+            "fixed",
+            "comment"
+          ]
+        ]
+      },
+      "check": [
+        [
+          2,
+          3,
+          "error",
+          "comment"
+        ],
+        [
+          3,
+          11,
+          "error",
+          "comment"
+        ],
+        [
+          4,
+          3,
+          "error",
+          "comment"
+        ]
+      ]
+    },
+    {
+      "name": "a-comment-does-not-join-tokens",
+      "kind": "read",
+      "text": "[1/* x */2]",
+      "strict": {
+        "error": {
+          "repairable": [
+            "comment"
+          ],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          3,
+          "error",
+          "comment"
+        ],
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "trailing-commas",
+      "kind": "read",
+      "text": "{\"a\": [1, 2,], \"b\": 3,}",
+      "strict": {
+        "error": {
+          "repairable": [
+            "trailing-comma"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": 3
+          }
+        ],
+        "notes": [
+          [
+            1,
+            12,
+            "fixed",
+            "trailing-comma"
+          ],
+          [
+            1,
+            22,
+            "fixed",
+            "trailing-comma"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          12,
+          "error",
+          "trailing-comma"
+        ],
+        [
+          1,
+          22,
+          "error",
+          "trailing-comma"
+        ]
+      ]
+    },
+    {
+      "name": "trailing-comma-before-a-comment",
+      "kind": "read",
+      "text": "[1, // last\n]",
+      "strict": {
+        "error": {
+          "repairable": [
+            "trailing-comma",
+            "comment"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          [
+            1
+          ]
+        ],
+        "notes": [
+          [
+            1,
+            3,
+            "fixed",
+            "trailing-comma"
+          ],
+          [
+            1,
+            5,
+            "fixed",
+            "comment"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          3,
+          "error",
+          "trailing-comma"
+        ],
+        [
+          1,
+          5,
+          "error",
+          "comment"
+        ]
+      ]
+    },
+    {
+      "name": "single-quotes",
+      "kind": "read",
+      "text": "{'a': 'it\\'s \"x\"', 'b': 'q\\qz', 'n': 'l\\nm'}",
+      "strict": {
+        "error": {
+          "repairable": [
+            "single-quote"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": "it's \"x\"",
+            "b": "qqz",
+            "n": "l\nm"
+          }
+        ],
+        "notes": [
+          [
+            1,
+            2,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            1,
+            7,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            1,
+            20,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            1,
+            25,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            1,
+            33,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            1,
+            38,
+            "fixed",
+            "single-quote"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          2,
+          "error",
+          "single-quote"
+        ],
+        [
+          1,
+          7,
+          "error",
+          "single-quote"
+        ],
+        [
+          1,
+          20,
+          "error",
+          "single-quote"
+        ],
+        [
+          1,
+          25,
+          "error",
+          "single-quote"
+        ],
+        [
+          1,
+          33,
+          "error",
+          "single-quote"
+        ],
+        [
+          1,
+          38,
+          "error",
+          "single-quote"
+        ]
+      ]
+    },
+    {
+      "name": "bare-keys",
+      "kind": "read",
+      "text": "{name: 1, $id: 2, _x: 3, True: 4}",
+      "strict": {
+        "error": {
+          "repairable": [
+            "bare-key"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "name": 1,
+            "$id": 2,
+            "_x": 3,
+            "True": 4
+          }
+        ],
+        "notes": [
+          [
+            1,
+            2,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            1,
+            11,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            1,
+            19,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            1,
+            26,
+            "fixed",
+            "bare-key"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          2,
+          "error",
+          "bare-key"
+        ],
+        [
+          1,
+          11,
+          "error",
+          "bare-key"
+        ],
+        [
+          1,
+          19,
+          "error",
+          "bare-key"
+        ],
+        [
+          1,
+          26,
+          "error",
+          "bare-key"
+        ]
+      ]
+    },
+    {
+      "name": "literals",
+      "kind": "read",
+      "text": "[True, False, None, undefined]",
+      "strict": {
+        "error": {
+          "repairable": [
+            "literal"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          [
+            true,
+            false,
+            null,
+            null
+          ]
+        ],
+        "notes": [
+          [
+            1,
+            2,
+            "fixed",
+            "literal"
+          ],
+          [
+            1,
+            8,
+            "fixed",
+            "literal"
+          ],
+          [
+            1,
+            15,
+            "fixed",
+            "literal"
+          ],
+          [
+            1,
+            21,
+            "fixed",
+            "literal"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          2,
+          "error",
+          "literal"
+        ],
+        [
+          1,
+          8,
+          "error",
+          "literal"
+        ],
+        [
+          1,
+          15,
+          "error",
+          "literal"
+        ],
+        [
+          1,
+          21,
+          "error",
+          "literal"
+        ]
+      ]
+    },
+    {
+      "name": "non-finite",
+      "kind": "read",
+      "text": "[NaN, Infinity, -Infinity, 1]",
+      "strict": {
+        "error": {
+          "repairable": [
+            "non-finite"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          [
+            null,
+            null,
+            null,
+            1
+          ]
+        ],
+        "notes": [
+          [
+            1,
+            2,
+            "fixed",
+            "non-finite"
+          ],
+          [
+            1,
+            7,
+            "fixed",
+            "non-finite"
+          ],
+          [
+            1,
+            17,
+            "fixed",
+            "non-finite"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          2,
+          "error",
+          "non-finite"
+        ],
+        [
+          1,
+          7,
+          "error",
+          "non-finite"
+        ],
+        [
+          1,
+          17,
+          "error",
+          "non-finite"
+        ]
+      ]
+    },
+    {
+      "name": "run-together",
+      "kind": "read",
+      "text": "{\"a\":1}{\"b\":2} [3]",
+      "strict": {
+        "error": {
+          "repairable": [
+            "run-together"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1
+          },
+          {
+            "b": 2
+          },
+          [
+            3
+          ]
+        ],
+        "notes": [
+          [
+            1,
+            8,
+            "fixed",
+            "run-together"
+          ],
+          [
+            1,
+            16,
+            "fixed",
+            "run-together"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          8,
+          "error",
+          "run-together"
+        ],
+        [
+          1,
+          16,
+          "error",
+          "run-together"
+        ]
+      ]
+    },
+    {
+      "name": "run-together-scalars",
+      "kind": "read",
+      "text": "1 2",
+      "strict": {
+        "error": {
+          "repairable": [
+            "run-together"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          1,
+          2
+        ],
+        "notes": [
+          [
+            1,
+            3,
+            "fixed",
+            "run-together"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          3,
+          "error",
+          "run-together"
+        ]
+      ]
+    },
+    {
+      "name": "strings-are-untouched",
+      "kind": "read",
+      "text": "{\"url\": \"https://x//y\", \"c\": \"/* no */\", \"t\": \"True\", \"n\": \"NaN, 'x'\"}",
+      "strict": {
+        "documents": [
+          {
+            "url": "https://x//y",
+            "c": "/* no */",
+            "t": "True",
+            "n": "NaN, 'x'"
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "url": "https://x//y",
+            "c": "/* no */",
+            "t": "True",
+            "n": "NaN, 'x'"
+          }
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "duplicate-keys",
+      "kind": "read",
+      "text": "{\"a\": 1,\n \"b\": {\"c\": 1, \"c\": 2},\n \"a\": 3}",
+      "strict": {
+        "documents": [
+          {
+            "a": 3,
+            "b": {
+              "c": 2
+            }
+          }
+        ],
+        "notes": [
+          [
+            2,
+            16,
+            "warning",
+            "duplicate-key"
+          ],
+          [
+            3,
+            2,
+            "warning",
+            "duplicate-key"
+          ]
+        ]
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 3,
+            "b": {
+              "c": 2
+            }
+          }
+        ],
+        "notes": [
+          [
+            2,
+            16,
+            "warning",
+            "duplicate-key"
+          ],
+          [
+            3,
+            2,
+            "warning",
+            "duplicate-key"
+          ]
+        ]
+      },
+      "check": [
+        [
+          2,
+          16,
+          "warning",
+          "duplicate-key"
+        ],
+        [
+          3,
+          2,
+          "warning",
+          "duplicate-key"
+        ]
+      ]
+    },
+    {
+      "name": "case-only-keys",
+      "kind": "read",
+      "text": "{\"name\": 1, \"Name\": 2, \"NAME\": 3}",
+      "strict": {
+        "documents": [
+          {
+            "name": 1,
+            "Name": 2,
+            "NAME": 3
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "name": 1,
+            "Name": 2,
+            "NAME": 3
+          }
+        ],
+        "notes": []
+      },
+      "check": [
+        [
+          1,
+          13,
+          "warning",
+          "case-only-key"
+        ],
+        [
+          1,
+          24,
+          "warning",
+          "case-only-key"
+        ]
+      ]
+    },
+    {
+      "name": "a-duplicate-and-a-case-only-key",
+      "kind": "read",
+      "text": "{\"a\": 1, \"A\": 2, \"a\": 3}",
+      "strict": {
+        "documents": [
+          {
+            "a": 3,
+            "A": 2
+          }
+        ],
+        "notes": [
+          [
+            1,
+            18,
+            "warning",
+            "duplicate-key"
+          ]
+        ]
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 3,
+            "A": 2
+          }
+        ],
+        "notes": [
+          [
+            1,
+            18,
+            "warning",
+            "duplicate-key"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          10,
+          "warning",
+          "case-only-key"
+        ],
+        [
+          1,
+          18,
+          "warning",
+          "duplicate-key"
+        ]
+      ]
+    },
+    {
+      "name": "keys-in-lists-of-objects-are-their-own",
+      "kind": "read",
+      "text": "[{\"a\": 1}, {\"a\": 2}]",
+      "strict": {
+        "documents": [
+          [
+            {
+              "a": 1
+            },
+            {
+              "a": 2
+            }
+          ]
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          [
+            {
+              "a": 1
+            },
+            {
+              "a": 2
+            }
+          ]
+        ],
+        "notes": []
+      },
+      "check": []
+    },
+    {
+      "name": "byte-order-mark",
+      "kind": "read",
+      "text": "﻿{\"a\": 1}",
+      "strict": {
+        "documents": [
+          {
+            "a": 1
+          }
+        ],
+        "notes": []
+      },
+      "repaired": {
+        "documents": [
+          {
+            "a": 1
+          }
+        ],
+        "notes": []
+      },
+      "check": [
+        [
+          1,
+          1,
+          "warning",
+          "byte-order-mark"
+        ]
+      ]
+    },
+    {
+      "name": "empty",
+      "kind": "read",
+      "text": "  \n ",
+      "strict": {
+        "error": {
+          "empty": true
+        }
+      },
+      "repaired": {
+        "error": {
+          "empty": true
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "two-commas",
+      "kind": "read",
+      "text": "{\"a\": 1,,}",
+      "strict": {
+        "error": {
+          "repairable": [
+            "trailing-comma"
+          ],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ],
+        [
+          1,
+          9,
+          "error",
+          "trailing-comma"
+        ]
+      ]
+    },
+    {
+      "name": "a-word-that-is-not-a-value",
+      "kind": "read",
+      "text": "{\"a\": maybe}",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "garbage-after",
+      "kind": "read",
+      "text": "{\"a\": 1}\nnot json\n",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          2,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "unterminated-string",
+      "kind": "read",
+      "text": "{\"a\": \"b}",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "missing-colon",
+      "kind": "read",
+      "text": "{\"a\" 1}",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "missing-comma",
+      "kind": "read",
+      "text": "[1 2]",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "unclosed",
+      "kind": "read",
+      "text": "{\"a\": [1, 2}",
+      "strict": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "repaired": {
+        "error": {
+          "repairable": [],
+          "complete": false
+        }
+      },
+      "check": [
+        [
+          1,
+          null,
+          "error",
+          "not-json"
+        ]
+      ]
+    },
+    {
+      "name": "everything-at-once",
+      "kind": "read",
+      "text": "// exported\n{\n  name: 'web01', on: True, ratio: NaN,\n  tags: ['a', 'b',],\n}\n{\"next\": 1}{\"x\": None}\n",
+      "strict": {
+        "error": {
+          "repairable": [
+            "comment",
+            "bare-key",
+            "single-quote",
+            "literal",
+            "non-finite",
+            "trailing-comma",
+            "run-together"
+          ],
+          "complete": true
+        }
+      },
+      "repaired": {
+        "documents": [
+          {
+            "name": "web01",
+            "on": true,
+            "ratio": null,
+            "tags": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "next": 1
+          },
+          {
+            "x": null
+          }
+        ],
+        "notes": [
+          [
+            1,
+            1,
+            "fixed",
+            "comment"
+          ],
+          [
+            3,
+            3,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            3,
+            9,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            3,
+            18,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            3,
+            22,
+            "fixed",
+            "literal"
+          ],
+          [
+            3,
+            28,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            3,
+            35,
+            "fixed",
+            "non-finite"
+          ],
+          [
+            4,
+            3,
+            "fixed",
+            "bare-key"
+          ],
+          [
+            4,
+            10,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            4,
+            15,
+            "fixed",
+            "single-quote"
+          ],
+          [
+            4,
+            18,
+            "fixed",
+            "trailing-comma"
+          ],
+          [
+            4,
+            20,
+            "fixed",
+            "trailing-comma"
+          ],
+          [
+            6,
+            12,
+            "fixed",
+            "run-together"
+          ],
+          [
+            6,
+            18,
+            "fixed",
+            "literal"
+          ]
+        ]
+      },
+      "check": [
+        [
+          1,
+          1,
+          "error",
+          "comment"
+        ],
+        [
+          3,
+          3,
+          "error",
+          "bare-key"
+        ],
+        [
+          3,
+          9,
+          "error",
+          "single-quote"
+        ],
+        [
+          3,
+          18,
+          "error",
+          "bare-key"
+        ],
+        [
+          3,
+          22,
+          "error",
+          "literal"
+        ],
+        [
+          3,
+          28,
+          "error",
+          "bare-key"
+        ],
+        [
+          3,
+          35,
+          "error",
+          "non-finite"
+        ],
+        [
+          4,
+          3,
+          "error",
+          "bare-key"
+        ],
+        [
+          4,
+          10,
+          "error",
+          "single-quote"
+        ],
+        [
+          4,
+          15,
+          "error",
+          "single-quote"
+        ],
+        [
+          4,
+          18,
+          "error",
+          "trailing-comma"
+        ],
+        [
+          4,
+          20,
+          "error",
+          "trailing-comma"
+        ],
+        [
+          6,
+          12,
+          "error",
+          "run-together"
+        ],
+        [
+          6,
+          18,
+          "error",
+          "literal"
+        ]
+      ]
+    },
+    {
+      "name": "expand-an-object-in-a-string",
+      "kind": "expand",
+      "value": {
+        "definition": "{\"a\": {\"b\": 1}}"
+      },
+      "expanded": {
+        "definition": {
+          "a": {
+            "b": 1
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "name": "expand-nested-twice",
+      "kind": "expand",
+      "value": {
+        "d": "{\"inner\": \"[1, 2]\"}"
+      },
+      "expanded": {
+        "d": {
+          "inner": [
+            1,
+            2
+          ]
+        }
+      },
+      "count": 2
+    },
+    {
+      "name": "expand-keys-named-keys-values-and-count",
+      "kind": "expand",
+      "value": {
+        "Keys": "{\"Count\": \"{\\\"Values\\\": 1}\"}",
+        "Values": 2
+      },
+      "expanded": {
+        "Keys": {
+          "Count": {
+            "Values": 1
+          }
+        },
+        "Values": 2
+      },
+      "count": 2
+    },
+    {
+      "name": "expand-padded",
+      "kind": "expand",
+      "value": {
+        "d": "  {\"a\": 1}\n"
+      },
+      "expanded": {
+        "d": {
+          "a": 1
+        }
+      },
+      "count": 1
+    },
+    {
+      "name": "expand-an-arm-expression-is-left",
+      "kind": "expand",
+      "value": {
+        "e": "[concat('a', 'b')]",
+        "f": "[parameters('x')]"
+      },
+      "expanded": {
+        "e": "[concat('a', 'b')]",
+        "f": "[parameters('x')]"
+      },
+      "count": 0
+    },
+    {
+      "name": "expand-not-json-that-looks-like-it",
+      "kind": "expand",
+      "value": {
+        "e": "{not json}",
+        "f": "[1, 2",
+        "g": "{}",
+        "h": "[]"
+      },
+      "expanded": {
+        "e": "{not json}",
+        "f": "[1, 2",
+        "g": {},
+        "h": []
+      },
+      "count": 2
+    },
+    {
+      "name": "expand-scalars-are-left",
+      "kind": "expand",
+      "value": {
+        "n": "1",
+        "t": "true",
+        "s": "\"quoted\"",
+        "x": "NaN"
+      },
+      "expanded": {
+        "n": "1",
+        "t": "true",
+        "s": "\"quoted\"",
+        "x": "NaN"
+      },
+      "count": 0
+    },
+    {
+      "name": "expand-non-finite-inside-is-left",
+      "kind": "expand",
+      "value": {
+        "e": "[NaN]"
+      },
+      "expanded": {
+        "e": "[NaN]"
+      },
+      "count": 0
+    },
+    {
+      "name": "expand-in-a-list",
+      "kind": "expand",
+      "value": [
+        "{\"a\": 1}",
+        "plain"
+      ],
+      "expanded": [
+        {
+          "a": 1
+        },
+        "plain"
+      ],
+      "count": 1
+    }
+  ]
+}

@@ -23,7 +23,7 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `planner plans`, `buckets`, `tasks` | Graph | `Tasks.Read`, or `Group.Read.All` for group plans | yes, for group plans |
 | `planner add-news --write`, `add-rollup --write` | Graph | `Tasks.ReadWrite` (and `ServiceMessage.Read.All`) | no |
 | `jira ...`, `confluence ...` | Atlassian | an API token, reading what its account may in Jira's and Confluence's own permissions | yes |
-| `xdr analyzer`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
+| `xdr analyzer`, `xdr detections check` and `test`, `xdr hunts test`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
 | `logicapp validate` | ARM | `Microsoft.Logic/locations/workflows/validate/action` (Logic App Contributor) | yes |
 | `keyvault expiry` | Key Vault | Key Vault Reader, and a firewall that lets you in | yes |
 | `logs query` | Log Analytics | Log Analytics Reader | yes |

@@ -5,9 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
+	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/azfake"
 )
 
@@ -105,7 +109,42 @@ func TestWelcomeVersionAndHelp(t *testing.T) {
 	contains(t, h.ok("welcome"), "none.toml (not created yet)", "ldo-go config init  write a config file to fill in")
 	contains(t, h.ok("--version"), "ldo-go ")
 	contains(t, h.ok(), "Available Commands:")
-	contains(t, h.ok("graph"), "whoami")
+}
+
+// What the Python does with a group given no command was looked at for every group, and is
+// the same here: its help on stdout, nothing on stderr, and exit 2, where the program
+// alone shows its help and exits 0.
+func TestEveryGroupWithNoCommandShowsItsHelpAndExitsTwo(t *testing.T) {
+	h := newHarness(t, nil)
+	// The program alone is no mistake: its help, and exit 0.
+	contains(t, h.ok(), "Available Commands:")
+	groups := 0
+	var walk func(command *cobra.Command, path []string)
+	walk = func(command *cobra.Command, path []string) {
+		for _, child := range command.Commands() {
+			if !child.HasSubCommands() {
+				continue
+			}
+			line := append(slices.Clone(path), child.Name())
+			groups++
+			if stderr := h.fails(ExitUsage, line...); stderr != "" {
+				t.Errorf("%v: stderr %q", line, stderr)
+			}
+			contains(t, h.out.String(), "Available Commands:", brand.Command+" "+strings.Join(line, " "))
+			// Asked for, the help is not a mistake.
+			h.ok(append(line, "--help")...)
+			walk(child, line)
+		}
+	}
+	walk(NewRoot(h.rt), nil)
+	// Every group the Python has, xdr's and azure's own among them; its hidden device is
+	// another name for devices here.
+	if groups != 25 {
+		t.Errorf("%d groups were tried", groups)
+	}
+	if stderr := h.fails(ExitUsage, "device"); stderr != "" || !strings.Contains(h.out.String(), "av-signature") {
+		t.Errorf("device: stderr %q, stdout %q", stderr, h.out)
+	}
 }
 
 func TestUsageErrorsExitTwo(t *testing.T) {

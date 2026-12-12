@@ -1,0 +1,5 @@
+base: &base {image: alpine}
+jobs:
+  - name: build
+    <<: *base
+  - name: test

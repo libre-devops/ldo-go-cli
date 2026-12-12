@@ -1,5 +1,5 @@
-// Package util holds small helpers shared across the packages: names, OData literals,
-// timestamps and durations.
+// Package util holds small helpers shared across the packages: names, the name meant,
+// OData literals, timestamps and durations.
 package util
 
 import (
@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 )
@@ -99,7 +100,7 @@ var (
 
 // PythonRepr is value quoted as Python's repr quotes a string: in single quotes, or in double
 // quotes when it holds a single quote and no double one, with backslashes, the quote and
-// control characters escaped. A message that shows a value from a service this way reads
+// the characters that do not print escaped. A message that shows a value from a service this way reads
 // as the Python ldo's does, and the value cannot end its quotes early.
 func PythonRepr(value string) string {
 	if strings.Contains(value, "'") && !strings.Contains(value, `"`) {
@@ -108,17 +109,24 @@ func PythonRepr(value string) string {
 	return "'" + reprControls(reprSingle.Replace(value)) + "'"
 }
 
-// reprControls is escaped text with each control character left in it (all but a tab, a
-// line feed and a carriage return, which the replacers named) as \xNN, as Python writes
-// them.
+// reprControls is escaped text with each character Python does not call printable left in
+// it written as an escape, as Python writes them, so that it can be seen: a control
+// character (all but a tab, a line feed and a carriage return, which the replacers named),
+// and outside ASCII a space other than the plain one, a format character, a private-use
+// one and one not assigned (\xa0, \u200b, \U000e0001).
 func reprControls(escaped string) string {
 	var out strings.Builder
 	for _, char := range escaped {
-		if char < 0x20 || char == 0x7f {
+		switch {
+		case char >= 0x20 && char < 0x7f, char >= 0x80 && unicode.IsPrint(char):
+			out.WriteRune(char)
+		case char <= 0xff:
 			fmt.Fprintf(&out, `\x%02x`, char)
-			continue
+		case char <= 0xffff:
+			fmt.Fprintf(&out, `\u%04x`, char)
+		default:
+			fmt.Fprintf(&out, `\U%08x`, char)
 		}
-		out.WriteRune(char)
 	}
 	return out.String()
 }
@@ -252,4 +260,57 @@ func Grouped(value float64, places int) string {
 		text += "." + fraction
 	}
 	return text
+}
+
+// Closest is the name word was most likely meant to be: the same but for case, else
+// within a few letters (a third of its length, at least one), the first of the nearest;
+// "" and false when none is that close.
+func Closest(word string, names []string) (string, bool) {
+	lowered := ASCIILower(word)
+	best, found := "", false
+	nearest := max(1, len([]rune(word))/3) + 1
+	for _, name := range names {
+		distance := EditDistance(lowered, ASCIILower(name))
+		if distance < nearest {
+			best, found, nearest = name, true, distance
+		}
+	}
+	return best, found
+}
+
+// ASCIILower is text with A to Z in lower case and nothing else changed, as JSON Schema
+// and the PowerShell twin compare names (strings.ToLower changes more than ASCII).
+func ASCIILower(text string) string {
+	lowered := []byte(text)
+	for index, char := range lowered {
+		if char >= 'A' && char <= 'Z' {
+			lowered[index] = char + 32
+		}
+	}
+	return string(lowered)
+}
+
+// EditDistance is how many letters to add, drop or change to make one text the other
+// (Levenshtein), counted in characters, as Python counts them.
+func EditDistance(first, second string) int {
+	other := []rune(second)
+	previous := make([]int, len(other)+1)
+	for column := range previous {
+		previous[column] = column
+	}
+	row := 0
+	for _, char := range first {
+		row++
+		current := make([]int, 1, len(other)+1)
+		current[0] = row
+		for column, otherChar := range other {
+			cost := 1
+			if char == otherChar {
+				cost = 0
+			}
+			current = append(current, min(previous[column+1]+1, current[column]+1, previous[column]+cost))
+		}
+		previous = current
+	}
+	return previous[len(other)]
 }

@@ -1,0 +1,1941 @@
+{
+  "about": "Checking YAML and JSON against a JSON Schema: the Python package's core.json_schema with core.yaml_check and core.json_text's check, and the PowerShell module's Test-LdoYaml -SchemaPath and Test-LdoJson -SchemaPath. Each case names a schema in schemas and gives YAML text (yaml) or JSON text (json), and every note checking it gives, in order, each [line, column, severity, rule, message]; or names a schema that is refused, and the message and hint refusing it.",
+  "version": 1,
+  "schemas": {
+    "rule": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "A detection rule, for the cases",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "query",
+        "alert"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Lower case, with hyphens."
+        },
+        "status": {
+          "enum": [
+            "enabled",
+            "disabled"
+          ]
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The KQL."
+        },
+        "schedule": {
+          "enum": [
+            "PT1H",
+            "PT3H",
+            "PT24H"
+          ],
+          "description": "How often it runs."
+        },
+        "kind": {
+          "const": "detection"
+        },
+        "alert": {
+          "$ref": "#/$defs/alert"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "owners": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/owner"
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 2
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "step": {
+              "type": "integer",
+              "multipleOf": 5
+            }
+          }
+        },
+        "legacy_field": {
+          "deprecated": true,
+          "description": "Use status instead."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "env": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z_]+$": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "retired": false,
+        "mode": {
+          "if": {
+            "const": "strict"
+          },
+          "then": {
+            "type": "string"
+          },
+          "else": {
+            "enum": [
+              "loose",
+              "off"
+            ]
+          }
+        },
+        "role": {
+          "not": {
+            "const": "admin"
+          },
+          "description": "Anything but admin."
+        },
+        "techniques": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^T\\d{4}(\\.\\d{3})?$"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "technique"
+                ],
+                "properties": {
+                  "technique": {
+                    "type": "string",
+                    "pattern": "^T\\d{4}$"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "weight": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            }
+          ]
+        },
+        "code": {
+          "allOf": [
+            {
+              "type": "string"
+            },
+            {
+              "minLength": 3
+            }
+          ]
+        },
+        "window": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/duration"
+            }
+          ]
+        },
+        "tier": {
+          "enum": [
+            "gold"
+          ]
+        },
+        "pair": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "sealed": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "$defs": {
+        "alert": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "severity",
+            "entities"
+          ],
+          "properties": {
+            "severity": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "entities": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "accounts": {
+                  "type": "array"
+                },
+                "hosts": {
+                  "type": "array"
+                },
+                "urls": {
+                  "type": "array"
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "accounts"
+                  ]
+                },
+                {
+                  "required": [
+                    "hosts"
+                  ]
+                }
+              ],
+              "description": "At least one asset group: accounts or hosts."
+            }
+          }
+        },
+        "owner": {
+          "type": "object",
+          "required": [
+            "email"
+          ],
+          "properties": {
+            "email": {
+              "type": "string",
+              "pattern": "@"
+            },
+            "team": {
+              "type": "string"
+            }
+          }
+        },
+        "duration": {
+          "type": "string",
+          "pattern": "^PT[0-9]+[HM]$",
+          "description": "An ISO 8601 duration."
+        }
+      }
+    },
+    "anything": true,
+    "nothing": false,
+    "loops": {
+      "$defs": {
+        "a": {
+          "$ref": "#/$defs/b"
+        },
+        "b": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/a"
+            }
+          ]
+        }
+      },
+      "$ref": "#/$defs/a"
+    },
+    "tree": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "child": {
+          "$ref": "#"
+        }
+      }
+    },
+    "allows-nothing": {
+      "properties": {
+        "a": {
+          "enum": []
+        },
+        "b": {
+          "anyOf": [
+            false,
+            false
+          ]
+        },
+        "c": {
+          "oneOf": [
+            false
+          ]
+        },
+        "d": {
+          "anyOf": [
+            false,
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "by-id": {
+      "$id": "https://example.org/schemas/thing.json",
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "https://example.org/schemas/thing.json#/$defs/size"
+        }
+      },
+      "$defs": {
+        "size": {
+          "type": "integer"
+        }
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "digits": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        },
+        "word": {
+          "type": "string",
+          "pattern": "^\\w+$"
+        },
+        "named": {
+          "type": "string",
+          "pattern": "^(?<year>[0-9]{4})-[0-9]{2}$"
+        },
+        "class": {
+          "type": "string",
+          "pattern": "^[$a-z]+$"
+        }
+      }
+    },
+    "remote-ref": {
+      "properties": {
+        "a": {
+          "$ref": "https://example.org/other.json#/a"
+        }
+      }
+    },
+    "relative-ref": {
+      "properties": {
+        "a": {
+          "$ref": "other.json"
+        }
+      }
+    },
+    "anchor-ref": {
+      "properties": {
+        "a": {
+          "$ref": "#thing"
+        }
+      }
+    },
+    "missing-ref": {
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/nope"
+        }
+      }
+    },
+    "unevaluated": {
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "tuple-items": {
+      "properties": {
+        "pair": {
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      }
+    },
+    "draft-4-exclusive": {
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "exclusiveMinimum": true
+        }
+      }
+    },
+    "fraction-multiple": {
+      "properties": {
+        "n": {
+          "multipleOf": 0.5
+        }
+      }
+    },
+    "bad-pattern": {
+      "properties": {
+        "a": {
+          "pattern": "(unclosed"
+        }
+      }
+    },
+    "bad-type": {
+      "properties": {
+        "a": {
+          "type": "str"
+        }
+      }
+    },
+    "not-a-schema": {
+      "properties": {
+        "a": 5
+      }
+    },
+    "bad-required": {
+      "required": "name"
+    },
+    "empty-any-of": {
+      "anyOf": []
+    },
+    "ref-not-text": {
+      "properties": {
+        "a": {
+          "$ref": 5
+        }
+      }
+    },
+    "enum-not-a-list": {
+      "properties": {
+        "a": {
+          "enum": "a"
+        }
+      }
+    },
+    "pattern-not-text": {
+      "properties": {
+        "a": {
+          "pattern": 5
+        }
+      }
+    },
+    "flag-not-a-boolean": {
+      "properties": {
+        "a": {
+          "uniqueItems": "yes"
+        }
+      }
+    },
+    "negative-count": {
+      "properties": {
+        "a": {
+          "minLength": -1
+        }
+      }
+    },
+    "limit-not-a-number": {
+      "properties": {
+        "a": {
+          "maximum": "10"
+        }
+      }
+    },
+    "properties-not-a-map": {
+      "properties": [
+        "a"
+      ]
+    },
+    "no-types": {
+      "type": []
+    },
+    "kinds": {
+      "description": "Steps of several kinds, each told apart by its type.",
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "Compose"
+                ]
+              },
+              "inputs": {}
+            },
+            "required": [
+              "type",
+              "inputs"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Http"
+              },
+              "inputs": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "uri": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "method",
+                  "uri"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "inputs"
+            ]
+          },
+          {
+            "$ref": "#/$defs/wait"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "Expression"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "AddToTime"
+                ]
+              },
+              "inputs": {
+                "type": "object",
+                "required": [
+                  "baseTime"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "kind",
+              "inputs"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "Expression"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "CurrentTime",
+                  "currenttime"
+                ]
+              },
+              "inputs": {
+                "type": "object",
+                "required": [
+                  "format"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "kind",
+              "inputs"
+            ]
+          }
+        ]
+      },
+      "$defs": {
+        "wait": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/wait-type"
+            },
+            "inputs": {
+              "type": "object",
+              "required": [
+                "interval"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "inputs"
+          ]
+        },
+        "wait-type": {
+          "enum": [
+            "Wait"
+          ]
+        }
+      }
+    },
+    "items-beside-one-schema": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "additionalItems": false
+        },
+        "any": {
+          "type": "array",
+          "additionalItems": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "items-after-a-tuple": {
+      "properties": {
+        "pair": {
+          "additionalItems": false,
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      }
+    },
+    "refused-where-a-ref-led": {
+      "properties": {
+        "hosts": {
+          "$ref": "#/$defs/host-list"
+        }
+      },
+      "$defs": {
+        "host-list": {
+          "type": "array",
+          "contains": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "two-fixed-keys": {
+      "oneOf": [
+        {
+          "properties": {
+            "a": {
+              "const": 1
+            },
+            "x": {
+              "type": "string"
+            },
+            "z": true
+          }
+        },
+        {
+          "properties": {
+            "b": {
+              "enum": [
+                2
+              ]
+            },
+            "x": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "several-cases": {
+      "properties": {
+        "retry": {
+          "enum": [
+            "None",
+            "Fixed",
+            "none",
+            "fixed"
+          ]
+        },
+        "only": {
+          "enum": [
+            "Http",
+            "http",
+            "HTTP"
+          ]
+        },
+        "mixed": {
+          "enum": [
+            1,
+            "one",
+            "One",
+            true
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a-valid-rule",
+      "schema": "rule",
+      "yaml": "# A rule with every part right.\nname: Certutil download\nid: certutil-download\nstatus: enabled\nquery: |\n  DeviceProcessEvents\n  | where FileName =~ \"certutil.exe\"\nschedule: PT3H\nkind: detection\nalert:\n  severity: medium\n  entities:\n    hosts:\n      - device_id_column: DeviceId\ntags: [lolbin, ingress]\nowners:\n  - email: soc@example.org\nlabels: {team: blue}\nlimits: {count: 5, ratio: 0.5, step: 10}\nnote: null\nenv: {LOG_LEVEL: debug}\nmode: loose\nrole: reader\ntechniques: [T1105, {technique: T1059}]\nweight: 1.5\ncode: abc\nwindow: PT5M\n",
+      "notes": []
+    },
+    {
+      "name": "unknown-keys",
+      "schema": "rule",
+      "yaml": "name: x\nquery: q\nstatuss: enabled\nStatus: enabled\n\"odd.key\": 1\nalert:\n  severity: low\n  entities: {hosts: []}\n  severty: high\nlimits: {cnt: 1}\nowners:\n  - email: a@b\n    teem: blue\n",
+      "notes": [
+        [
+          3,
+          1,
+          "error",
+          "schema-unknown-key",
+          "statuss: not a key here: did you mean status?"
+        ],
+        [
+          4,
+          1,
+          "error",
+          "schema-unknown-key",
+          "Status: not a key here: did you mean status?"
+        ],
+        [
+          5,
+          1,
+          "error",
+          "schema-unknown-key",
+          "[\"odd.key\"]: not a key here (the keys here are name, id, status, query, schedule, kind, alert, tags, owners, labels, limits, legacy_field, note, env, retired, mode, role, techniques, weight, code, window, tier, pair and sealed)"
+        ],
+        [
+          9,
+          3,
+          "error",
+          "schema-unknown-key",
+          "alert.severty: not a key here: did you mean severity?"
+        ]
+      ]
+    },
+    {
+      "name": "missing-keys",
+      "schema": "rule",
+      "yaml": "id: no-name\nalert:\n  entities:\n    urls: []\nowners:\n  - team: blue\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no name, which it needs"
+        ],
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no query, which it needs (The KQL)"
+        ],
+        [
+          2,
+          1,
+          "error",
+          "schema-required",
+          "alert: has no severity, which it needs"
+        ],
+        [
+          3,
+          3,
+          "error",
+          "schema-any-of",
+          "alert.entities: needs one of accounts or hosts (At least one asset group: accounts or hosts)"
+        ],
+        [
+          6,
+          5,
+          "error",
+          "schema-required",
+          "owners[0]: has no email, which it needs"
+        ]
+      ]
+    },
+    {
+      "name": "values",
+      "schema": "rule",
+      "yaml": "name: \"\"\nid: Has Spaces\nstatus: Enabled\nquery: |\n  one\n  two\nschedule: pt1h\nkind: rule\nalert: {severity: critical, entities: {accounts: []}}\ncode: ab\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "schema-length",
+          "name: is empty"
+        ],
+        [
+          2,
+          5,
+          "error",
+          "schema-pattern",
+          "id: Has Spaces does not match ^[a-z][a-z0-9-]*$ (Lower case, with hyphens)"
+        ],
+        [
+          3,
+          9,
+          "error",
+          "schema-enum",
+          "status: Enabled is not one of enabled or disabled: did you mean enabled?"
+        ],
+        [
+          7,
+          11,
+          "error",
+          "schema-enum",
+          "schedule: pt1h is not one of PT1H, PT3H or PT24H: did you mean PT1H? (How often it runs)"
+        ],
+        [
+          8,
+          7,
+          "error",
+          "schema-const",
+          "kind: should be detection, but is the text rule"
+        ],
+        [
+          9,
+          19,
+          "error",
+          "schema-enum",
+          "alert.severity: critical is not one of low, medium or high"
+        ],
+        [
+          10,
+          7,
+          "error",
+          "schema-length",
+          "code: ab has 2 characters, fewer than the 3 it needs"
+        ]
+      ]
+    },
+    {
+      "name": "types",
+      "schema": "rule",
+      "yaml": "name: [a, b]\nquery: {text: q}\nalert: just text\ntags: lolbin\nlabels: [x]\nnote: 5\nlimits: {count: 2.0, ratio: true, step: 7.5}\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "schema-type",
+          "name: should be text, but is a list"
+        ],
+        [
+          2,
+          8,
+          "error",
+          "schema-type",
+          "query: should be text, but is a map (The KQL)"
+        ],
+        [
+          3,
+          8,
+          "error",
+          "schema-type",
+          "alert: should be a map, but is the text just text"
+        ],
+        [
+          4,
+          7,
+          "error",
+          "schema-type",
+          "tags: should be a list, but is the text lolbin"
+        ],
+        [
+          5,
+          9,
+          "error",
+          "schema-type",
+          "labels: should be a map, but is a list"
+        ],
+        [
+          6,
+          7,
+          "error",
+          "schema-type",
+          "note: should be text or null, but is the number 5"
+        ],
+        [
+          7,
+          29,
+          "error",
+          "schema-type",
+          "limits.ratio: should be a number, but is true"
+        ],
+        [
+          7,
+          41,
+          "error",
+          "schema-type",
+          "limits.step: should be a whole number, but is the number 7.5"
+        ]
+      ]
+    },
+    {
+      "name": "numbers",
+      "schema": "rule",
+      "yaml": "name: rule\nquery: q\nalert: {severity: low, entities: {hosts: []}}\nlimits: {count: 0, ratio: 1, step: 12}\n---\nname: rule\nquery: q\nalert: {severity: low, entities: {hosts: []}}\nlimits: {count: 11, ratio: 0, step: .inf}\n",
+      "notes": [
+        [
+          4,
+          17,
+          "error",
+          "schema-range",
+          "limits.count: 0 is less than 1"
+        ],
+        [
+          4,
+          27,
+          "error",
+          "schema-range",
+          "limits.ratio: 1 is not less than 1"
+        ],
+        [
+          4,
+          36,
+          "error",
+          "schema-range",
+          "limits.step: 12 is not a multiple of 5"
+        ],
+        [
+          9,
+          17,
+          "error",
+          "schema-range",
+          "limits.count: 11 is more than 10"
+        ],
+        [
+          9,
+          28,
+          "error",
+          "schema-range",
+          "limits.ratio: 0 is not more than 0"
+        ],
+        [
+          9,
+          37,
+          "warning",
+          "non-finite",
+          ".inf is infinity, which Terraform's yamldecode reads but cannot write to a plan or state, and JSON cannot hold: quote it to keep it text"
+        ],
+        [
+          9,
+          37,
+          "error",
+          "schema-type",
+          "limits.step: should be a whole number, but is the number .inf"
+        ]
+      ]
+    },
+    {
+      "name": "lists-and-maps",
+      "schema": "rule",
+      "yaml": "name: rule\nquery: q\nalert: {severity: low, entities: {}}\ntags: [a, b, a, c]\nowners: []\nlabels: {a: x, b: w, c: z}\nenv: {LOG_LEVEL: x, lower: v}\n",
+      "notes": [
+        [
+          3,
+          24,
+          "error",
+          "schema-count",
+          "alert.entities: is empty (At least one asset group: accounts or hosts)"
+        ],
+        [
+          3,
+          24,
+          "error",
+          "schema-any-of",
+          "alert.entities: needs one of accounts or hosts (At least one asset group: accounts or hosts)"
+        ],
+        [
+          4,
+          1,
+          "error",
+          "schema-count",
+          "tags: has 4 items, more than the 3 it may have"
+        ],
+        [
+          4,
+          14,
+          "error",
+          "schema-unique",
+          "tags[2]: the same as item 0 before it, where each item must differ"
+        ],
+        [
+          5,
+          1,
+          "error",
+          "schema-count",
+          "owners: is empty"
+        ],
+        [
+          6,
+          1,
+          "error",
+          "schema-count",
+          "labels: has 3 keys, more than the 2 it may have"
+        ],
+        [
+          7,
+          21,
+          "error",
+          "schema-unknown-key",
+          "env.lower: not a key here (a key here must match ^[A-Z_]+$)"
+        ]
+      ]
+    },
+    {
+      "name": "forms",
+      "schema": "rule",
+      "yaml": "name: rule\nquery: q\nalert: {severity: low, entities: {hosts: []}}\ntechniques:\n  - T99\n  - {technique: T1, extra: 1}\n  - 42\nweight: 5\nmode: strict\nrole: admin\nwindow: 2h\ncode: 12\n---\nname: rule\nquery: q\nalert: {severity: low, entities: {hosts: []}}\nmode: loud\nwindow: [1]\n",
+      "notes": [
+        [
+          5,
+          5,
+          "error",
+          "schema-pattern",
+          "techniques[0]: T99 does not match ^T\\d{4}(\\.\\d{3})?$"
+        ],
+        [
+          6,
+          17,
+          "error",
+          "schema-pattern",
+          "techniques[1].technique: T1 does not match ^T\\d{4}$"
+        ],
+        [
+          6,
+          21,
+          "error",
+          "schema-unknown-key",
+          "techniques[1].extra: not a key here (the only key here is technique)"
+        ],
+        [
+          7,
+          5,
+          "error",
+          "schema-type",
+          "techniques[2]: should be text or a map, but is the number 42"
+        ],
+        [
+          8,
+          9,
+          "error",
+          "schema-one-of",
+          "weight: matches forms 1 and 2 of those it may take, where it must match only one"
+        ],
+        [
+          10,
+          7,
+          "error",
+          "schema-not",
+          "role: matches a form it must not (Anything but admin)"
+        ],
+        [
+          11,
+          9,
+          "error",
+          "schema-pattern",
+          "window: \"2h\" does not match ^PT[0-9]+[HM]$ (An ISO 8601 duration)"
+        ],
+        [
+          12,
+          7,
+          "error",
+          "schema-type",
+          "code: should be text, but is the number 12"
+        ],
+        [
+          17,
+          7,
+          "error",
+          "schema-enum",
+          "mode: loud is not one of loose or \"off\""
+        ],
+        [
+          18,
+          9,
+          "error",
+          "schema-type",
+          "window: should be a whole number or text, but is a list"
+        ]
+      ]
+    },
+    {
+      "name": "more-values",
+      "schema": "rule",
+      "yaml": "name: a name far longer than the forty characters it may have\nquery: q\nalert: {severity: low, entities: {hosts: []}}\nkind: |\n  two\n  lines\ntier: silver\npair: [1]\nsealed: {a: 1}\nlabels: {a: 1}\nenv: {LEVEL: 1}\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "schema-length",
+          "name: has 55 characters, more than the 40 it may have"
+        ],
+        [
+          4,
+          7,
+          "error",
+          "schema-const",
+          "kind: should be detection, but is text of 2 lines"
+        ],
+        [
+          7,
+          7,
+          "error",
+          "schema-enum",
+          "tier: should be gold, but is the text silver"
+        ],
+        [
+          8,
+          1,
+          "error",
+          "schema-count",
+          "pair: has 1 item, fewer than the 2 it needs"
+        ],
+        [
+          9,
+          10,
+          "error",
+          "schema-unknown-key",
+          "sealed.a: not a key here (no keys are allowed here)"
+        ],
+        [
+          10,
+          13,
+          "error",
+          "schema-type",
+          "labels.a: should be text, but is the number 1"
+        ],
+        [
+          11,
+          14,
+          "error",
+          "schema-type",
+          "env.LEVEL: should be text, but is the number 1"
+        ]
+      ]
+    },
+    {
+      "name": "a-schema-that-refers-to-itself",
+      "schema": "tree",
+      "yaml": "name: a\nchild:\n  name: b\n  child:\n    name: 5\n    child: {}\n",
+      "notes": [
+        [
+          5,
+          11,
+          "error",
+          "schema-type",
+          "child.child.name: should be text, but is the number 5"
+        ],
+        [
+          6,
+          5,
+          "error",
+          "schema-required",
+          "child.child.child: has no name, which it needs"
+        ]
+      ]
+    },
+    {
+      "name": "deprecated-and-not-allowed",
+      "schema": "rule",
+      "yaml": "name: rule\nquery: q\nalert: {severity: low, entities: {hosts: []}}\nlegacy_field: yes\nretired: 1\n",
+      "notes": [
+        [
+          4,
+          1,
+          "warning",
+          "schema-deprecated",
+          "legacy_field: is deprecated (Use status instead)"
+        ],
+        [
+          4,
+          15,
+          "warning",
+          "boolean-word",
+          "yes is text, as YAML 1.2 and yq read it, but true to Terraform's yamldecode and YAML 1.1: quote it to keep it text, or write true"
+        ],
+        [
+          5,
+          1,
+          "error",
+          "schema-not-allowed",
+          "retired: not allowed here"
+        ]
+      ]
+    },
+    {
+      "name": "places-through-anchors-and-merges",
+      "schema": "rule",
+      "yaml": "base: &base\n  severity: urgent\n  entities: {hosts: []}\nname: rule\nquery: q\nalert:\n  <<: *base\n  extra: 1\nowners:\n  - &owner {email: nobody}\n  - *owner\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-unknown-key",
+          "base: not a key here (the keys here are name, id, status, query, schedule, kind, alert, tags, owners, labels, limits, legacy_field, note, env, retired, mode, role, techniques, weight, code, window, tier, pair and sealed)"
+        ],
+        [
+          2,
+          13,
+          "error",
+          "schema-enum",
+          "alert.severity: urgent is not one of low, medium or high"
+        ],
+        [
+          8,
+          3,
+          "error",
+          "schema-unknown-key",
+          "alert.extra: not a key here (the keys here are severity and entities)"
+        ],
+        [
+          10,
+          20,
+          "error",
+          "schema-pattern",
+          "owners[0].email: nobody does not match @"
+        ],
+        [
+          10,
+          20,
+          "error",
+          "schema-pattern",
+          "owners[1].email: nobody does not match @"
+        ]
+      ]
+    },
+    {
+      "name": "the-document-itself",
+      "schema": "rule",
+      "yaml": "- name: rule\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-type",
+          "the document: should be a map, but is a list"
+        ]
+      ]
+    },
+    {
+      "name": "an-empty-map-and-empty-values",
+      "schema": "rule",
+      "yaml": "name:\nquery: q\nalert:\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-type",
+          "name: should be text, but is null"
+        ],
+        [
+          3,
+          1,
+          "error",
+          "schema-type",
+          "alert: should be a map, but is null"
+        ]
+      ]
+    },
+    {
+      "name": "unreadable-yaml-is-not-checked-against-it",
+      "schema": "rule",
+      "yaml": "name: [unclosed\nstatuss: x\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "not-yaml",
+          "not YAML: the [ never closed by ]"
+        ]
+      ]
+    },
+    {
+      "name": "yaml-warnings-come-too",
+      "schema": "rule",
+      "yaml": "name: rule\nquery: q\non: push\nalert: {severity: low, entities: {hosts: []}}\n",
+      "notes": [
+        [
+          3,
+          1,
+          "warning",
+          "boolean-word",
+          "the key on is text, as YAML 1.2 and yq read it, but \"true\" to Terraform's yamldecode and YAML 1.1, so the same key as any other meaning true in its map: quote it"
+        ],
+        [
+          3,
+          1,
+          "error",
+          "schema-unknown-key",
+          "on: not a key here (the keys here are name, id, status, query, schedule, kind, alert, tags, owners, labels, limits, legacy_field, note, env, retired, mode, role, techniques, weight, code, window, tier, pair and sealed)"
+        ]
+      ]
+    },
+    {
+      "name": "true-takes-anything",
+      "schema": "anything",
+      "yaml": "a: [1, {b: 2}]\n",
+      "notes": []
+    },
+    {
+      "name": "false-takes-nothing",
+      "schema": "nothing",
+      "yaml": "a: 1\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-not-allowed",
+          "the document: not allowed here"
+        ]
+      ]
+    },
+    {
+      "name": "a-loop-of-references-ends",
+      "schema": "loops",
+      "yaml": "a: 1\n",
+      "notes": []
+    },
+    {
+      "name": "a-reference-by-the-schema-s-own-id",
+      "schema": "by-id",
+      "yaml": "size: big\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "schema-type",
+          "size: should be a whole number, but is the text big"
+        ]
+      ]
+    },
+    {
+      "name": "forms-that-allow-nothing",
+      "schema": "allows-nothing",
+      "yaml": "a: 1\nb: 2\nc: 3\nd: 4\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-not-allowed",
+          "a: not allowed here"
+        ],
+        [
+          2,
+          1,
+          "error",
+          "schema-not-allowed",
+          "b: not allowed here"
+        ],
+        [
+          3,
+          1,
+          "error",
+          "schema-not-allowed",
+          "c: not allowed here"
+        ],
+        [
+          4,
+          4,
+          "error",
+          "schema-type",
+          "d: should be text, but is the number 4"
+        ]
+      ]
+    },
+    {
+      "name": "patterns-as-json-schema-reads-them",
+      "schema": "patterns",
+      "yaml": "line: \"abc\\n\"\ndigits: \"\\u0661\\u0662\"\nword: \"caf\\u00e9\"\nnamed: 2026-12\nclass: \"$ab\"\n---\nline: abc\ndigits: \"12\"\nnamed: \"2026-1\"\nclass: a$b\n",
+      "notes": [
+        [
+          1,
+          7,
+          "error",
+          "schema-pattern",
+          "line: text of 1 line does not match ^[a-z]+$"
+        ],
+        [
+          2,
+          9,
+          "error",
+          "schema-pattern",
+          "digits: \"١٢\" does not match ^\\d+$"
+        ],
+        [
+          3,
+          7,
+          "error",
+          "schema-pattern",
+          "word: café does not match ^\\w+$"
+        ],
+        [
+          9,
+          8,
+          "error",
+          "schema-pattern",
+          "named: \"2026-1\" does not match ^(?<year>[0-9]{4})-[0-9]{2}$"
+        ]
+      ]
+    },
+    {
+      "name": "json-a-rule-written-over-several-lines",
+      "schema": "rule",
+      "json": "{\n  \"name\": \"Certutil download\",\n  \"query\": \"DeviceProcessEvents\",\n  \"statuss\": \"enabled\",\n  \"schedule\": \"pt1h\",\n  \"alert\": {\n    \"severity\": \"critical\",\n    \"entities\": {\"urls\": []}\n  },\n  \"tags\": [\"a\", 5],\n  \"owners\": [{\"team\": \"blue\"}],\n  \"legacy_field\": true,\n  \"limits\": {\"count\": 1.0, \"ratio\": 1.5},\n  \"pair\": []\n}\n",
+      "notes": [
+        [
+          4,
+          3,
+          "error",
+          "schema-unknown-key",
+          "statuss: not a key here: did you mean status?"
+        ],
+        [
+          5,
+          15,
+          "error",
+          "schema-enum",
+          "schedule: pt1h is not one of PT1H, PT3H or PT24H: did you mean PT1H? (How often it runs)"
+        ],
+        [
+          7,
+          17,
+          "error",
+          "schema-enum",
+          "alert.severity: critical is not one of low, medium or high"
+        ],
+        [
+          8,
+          5,
+          "error",
+          "schema-any-of",
+          "alert.entities: needs one of accounts or hosts (At least one asset group: accounts or hosts)"
+        ],
+        [
+          10,
+          17,
+          "error",
+          "schema-type",
+          "tags[1]: should be text, but is the number 5"
+        ],
+        [
+          11,
+          14,
+          "error",
+          "schema-required",
+          "owners[0]: has no email, which it needs"
+        ],
+        [
+          12,
+          3,
+          "warning",
+          "schema-deprecated",
+          "legacy_field: is deprecated (Use status instead)"
+        ],
+        [
+          13,
+          37,
+          "error",
+          "schema-range",
+          "limits.ratio: 1.5 is not less than 1"
+        ],
+        [
+          14,
+          3,
+          "error",
+          "schema-count",
+          "pair: is empty"
+        ]
+      ]
+    },
+    {
+      "name": "json-each-document-on-its-own-line-is-checked",
+      "schema": "rule",
+      "json": "{\"name\": \"a\", \"query\": \"q\", \"alert\": {\"severity\": \"low\", \"entities\": {\"hosts\": []}}}\n{\"name\": 5}\n[]\n",
+      "notes": [
+        [
+          2,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no query, which it needs (The KQL)"
+        ],
+        [
+          2,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no alert, which it needs"
+        ],
+        [
+          2,
+          10,
+          "error",
+          "schema-type",
+          "name: should be text, but is the number 5"
+        ],
+        [
+          3,
+          1,
+          "error",
+          "schema-type",
+          "the document: should be a map, but is a list"
+        ]
+      ]
+    },
+    {
+      "name": "json-that-is-not-json-is-not-checked-against-it",
+      "schema": "rule",
+      "json": "{\"name\": 5,}\n",
+      "notes": [
+        [
+          1,
+          11,
+          "error",
+          "trailing-comma",
+          "a trailing comma"
+        ]
+      ]
+    },
+    {
+      "name": "json-a-key-given-twice-is-checked-as-read",
+      "schema": "rule",
+      "json": "{\"name\": \"a\", \"query\": \"q\", \"name\": 5, \"alert\": {\"severity\": \"low\", \"entities\": {\"hosts\": []}}}\n",
+      "notes": [
+        [
+          1,
+          29,
+          "warning",
+          "duplicate-key",
+          "the key \"name\" again (first at line 1, column 2): a reader keeps one, most often the last, and says nothing"
+        ],
+        [
+          1,
+          37,
+          "error",
+          "schema-type",
+          "name: should be text, but is the number 5"
+        ]
+      ]
+    },
+    {
+      "name": "json-with-a-byte-order-mark",
+      "schema": "rule",
+      "json": "﻿{\"name\": 5}\n",
+      "notes": [
+        [
+          1,
+          1,
+          "warning",
+          "byte-order-mark",
+          "a byte order mark: Python's json and Go's encoding/json refuse it"
+        ],
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no query, which it needs (The KQL)"
+        ],
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no alert, which it needs"
+        ],
+        [
+          1,
+          10,
+          "error",
+          "schema-type",
+          "name: should be text, but is the number 5"
+        ]
+      ]
+    },
+    {
+      "name": "json-escaped-keys-are-read-as-written",
+      "schema": "rule",
+      "json": "{\"na\\u006de\": 5, \"a\\/b\": 1}\n",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no query, which it needs (The KQL)"
+        ],
+        [
+          1,
+          1,
+          "error",
+          "schema-required",
+          "the document: has no alert, which it needs"
+        ],
+        [
+          1,
+          15,
+          "error",
+          "schema-type",
+          "name: should be text, but is the number 5"
+        ],
+        [
+          1,
+          18,
+          "error",
+          "schema-unknown-key",
+          "a/b: not a key here (the keys here are name, id, status, query, schedule, kind, alert, tags, owners, labels, limits, legacy_field, note, env, retired, mode, role, techniques, weight, code, window, tier, pair and sealed)"
+        ]
+      ]
+    },
+    {
+      "name": "refuses-remote-ref",
+      "schema": "remote-ref",
+      "refused": "cannot use the schema remote-ref: the reference https://example.org/other.json#/a, to another file or a URL, which is not read here (#/properties/a/$ref)",
+      "hint": "copy what it names into this schema's $defs, and refer to it there"
+    },
+    {
+      "name": "refuses-relative-ref",
+      "schema": "relative-ref",
+      "refused": "cannot use the schema relative-ref: the reference other.json, to another file or a URL, which is not read here (#/properties/a/$ref)",
+      "hint": "copy what it names into this schema's $defs, and refer to it there"
+    },
+    {
+      "name": "refuses-anchor-ref",
+      "schema": "anchor-ref",
+      "refused": "cannot use the schema anchor-ref: the reference #thing, by an anchor's name, which is not read (#/properties/a/$ref)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-missing-ref",
+      "schema": "missing-ref",
+      "refused": "cannot use the schema missing-ref: the reference #/$defs/nope, which names nothing in the schema (#/properties/a/$ref)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-unevaluated",
+      "schema": "unevaluated",
+      "refused": "cannot use the schema unevaluated: unevaluatedProperties, which this does not check (#/unevaluatedProperties)",
+      "hint": "this checks draft 7's keywords, and those later drafts share with it; check the files with a tool that reads the whole of the schema's draft"
+    },
+    {
+      "name": "refuses-tuple-items",
+      "schema": "tuple-items",
+      "refused": "cannot use the schema tuple-items: items as a list (a tuple), which this does not check (#/properties/pair/items)",
+      "hint": "this checks draft 7's keywords, and those later drafts share with it; check the files with a tool that reads the whole of the schema's draft"
+    },
+    {
+      "name": "refuses-draft-4-exclusive",
+      "schema": "draft-4-exclusive",
+      "refused": "cannot use the schema draft-4-exclusive: exclusiveMinimum as true or false, draft 4's form, where this reads the number later drafts write (#/properties/n/exclusiveMinimum)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-fraction-multiple",
+      "schema": "fraction-multiple",
+      "refused": "cannot use the schema fraction-multiple: a multipleOf that is not a whole number above 0, which this does not check (#/properties/n/multipleOf)",
+      "hint": "this checks draft 7's keywords, and those later drafts share with it; check the files with a tool that reads the whole of the schema's draft"
+    },
+    {
+      "name": "refuses-bad-pattern",
+      "schema": "bad-pattern",
+      "refused": "cannot use the schema bad-pattern: the pattern (unclosed, which cannot be read as a regular expression here (#/properties/a/pattern)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-bad-type",
+      "schema": "bad-type",
+      "refused": "cannot use the schema bad-type: a type that is not one of string, integer, number, boolean, null, object or array (#/properties/a/type)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-not-a-schema",
+      "schema": "not-a-schema",
+      "refused": "cannot use the schema not-a-schema: not a schema (a map, or true or false) (#/properties/a)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-bad-required",
+      "schema": "bad-required",
+      "refused": "cannot use the schema bad-required: required that is not a list of key names (#/required)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-empty-any-of",
+      "schema": "empty-any-of",
+      "refused": "cannot use the schema empty-any-of: anyOf that is not a list of schemas (#/anyOf)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-ref-not-text",
+      "schema": "ref-not-text",
+      "refused": "cannot use the schema ref-not-text: a $ref that is not text (#/properties/a/$ref)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-enum-not-a-list",
+      "schema": "enum-not-a-list",
+      "refused": "cannot use the schema enum-not-a-list: an enum that is not a list (#/properties/a/enum)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-pattern-not-text",
+      "schema": "pattern-not-text",
+      "refused": "cannot use the schema pattern-not-text: a pattern that is not text (#/properties/a/pattern)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-flag-not-a-boolean",
+      "schema": "flag-not-a-boolean",
+      "refused": "cannot use the schema flag-not-a-boolean: uniqueItems that is not true or false (#/properties/a/uniqueItems)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-negative-count",
+      "schema": "negative-count",
+      "refused": "cannot use the schema negative-count: minLength that is not a whole number of 0 or more (#/properties/a/minLength)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-limit-not-a-number",
+      "schema": "limit-not-a-number",
+      "refused": "cannot use the schema limit-not-a-number: maximum that is not a number (#/properties/a/maximum)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-properties-not-a-map",
+      "schema": "properties-not-a-map",
+      "refused": "cannot use the schema properties-not-a-map: properties that is not a map of schemas (#/properties)",
+      "hint": ""
+    },
+    {
+      "name": "refuses-no-types",
+      "schema": "no-types",
+      "refused": "cannot use the schema no-types: a type that is not one of string, integer, number, boolean, null, object or array (#/type)",
+      "hint": ""
+    },
+    {
+      "name": "a-form-is-chosen-by-its-fixed-keys",
+      "schema": "kinds",
+      "yaml": "get:\n  type: Http\n  inputs: {method: GTE, uri: 5}\nmake:\n  type: Compose\npause:\n  type: Wait\n  inputs: {}\nlater:\n  type: Expression\n  kind: AddToTime\n  inputs: {format: o}\nnow:\n  type: Expression\n  kind: currenttime\n  inputs: {}\nother:\n  type: Htpp\n  inputs: {}\nsoon:\n  type: Expression\n  kind: AddTime\n  inputs: {}\n",
+      "notes": [
+        [
+          3,
+          20,
+          "error",
+          "schema-enum",
+          "get.inputs.method: GTE is not one of GET or POST"
+        ],
+        [
+          3,
+          30,
+          "error",
+          "schema-type",
+          "get.inputs.uri: should be text, but is the number 5"
+        ],
+        [
+          4,
+          1,
+          "error",
+          "schema-required",
+          "make: has no inputs, which it needs"
+        ],
+        [
+          8,
+          3,
+          "error",
+          "schema-required",
+          "pause.inputs: has no interval, which it needs"
+        ],
+        [
+          12,
+          3,
+          "error",
+          "schema-required",
+          "later.inputs: has no baseTime, which it needs"
+        ],
+        [
+          16,
+          3,
+          "error",
+          "schema-required",
+          "now.inputs: has no format, which it needs"
+        ],
+        [
+          18,
+          9,
+          "error",
+          "schema-one-of",
+          "other.type: Htpp is not one of Compose, Http, Wait or Expression: did you mean Http?"
+        ],
+        [
+          22,
+          9,
+          "error",
+          "schema-one-of",
+          "soon.kind: AddTime is not one of AddToTime or CurrentTime: did you mean AddToTime?"
+        ]
+      ]
+    },
+    {
+      "name": "json-a-form-is-chosen-by-its-fixed-keys",
+      "schema": "kinds",
+      "json": "{\"get\": {\"type\": \"Http\", \"inputs\": {\"method\": \"GET\"}}, \"make\": {\"type\": \"Compose\", \"inputs\": 1}}\n",
+      "notes": [
+        [
+          1,
+          26,
+          "error",
+          "schema-required",
+          "get.inputs: has no uri, which it needs"
+        ]
+      ]
+    },
+    {
+      "name": "additional-items-beside-one-schema-for-every-item-does-nothing",
+      "schema": "items-beside-one-schema",
+      "yaml": "tags: [a, 1]\nany: [1, b]\n",
+      "notes": [
+        [
+          1,
+          11,
+          "error",
+          "schema-type",
+          "tags[1]: should be text, but is the number 1"
+        ]
+      ]
+    },
+    {
+      "name": "refuses-additional-items-after-a-tuple",
+      "schema": "items-after-a-tuple",
+      "refused": "cannot use the schema items-after-a-tuple: additionalItems, which this does not check (#/properties/pair/additionalItems)",
+      "hint": "this checks draft 7's keywords, and those later drafts share with it; check the files with a tool that reads the whole of the schema's draft"
+    },
+    {
+      "name": "refuses-a-keyword-where-it-is-written-not-where-a-ref-led",
+      "schema": "refused-where-a-ref-led",
+      "refused": "cannot use the schema refused-where-a-ref-led: contains, which this does not check (#/$defs/host-list/contains)",
+      "hint": "this checks draft 7's keywords, and those later drafts share with it; check the files with a tool that reads the whole of the schema's draft"
+    },
+    {
+      "name": "forms-that-fix-different-keys-fall-back-to-fewest-problems",
+      "schema": "two-fixed-keys",
+      "yaml": "a: 3\nb: 4\nx: 5\nz: 6\n",
+      "notes": [
+        [
+          2,
+          4,
+          "error",
+          "schema-enum",
+          "b: should be 2, but is the number 4"
+        ]
+      ]
+    },
+    {
+      "name": "text-listed-in-several-cases-is-named-once",
+      "schema": "several-cases",
+      "yaml": "retry: nonee\nonly: Htpp\nmixed: ONE\n",
+      "notes": [
+        [
+          1,
+          8,
+          "error",
+          "schema-enum",
+          "retry: nonee is not one of \"None\" or Fixed: did you mean \"None\"?"
+        ],
+        [
+          2,
+          7,
+          "error",
+          "schema-enum",
+          "only: should be Http, but is the text Htpp: did you mean Http?"
+        ],
+        [
+          3,
+          8,
+          "error",
+          "schema-enum",
+          "mixed: ONE is not one of 1, one or true: did you mean one?"
+        ]
+      ]
+    }
+  ]
+}
