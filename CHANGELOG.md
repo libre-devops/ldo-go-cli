@@ -6,6 +6,8 @@ is noted here too.
 
 ## Unreleased
 
+## 0.13.1
+
 Everything the Python `ldo` gained from 0.9.0 to 0.13.1, so the two are level again, and
 `ldo-go` takes the Python's version number from here on. Each command has the Python's
 options, exit codes and output, and the same messages at the same line and column.
