@@ -111,15 +111,16 @@ func NewRoot(rt *Runtime) *cobra.Command {
 	return root
 }
 
-// commandGroups are the top-level commands, in the order --help lists them.
+// commandGroups are the top-level commands, in the order --help lists them: the commands
+// first, then the groups, as the Python's help does.
 func commandGroups(rt *Runtime) []*cobra.Command {
 	return []*cobra.Command{
-		welcomeCommand(rt), configCommand(rt), profilesCommand(rt), azCommand(rt),
+		welcomeCommand(rt), profilesCommand(rt), selfTestCommand(rt), configCommand(rt), azCommand(rt),
 		entraCommand(rt), graphCommand(rt), xdrCommand(rt), intuneCommand(rt),
 		azureCommand(rt), keyvaultCommand(rt), logsCommand(rt), logicappCommand(rt), pimCommand(rt), devicesCommand(rt),
 		snowCommand(rt), jiraCommand(rt), confluenceCommand(rt),
 		newsCommand(rt), plannerCommand(rt), terraformCommand(rt),
-		jsonCommand(rt), networkCommand(rt), selfTestCommand(rt),
+		jsonCommand(rt), yamlCommand(rt), networkCommand(rt),
 	}
 }
 
@@ -163,6 +164,7 @@ func Execute(rt *Runtime, args []string) int {
 func execute(rt *Runtime, args []string) (int, error) {
 	root := NewRoot(rt)
 	root.SetArgs(args)
+	rt.args = args
 	rt.Console.Report = &render.Report{Command: shellJoin(append([]string{brand.Command}, args...)), Heading: commandName(root, args)}
 	err := root.ExecuteContext(rt.Ctx())
 	if finishErr := finishReport(rt); err == nil {
@@ -184,7 +186,7 @@ func exitCode(rt *Runtime, root *cobra.Command, args []string, err error) int {
 		return ExitInterrupted
 	}
 	if found := errs.As(err); found != nil {
-		rt.Console.Error(found.Message, found.Hint)
+		lastWords(rt, found.Message, found.Hint)
 		return ExitError
 	}
 	var usage *UsageError
@@ -195,6 +197,34 @@ func exitCode(rt *Runtime, root *cobra.Command, args []string, err error) int {
 	}
 	rt.Console.Error(err.Error(), "")
 	return ExitError
+}
+
+// lastWords writes the error a command ended with, and what to do about it, on stderr.
+// The Python ldo writes these once its command is over, when nothing remembers what the
+// run was told about colour, so they are coloured by where they go alone, and so they are
+// here: in colour on a terminal, whatever NO_COLOR or --no-colour say, and plain anywhere
+// else, whatever FORCE_COLOR or --colour say. A structured log takes them as a record.
+func lastWords(rt *Runtime, message, hint string) {
+	console := rt.Console
+	if console.Structured && console.Logger != nil {
+		console.Error(message, hint)
+		return
+	}
+	to, paint := stderrAsItIs(rt), colour.IsTerminal(console.ErrFile)
+	if !paint {
+		// Codes a message holds of its own (a file's name can) go nowhere but a terminal.
+		to = uncoloured{to}
+	}
+	write := func(text, fg string) {
+		if paint {
+			text = colour.Style(text, fg, false, false)
+		}
+		fmt.Fprintln(to, text)
+	}
+	write("error: "+message, "red")
+	if hint != "" {
+		write("hint: "+hint, "yellow")
+	}
 }
 
 func isCobraUsage(err error) bool {

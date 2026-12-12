@@ -1,0 +1,106 @@
+{
+  "about": "Writing YAML: the Python package's core.yaml_text and the PowerShell module's ConvertTo-LdoYaml. Each case gives JSON text, which is read and written as YAML, and the YAML expected, character for character.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "plain-words",
+      "json": "{\"a\": \"web01\", \"b\": \"two words\", \"c\": \"a/b-c.d+e@f\", \"d\": \"_x\", \"e\": \"Zürich\"}",
+      "yaml": "a: web01\nb: two words\nc: a/b-c.d+e@f\nd: _x\ne: Zürich\n"
+    },
+    {
+      "name": "words-yaml-would-retype",
+      "json": "[\"yes\", \"No\", \"ON\", \"off\", \"y\", \"N\", \"true\", \"False\", \"null\", \"None\", \"nan\", \"inf\", \"~\"]",
+      "yaml": "- \"yes\"\n- \"No\"\n- \"ON\"\n- \"off\"\n- \"y\"\n- \"N\"\n- \"true\"\n- \"False\"\n- \"null\"\n- \"None\"\n- \"nan\"\n- \"inf\"\n- \"~\"\n"
+    },
+    {
+      "name": "numbers-as-text",
+      "json": "[\"1\", \"010\", \"1.0\", \"0x1F\", \"1e3\", \".inf\", \"-.inf\", \".nan\", \"1_000\", \"+1\", \"12:30\", \"2026-09-24\", \"2026-09-24T10:00:00Z\"]",
+      "yaml": "- \"1\"\n- \"010\"\n- \"1.0\"\n- \"0x1F\"\n- \"1e3\"\n- \".inf\"\n- \"-.inf\"\n- \".nan\"\n- \"1_000\"\n- \"+1\"\n- \"12:30\"\n- \"2026-09-24\"\n- \"2026-09-24T10:00:00Z\"\n"
+    },
+    {
+      "name": "syntax-as-text",
+      "json": "[\"@odata.context\", \"a: b\", \"a:b\", \"#x\", \"x #y\", \"- x\", \"[a]\", \"{a}\", \"!tag\", \"&anchor\", \"*alias\", \"%x\", \"`x\", \"|\", \">\", \"'q'\", \"\\\"q\\\"\", \"a,b\", \"?x\"]",
+      "yaml": "- \"@odata.context\"\n- \"a: b\"\n- \"a:b\"\n- \"#x\"\n- \"x #y\"\n- \"- x\"\n- \"[a]\"\n- \"{a}\"\n- \"!tag\"\n- \"&anchor\"\n- \"*alias\"\n- \"%x\"\n- \"`x\"\n- \"|\"\n- \">\"\n- \"'q'\"\n- \"\\\"q\\\"\"\n- \"a,b\"\n- \"?x\"\n"
+    },
+    {
+      "name": "spacing",
+      "json": "[\"\", \" lead\", \"trail \", \"two  spaces\", \"tab\\there\"]",
+      "yaml": "- \"\"\n- \" lead\"\n- \"trail \"\n- \"two  spaces\"\n- \"tab\\there\"\n"
+    },
+    {
+      "name": "numbers",
+      "json": "[0, -1, 10, 12345678901234567890, 1.0, 1.5, -0.25, 0.1, 100.0, 1e-07, 1e16, 1e15, 2.5e-05, 1.5e300, 123456789.125]",
+      "yaml": "- 0\n- -1\n- 10\n- 12345678901234567890\n- 1.0\n- 1.5\n- -0.25\n- 0.1\n- 100.0\n- 1.0e-07\n- 1.0e+16\n- 1000000000000000.0\n- 2.5e-05\n- 1.5e+300\n- 123456789.125\n"
+    },
+    {
+      "name": "booleans-and-null",
+      "json": "{\"t\": true, \"f\": false, \"n\": null}",
+      "yaml": "t: true\nf: false\n\"n\": null\n"
+    },
+    {
+      "name": "empty-collections",
+      "json": "{\"o\": {}, \"l\": [], \"nested\": {\"o\": {}, \"l\": [[], {}]}}",
+      "yaml": "o: {}\nl: []\nnested:\n  o: {}\n  l:\n    - []\n    - {}\n"
+    },
+    {
+      "name": "nesting",
+      "json": "{\"alert\": {\"severity\": \"low\", \"mitre\": [{\"tactic\": \"Execution\", \"techniques\": [\"T1204\", \"T1059\"]}]}, \"l\": [[1, 2], [3]]}",
+      "yaml": "alert:\n  severity: low\n  mitre:\n    - tactic: Execution\n      techniques:\n        - T1204\n        - T1059\nl:\n  - - 1\n    - 2\n  - - 3\n"
+    },
+    {
+      "name": "blocks-and-their-endings",
+      "json": "{\"none\": \"a\\nb\", \"one\": \"a\\nb\\n\", \"two\": \"a\\nb\\n\\n\", \"three\": \"a\\nb\\n\\n\\n\", \"blank-inside\": \"a\\n\\nb\"}",
+      "yaml": "\"none\": |-\n  a\n  b\none: |\n  a\n  b\ntwo: |+\n  a\n  b\n\nthree: |+\n  a\n  b\n\n\nblank-inside: |-\n  a\n\n  b\n"
+    },
+    {
+      "name": "block-in-a-list",
+      "json": "[\"a\\nb\", {\"q\": \"x\\n| y\"}]",
+      "yaml": "- |-\n  a\n  b\n- q: |-\n    x\n    | y\n"
+    },
+    {
+      "name": "not-blocks",
+      "json": "{\"lead\": \" a\\nb\", \"starts-blank\": \"\\na\", \"trail\": \"a \\nb\", \"tab-trail\": \"a\\t\\nb\", \"cr\": \"a\\r\\nb\", \"control\": \"a\\u0001\\nb\"}",
+      "yaml": "lead: \" a\\nb\"\nstarts-blank: \"\\na\"\ntrail: \"a \\nb\"\ntab-trail: \"a\\t\\nb\"\ncr: \"a\\r\\nb\"\ncontrol: \"a\\u0001\\nb\"\n"
+    },
+    {
+      "name": "unprintable",
+      "json": "{\"c1\": \"a\\u0085b\", \"ls\": \"a\\u2028b\", \"del\": \"a\\u007fb\", \"bom\": \"\\ufeffx\", \"esc\": \"\\u001b[1m\"}",
+      "yaml": "c1: \"a\\u0085b\"\nls: \"a\\u2028b\"\ndel: \"a\\u007fb\"\nbom: \"\\ufeffx\"\nesc: \"\\u001b[1m\"\n"
+    },
+    {
+      "name": "keys-are-quoted-the-same",
+      "json": "{\"yes\": 1, \"12:30\": 2, \"@odata.type\": 3, \"two words\": 4, \"\": 5}",
+      "yaml": "\"yes\": 1\n\"12:30\": 2\n\"@odata.type\": 3\ntwo words: 4\n\"\": 5\n"
+    },
+    {
+      "name": "a-scalar-alone",
+      "json": "\"just text\"",
+      "yaml": "just text\n"
+    },
+    {
+      "name": "a-block-alone",
+      "json": "\"a\\nb\\n\"",
+      "yaml": "|\n  a\n  b\n"
+    },
+    {
+      "name": "a-number-alone",
+      "json": "1.0",
+      "yaml": "1.0\n"
+    },
+    {
+      "name": "an-empty-list-alone",
+      "json": "[]",
+      "yaml": "[]\n"
+    },
+    {
+      "name": "a-query",
+      "json": "{\"query\": \"DeviceRegistryEvents\\n| where RegistryKey has @\\\"Image File Execution Options\\\"\\n| project Timestamp, DeviceName\"}",
+      "yaml": "query: |-\n  DeviceRegistryEvents\n  | where RegistryKey has @\"Image File Execution Options\"\n  | project Timestamp, DeviceName\n"
+    },
+    {
+      "name": "keys-named-keys-values-and-count",
+      "json": "{\"Keys\": 1, \"Values\": [2], \"Count\": {\"Keys\": 3, \"Values\": {}}}",
+      "yaml": "Keys: 1\nValues:\n  - 2\nCount:\n  Keys: 3\n  Values: {}\n"
+    }
+  ]
+}

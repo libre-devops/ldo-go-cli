@@ -1,0 +1,940 @@
+{
+  "about": "JSON Patch (RFC 6902): the Python package's core.json_patch and the PowerShell module's Invoke-LdoJsonPatch. Each case applies a patch to a document and gives the result, or the message and hint refusing it; a refused patch changes nothing.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "add-a-key",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/owner",
+          "value": {
+            "team": "blue"
+          }
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1,
+        "owner": {
+          "team": "blue"
+        }
+      }
+    },
+    {
+      "name": "add-over-a-key-replaces-it",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/name",
+          "value": "other"
+        }
+      ],
+      "result": {
+        "name": "other",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      }
+    },
+    {
+      "name": "add-an-item-before-one-and-after-the-last",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/tags/0",
+          "value": "z"
+        },
+        {
+          "op": "add",
+          "path": "/tags/-",
+          "value": "c"
+        },
+        {
+          "op": "add",
+          "path": "/tags/4",
+          "value": "d"
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "z",
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      }
+    },
+    {
+      "name": "add-the-whole-document",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "",
+          "value": [
+            1,
+            2
+          ]
+        }
+      ],
+      "result": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "remove-a-key-and-an-item",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/alert/severity"
+        },
+        {
+          "op": "remove",
+          "path": "/tags/0"
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "b"
+        ],
+        "alert": {},
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      }
+    },
+    {
+      "name": "replace-a-key-and-an-item",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/count",
+          "value": 2
+        },
+        {
+          "op": "replace",
+          "path": "/tags/1",
+          "value": "B"
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "B"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 2
+      }
+    },
+    {
+      "name": "move-and-copy",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "move",
+          "from": "/alert/severity",
+          "path": "/severity"
+        },
+        {
+          "op": "copy",
+          "from": "/tags",
+          "path": "/alert/tags"
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "tags": [
+            "a",
+            "b"
+          ]
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1,
+        "severity": "low"
+      }
+    },
+    {
+      "name": "escaped-keys",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/a~1b",
+          "value": 3
+        },
+        {
+          "op": "move",
+          "from": "/m~0n",
+          "path": "/m~1n"
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 3,
+        "flag": true,
+        "count": 1,
+        "m/n": 2
+      }
+    },
+    {
+      "name": "test-passes-as-json-compares",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "/count",
+          "value": 1.0
+        },
+        {
+          "op": "test",
+          "path": "/alert",
+          "value": {
+            "severity": "low"
+          }
+        },
+        {
+          "op": "test",
+          "path": "/flag",
+          "value": true
+        }
+      ],
+      "result": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      }
+    },
+    {
+      "name": "changes-apply-in-order",
+      "document": {
+        "a": []
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/a/-",
+          "value": 1
+        },
+        {
+          "op": "add",
+          "path": "/a/-",
+          "value": 2
+        },
+        {
+          "op": "replace",
+          "path": "/a/0",
+          "value": 0
+        }
+      ],
+      "result": {
+        "a": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "a-path-through-a-list-item",
+      "document": {
+        "steps": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ]
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/steps/1/name",
+          "value": "c"
+        },
+        {
+          "op": "remove",
+          "path": "/steps/0/name"
+        }
+      ],
+      "result": {
+        "steps": [
+          {},
+          {
+            "name": "c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "replace-the-whole-document",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "",
+          "value": {
+            "x": 1
+          }
+        }
+      ],
+      "result": {
+        "x": 1
+      }
+    },
+    {
+      "name": "refuses-a-failed-test-of-the-whole-document",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "",
+          "value": {}
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: the document does not hold the value tested",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-failed-test",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/x",
+          "value": 1
+        },
+        {
+          "op": "test",
+          "path": "/flag",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 2 of the patch: /flag does not hold the value tested",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-path-to-nothing",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/missing"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /missing names nothing in the document",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-key-under-nothing",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/missing/x",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /missing names nothing in the document",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-replace-of-nothing",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/alert/missing",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /alert/missing names nothing in the document",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-an-item-past-the-end",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/tags/3",
+          "value": "x"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /tags/3 names no item of the list there",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-an-item-number-with-a-leading-zero",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/tags/01"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /tags/01 names no item of the list there",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-dash-except-to-add",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/tags/-"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /tags/- names no item of the list there",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-path-through-a-value",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/name/x",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: /name is not a map or a list",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-move-into-itself",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "move",
+          "from": "/alert",
+          "path": "/alert/inner"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: it moves /alert into itself",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-removing-the-document",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": ""
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: it removes the document itself",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-pointer-without-a-slash",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "name",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: its path name is not a JSON Pointer: it must start with /",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-bad-escape",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/a~2",
+          "value": 1
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: its path /a~2 has a ~ that is not ~0 or ~1",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-an-unknown-op",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "merge",
+          "path": "/a"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: its op is not one of add, remove, replace, move, copy, test",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-change-with-no-value",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/a"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: add needs a value",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-change-with-no-from",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        {
+          "op": "copy",
+          "path": "/a"
+        }
+      ],
+      "refused": "cannot apply change 1 of the patch: it has no from, a JSON Pointer such as /a/0",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-change-that-is-not-a-map",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": [
+        "add"
+      ],
+      "refused": "cannot apply change 1 of the patch: it is not a map",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    },
+    {
+      "name": "refuses-a-patch-that-is-not-a-list",
+      "document": {
+        "name": "rule",
+        "tags": [
+          "a",
+          "b"
+        ],
+        "alert": {
+          "severity": "low"
+        },
+        "a/b": 1,
+        "m~n": 2,
+        "flag": true,
+        "count": 1
+      },
+      "patch": {
+        "op": "add",
+        "path": "/a",
+        "value": 1
+      },
+      "refused": "cannot apply the patch: it is not a list of changes",
+      "hint": "a JSON Patch is a list of changes such as {\"op\": \"add\", \"path\": \"/a\", \"value\": 1}"
+    }
+  ]
+}

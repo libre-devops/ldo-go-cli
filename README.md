@@ -19,7 +19,7 @@ platform work.
 Azure, Graph, PIM, Logic Apps), ServiceNow, Jira and Confluence, with helpers for Terraform
 modules. It signs in as you, and can read only what you can.
 
-It is the Go port of [`ldo`](https://github.com/libre-devops/python-helpers), the Python
+It is the Go port of [`ldo`](https://github.com/libre-devops/ldo-cli), the Python
 original, and an experiment in how far a port gets: the Python `ldo` is the reference. The
 two share a config file and behave the same, command for command, and every way they differ
 is written down in [How it differs](docs/differences.md).
@@ -39,7 +39,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go devices` | check a list of devices across Entra, Defender and Intune, watch until they are all there, show one, read Defender Antivirus versions | [devices](docs/devices.md) |
 | `ldo-go entra` | devices and whether they are in a group, users, groups, roles, sign-ins, app credentials, Conditional Access; tokens | [entra](docs/entra.md) |
 | `ldo-go intune` | managed devices: compliance, last sync, owner | [entra](docs/entra.md) |
-| `ldo-go xdr` | Defender machines, alerts, vulnerabilities, indicators, Advanced Hunting, a device's timeline, custom detection rules (and their export to YAML), MDE Client Analyzer results | [defender](docs/defender.md) |
+| `ldo-go xdr` | Defender machines, alerts, vulnerabilities, indicators, Advanced Hunting, a device's timeline, custom detection rules (their export to YAML, checking continuous rules against Defender's limits, and testing them offline in the Kusto emulator), hunting queries kept as files (tested offline the same way), MDE Client Analyzer results | [defender](docs/defender.md) |
 | `ldo-go xdr incidents` | the Defender XDR queue, Sentinel's included: top, latest, between days, summary | [defender](docs/defender.md#incidents-sentinels-included) |
 | `ldo-go graph` | any Graph GET, objects by name, `whoami`, a Graph token, hunting | [graph](docs/graph.md) |
 | `ldo-go azure` | subscriptions, Resource Graph, role assignments, Defender for Cloud, splitting resource ids into their parts | [azure](docs/azure.md) |
@@ -47,7 +47,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go keyvault` | secrets, certificates and keys close to expiry | [azure](docs/azure.md#key-vault) |
 | `ldo-go logs` | KQL against a Log Analytics or Sentinel workspace, and which tables are receiving data | [azure](docs/azure.md#log-analytics) |
 | `ldo-go pim` | eligible, active and standing access, requests, approvals, activation settings | [pim](docs/pim.md) |
-| `ldo-go logicapp` | offline checks, export and validation for Consumption Logic Apps and Sentinel playbooks | [logic apps](docs/logic-apps.md) |
+| `ldo-go logicapp` | offline checks and runs, export and validation for Consumption Logic Apps and Sentinel playbooks | [logic apps](docs/logic-apps.md) |
 | `ldo-go snow` | ServiceNow: sign in, whoami, the instance, applications, a token | [servicenow](docs/servicenow.md) |
 | `ldo-go news` | Microsoft 365 Message Center: posts by date, service and category, one post as Markdown | [message center](docs/message-center.md) |
 | `ldo-go planner` | Microsoft Planner: plans, buckets, tasks, and a task for each Message Center post, or one a month summing them up | [message center](docs/message-center.md#raising-tasks) |
@@ -56,7 +56,8 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go terraform` | a Terraform module's variables and outputs in name order, and its README from HEADER.md and terraform-docs | [terraform](docs/terraform.md) |
 | `ldo-go az` | switch the Azure CLI between profiles | [signing in](docs/authentication.md) |
 | `ldo-go network test` | test the way out through a corporate proxy: the proxy, the certificates, each service | [network](docs/network.md) |
-| `ldo-go json` | pretty-print any JSON (`az rest ... \| ldo-go json`) in colour, or as YAML | [configuration](docs/configuration.md#json-yaml-and-logs) |
+| `ldo-go json` | show any JSON tidy or as YAML, get values out of it (`ldo-go json get rule.json query \| ldo-go xdr hunt`), check it (against a JSON Schema too), merge it, and repair what is nearly JSON | [json and yaml](docs/json-and-yaml.md) |
+| `ldo-go yaml` | show any YAML tidy or as JSON, with its anchors and merges filled in, get values out of it (`ldo-go yaml get deploy.yaml spec.template.spec.containers[].image`), and check it for what Terraform and other readers read differently, and against a JSON Schema | [json and yaml](docs/json-and-yaml.md) |
 | `ldo-go profiles`, `ldo-go config` | your profiles, and the config file | [configuration](docs/configuration.md) |
 
 Every data command takes `-p` for a profile and `-o table|json|csv|tsv|html`, lists take
@@ -116,4 +117,6 @@ and [AI.md](AI.md) the conventions. The changes are in the [changelog](CHANGELOG
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). Logic Apps' workflow definition schema and Defender XDR's table schemas are
+Microsoft's, under its own MIT licence: each file carries Microsoft's notice, and
+[where each comes from](docs/development.md#files-from-microsoft) is written down.

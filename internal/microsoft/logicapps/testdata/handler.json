@@ -1,0 +1,61 @@
+{
+  "definition": {
+    "parameters": {
+      "ticket_prefix": {
+        "type": "String",
+        "defaultValue": "SIR"
+      }
+    },
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http"
+      }
+    },
+    "actions": {
+      "Read": {
+        "type": "Http",
+        "inputs": {
+          "method": "GET",
+          "uri": "@{concat('https://api.example.com/incidents/', string(triggerBody()?['id']))}"
+        }
+      },
+      "Compose_the_ticket": {
+        "type": "Compose",
+        "runAfter": {
+          "Read": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "short_description": "@{parameters('ticket_prefix')}: @{toUpper(body('Read')?['title'])}",
+          "hosts": "@join(body('Read')?['hosts'], ', ')"
+        }
+      },
+      "Create": {
+        "type": "Http",
+        "runAfter": {
+          "Compose_the_ticket": [
+            "Succeeded"
+          ]
+        },
+        "inputs": {
+          "method": "POST",
+          "body": "@outputs('Compose_the_ticket')"
+        }
+      },
+      "Read_failed": {
+        "type": "Terminate",
+        "runAfter": {
+          "Read": [
+            "Failed",
+            "TimedOut"
+          ]
+        },
+        "inputs": {
+          "runStatus": "Failed"
+        }
+      }
+    }
+  }
+}

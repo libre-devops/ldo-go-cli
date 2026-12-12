@@ -1,0 +1,1243 @@
+{
+  "about": "Field paths: the Python package's core.field_paths and the PowerShell module's Get-LdoJsonValue. Each case gives a document and a path, and the matches (each a path, written as display writes it, and a value), or an error: syntax (with the character it is at, from 1) or not-found (with its message and hint, which must match word for word).",
+  "version": 1,
+  "cases": [
+    {
+      "name": "the-whole-document",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": ".",
+      "matches": [
+        {
+          "path": ".",
+          "value": {
+            "display_name": "Certutil download",
+            "query": "DeviceProcessEvents | take 1",
+            "alert": {
+              "severity": "medium",
+              "mitre": [
+                {
+                  "tactic": "CommandAndControl"
+                },
+                {
+                  "tactic": "Execution",
+                  "techniques": [
+                    "T1105"
+                  ]
+                }
+              ]
+            },
+            "@odata.context": "u",
+            "display name": "spaced",
+            "a.b": "dotted",
+            "q\"k": "quoted key",
+            "empty": {},
+            "none": [],
+            "n": null
+          }
+        }
+      ],
+      "display": "."
+    },
+    {
+      "name": "a-key",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "display_name",
+      "matches": [
+        {
+          "path": "display_name",
+          "value": "Certutil download"
+        }
+      ],
+      "display": "display_name"
+    },
+    {
+      "name": "a-key-with-a-leading-dot",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": ".display_name",
+      "matches": [
+        {
+          "path": "display_name",
+          "value": "Certutil download"
+        }
+      ],
+      "display": "display_name"
+    },
+    {
+      "name": "a-key-inside-a-key",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.severity",
+      "matches": [
+        {
+          "path": "alert.severity",
+          "value": "medium"
+        }
+      ],
+      "display": "alert.severity"
+    },
+    {
+      "name": "an-item",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[0]",
+      "matches": [
+        {
+          "path": "alert.mitre[0]",
+          "value": {
+            "tactic": "CommandAndControl"
+          }
+        }
+      ],
+      "display": "alert.mitre[0]"
+    },
+    {
+      "name": "the-last-item",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[-1].tactic",
+      "matches": [
+        {
+          "path": "alert.mitre[1].tactic",
+          "value": "Execution"
+        }
+      ],
+      "display": "alert.mitre[-1].tactic"
+    },
+    {
+      "name": "each-item",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[].tactic",
+      "matches": [
+        {
+          "path": "alert.mitre[0].tactic",
+          "value": "CommandAndControl"
+        },
+        {
+          "path": "alert.mitre[1].tactic",
+          "value": "Execution"
+        }
+      ],
+      "display": "alert.mitre[].tactic"
+    },
+    {
+      "name": "each-item-misses-are-skipped",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[].techniques[0]",
+      "matches": [
+        {
+          "path": "alert.mitre[1].techniques[0]",
+          "value": "T1105"
+        }
+      ],
+      "display": "alert.mitre[].techniques[0]"
+    },
+    {
+      "name": "each-value-of-an-object",
+      "document": {
+        "x": {
+          "a": 1,
+          "b": 2
+        }
+      },
+      "path": "x[]",
+      "matches": [
+        {
+          "path": "x.a",
+          "value": 1
+        },
+        {
+          "path": "x.b",
+          "value": 2
+        }
+      ],
+      "display": "x[]"
+    },
+    {
+      "name": "each-value-of-keys-named-keys-values-and-count",
+      "document": {
+        "x": {
+          "Keys": 1,
+          "Values": 2,
+          "Count": 3
+        }
+      },
+      "path": "x[]",
+      "matches": [
+        {
+          "path": "x.Keys",
+          "value": 1
+        },
+        {
+          "path": "x.Values",
+          "value": 2
+        },
+        {
+          "path": "x.Count",
+          "value": 3
+        }
+      ],
+      "display": "x[]"
+    },
+    {
+      "name": "a-double-quoted-key",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "[\"@odata.context\"]",
+      "matches": [
+        {
+          "path": "[\"@odata.context\"]",
+          "value": "u"
+        }
+      ],
+      "display": "[\"@odata.context\"]"
+    },
+    {
+      "name": "a-single-quoted-key",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "['display name']",
+      "matches": [
+        {
+          "path": "[\"display name\"]",
+          "value": "spaced"
+        }
+      ],
+      "display": "[\"display name\"]"
+    },
+    {
+      "name": "a-key-with-a-dot",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "[\"a.b\"]",
+      "matches": [
+        {
+          "path": "[\"a.b\"]",
+          "value": "dotted"
+        }
+      ],
+      "display": "[\"a.b\"]"
+    },
+    {
+      "name": "a-key-with-a-quote",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "[\"q\\\"k\"]",
+      "matches": [
+        {
+          "path": "[\"q\\\"k\"]",
+          "value": "quoted key"
+        }
+      ],
+      "display": "[\"q\\\"k\"]"
+    },
+    {
+      "name": "a-key-after-brackets",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert[\"mitre\"][1].techniques",
+      "matches": [
+        {
+          "path": "alert.mitre[1].techniques",
+          "value": [
+            "T1105"
+          ]
+        }
+      ],
+      "display": "alert.mitre[1].techniques"
+    },
+    {
+      "name": "null-is-a-value",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "n",
+      "matches": [
+        {
+          "path": "n",
+          "value": null
+        }
+      ],
+      "display": "n"
+    },
+    {
+      "name": "an-empty-object",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "empty",
+      "matches": [
+        {
+          "path": "empty",
+          "value": {}
+        }
+      ],
+      "display": "empty"
+    },
+    {
+      "name": "a-list-at-the-top",
+      "document": [
+        10,
+        20,
+        30
+      ],
+      "path": "[1]",
+      "matches": [
+        {
+          "path": "[1]",
+          "value": 20
+        }
+      ],
+      "display": "[1]"
+    },
+    {
+      "name": "a-missing-key",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "qurey",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at qurey",
+        "hint": "the document is an object with: display_name, query, alert, [\"@odata.context\"], [\"display name\"], [\"a.b\"], [\"q\\\"k\"], empty, none, n"
+      }
+    },
+    {
+      "name": "a-missing-key-deeper",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.sev",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at alert.sev",
+        "hint": "alert is an object with: severity, mitre"
+      }
+    },
+    {
+      "name": "a-missing-key-beside-keys-named-keys-values-and-count",
+      "document": {
+        "x": {
+          "Keys": 1,
+          "Values": 2,
+          "Count": 3
+        }
+      },
+      "path": "x.y",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at x.y",
+        "hint": "x is an object with: Keys, Values, Count"
+      }
+    },
+    {
+      "name": "past-the-end",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[5]",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at alert.mitre[5]",
+        "hint": "alert.mitre is a list of 2: [0] to [1], or [] for each"
+      }
+    },
+    {
+      "name": "before-the-start",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre[-3]",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at alert.mitre[-3]",
+        "hint": "alert.mitre is a list of 2: [0] to [1], or [] for each"
+      }
+    },
+    {
+      "name": "into-a-string",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "query.text",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at query.text",
+        "hint": "query is a string, with no keys or items"
+      }
+    },
+    {
+      "name": "into-null",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "n.x",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at n.x",
+        "hint": "n is null, with no keys or items"
+      }
+    },
+    {
+      "name": "into-an-empty-object",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "empty.x",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at empty.x",
+        "hint": "empty is an empty object"
+      }
+    },
+    {
+      "name": "into-an-empty-list",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "none[0]",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at none[0]",
+        "hint": "none is an empty list"
+      }
+    },
+    {
+      "name": "a-key-of-a-list",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert.mitre.tactic",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at alert.mitre.tactic",
+        "hint": "alert.mitre is a list of 2: [0] to [1], or [] for each"
+      }
+    },
+    {
+      "name": "an-index-of-an-object",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "alert[0]",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at alert[0]",
+        "hint": "alert is an object with: severity, mitre"
+      }
+    },
+    {
+      "name": "many-keys-are-cut-short",
+      "document": {
+        "k00": 0,
+        "k01": 1,
+        "k02": 2,
+        "k03": 3,
+        "k04": 4,
+        "k05": 5,
+        "k06": 6,
+        "k07": 7,
+        "k08": 8,
+        "k09": 9,
+        "k10": 10,
+        "k11": 11,
+        "k12": 12,
+        "k13": 13,
+        "k14": 14,
+        "k15": 15,
+        "k16": 16,
+        "k17": 17,
+        "k18": 18,
+        "k19": 19,
+        "k20": 20,
+        "k21": 21,
+        "k22": 22,
+        "k23": 23,
+        "k24": 24
+      },
+      "path": "nope",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at nope",
+        "hint": "the document is an object with: k00, k01, k02, k03, k04, k05, k06, k07, k08, k09, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19 and 5 more"
+      }
+    },
+    {
+      "name": "each-of-nothing",
+      "document": {
+        "l": []
+      },
+      "path": "l[].x",
+      "error": {
+        "kind": "not-found",
+        "message": "nothing at l[]",
+        "hint": "l is an empty list"
+      }
+    },
+    {
+      "name": "syntax-two-dots",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "a..b",
+      "error": {
+        "kind": "syntax",
+        "character": 2
+      }
+    },
+    {
+      "name": "syntax-no-dot-after-brackets",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "a[0]b",
+      "error": {
+        "kind": "syntax",
+        "character": 5
+      }
+    },
+    {
+      "name": "syntax-unclosed-bracket",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "a[0",
+      "error": {
+        "kind": "syntax",
+        "character": 2
+      }
+    },
+    {
+      "name": "syntax-a-space",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "a b",
+      "error": {
+        "kind": "syntax",
+        "character": 2
+      }
+    },
+    {
+      "name": "syntax-unquoted-in-brackets",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "a[b]",
+      "error": {
+        "kind": "syntax",
+        "character": 2
+      }
+    },
+    {
+      "name": "syntax-empty",
+      "document": {
+        "display_name": "Certutil download",
+        "query": "DeviceProcessEvents | take 1",
+        "alert": {
+          "severity": "medium",
+          "mitre": [
+            {
+              "tactic": "CommandAndControl"
+            },
+            {
+              "tactic": "Execution",
+              "techniques": [
+                "T1105"
+              ]
+            }
+          ]
+        },
+        "@odata.context": "u",
+        "display name": "spaced",
+        "a.b": "dotted",
+        "q\"k": "quoted key",
+        "empty": {},
+        "none": [],
+        "n": null
+      },
+      "path": "",
+      "error": {
+        "kind": "syntax",
+        "character": null
+      }
+    }
+  ]
+}

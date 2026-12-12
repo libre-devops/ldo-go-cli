@@ -13,11 +13,18 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 )
 
-// newGroup is a command group: help with no command, a usage error for an unknown one.
+// newGroup is a command group: a usage error for an unknown command, and given no command
+// its help on stdout and exit 2, as the Python's groups do (only the program alone shows
+// its help and exits 0): a script that leaves the command out is told so by the exit code.
 func newGroup(use, short string) *cobra.Command {
 	return &cobra.Command{
 		Use: use, Short: short, Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := cmd.Help(); err != nil {
+				return err
+			}
+			return &ExitStatus{Code: ExitUsage}
+		},
 	}
 }
 

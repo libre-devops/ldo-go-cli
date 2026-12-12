@@ -1,0 +1,846 @@
+{
+  "about": "Checking a custom detection rule that runs continuously (frequency PT0S): the Python package's microsoft.detections.continuous (the xdr detections check command) and the PowerShell module's Test-LdoDetectionRule, which reads the query with Kusto.Language. limits are the lists both hold, from Microsoft's documentation. Each query case gives a query and every note checking it gives, in order, each [line, column, severity, rule, message], placed in the query (both from 1). Each rule case gives a rule file's text, whether it runs continuously, and its notes, placed in the file.",
+  "version": 1,
+  "limits": {
+    "tables": [
+      "AlertEvidence",
+      "CloudAppEvents",
+      "DeviceEvents",
+      "DeviceFileCertificateInfo",
+      "DeviceFileEvents",
+      "DeviceImageLoadEvents",
+      "DeviceInfo",
+      "DeviceLogonEvents",
+      "DeviceNetworkEvents",
+      "DeviceNetworkInfo",
+      "DeviceProcessEvents",
+      "DeviceRegistryEvents",
+      "EmailAttachmentInfo",
+      "EmailEvents",
+      "EmailPostDeliveryEvents",
+      "EmailUrlInfo",
+      "IdentityDirectoryEvents",
+      "IdentityLogonEvents",
+      "IdentityQueryEvents",
+      "UrlClickEvents"
+    ],
+    "operators": [
+      "where",
+      "extend",
+      "project",
+      "parse",
+      "parse-kv",
+      "project-away",
+      "project-rename"
+    ],
+    "functions": [
+      "abs",
+      "ago",
+      "array_concat",
+      "array_length",
+      "bag_merge",
+      "bag_remove_keys",
+      "base64_decodestring",
+      "base64_encodestring",
+      "bin",
+      "binary_and",
+      "binary_not",
+      "binary_or",
+      "binary_shift_left",
+      "binary_shift_right",
+      "binary_xor",
+      "case",
+      "ceiling",
+      "columnifexists",
+      "countof",
+      "datetime_add",
+      "datetime_diff",
+      "datetime_part",
+      "dayofmonth",
+      "dayofweek",
+      "dayofyear",
+      "endofday",
+      "endofmonth",
+      "endofweek",
+      "endofyear",
+      "exp",
+      "exp10",
+      "exp2",
+      "extract",
+      "extract_all",
+      "floor",
+      "getmonth",
+      "gettype",
+      "getyear",
+      "hash_sha256",
+      "hourofday",
+      "iff",
+      "iif",
+      "indexof",
+      "ipv4_is_in_range",
+      "ipv4_is_match",
+      "ipv4_is_private",
+      "isempty",
+      "isfinite",
+      "isinf",
+      "isnan",
+      "isnotempty",
+      "isnotnull",
+      "isnull",
+      "log",
+      "log10",
+      "log2",
+      "make_datetime",
+      "make_timespan",
+      "max_of",
+      "min_of",
+      "monthofyear",
+      "now",
+      "pack",
+      "pack_all",
+      "pack_array",
+      "parse_ipv4",
+      "parse_ipv6",
+      "parse_json",
+      "parse_xml",
+      "pow",
+      "replace",
+      "round",
+      "sign",
+      "split",
+      "startofday",
+      "startofmonth",
+      "startofweek",
+      "startofyear",
+      "strcat",
+      "strcat_delim",
+      "strlen",
+      "substring",
+      "tobool",
+      "todatetime",
+      "todouble",
+      "toguid",
+      "tohex",
+      "toint",
+      "tolong",
+      "tolower",
+      "toreal",
+      "tostring",
+      "totimespan",
+      "toupper",
+      "weekofyear",
+      "zip"
+    ],
+    "instead": {
+      "has_any": "has ... or has ...",
+      "has_all": "has ... and has ...",
+      "in~": "=~ ... or =~ ..., or tolower(...) in (...)",
+      "!in~": "!~ ... and !~ ..., or tolower(...) !in (...)",
+      "hasprefix": "startswith",
+      "!hasprefix": "!startswith",
+      "hasprefix_cs": "startswith_cs",
+      "!hasprefix_cs": "!startswith_cs",
+      "hassuffix": "endswith",
+      "!hassuffix": "!endswith",
+      "hassuffix_cs": "endswith_cs",
+      "!hassuffix_cs": "!endswith_cs",
+      "between": ">= ... and <= ...",
+      "!between": "< ... or > ..."
+    },
+    "email_columns": [
+      "LatestDeliveryAction",
+      "LatestDeliveryLocation"
+    ]
+  },
+  "cases": [
+    {
+      "name": "within-the-limits",
+      "query": "DeviceProcessEvents\n| where FileName =~ \"powershell.exe\" and ProcessCommandLine has \"-enc\"\n    and isnotempty(AccountName) and AccountName !has \"svc_\"\n| where InitiatingProcessFileName in (\"winword.exe\", \"excel.exe\") and FolderPath !in (\"C:\\\\Temp\")\n| where ProcessCommandLine matches regex \"\\\\s-[eE][nN][cC]\\\\s\" and FileName !contains_cs \"x\"\n| extend Encoded = extract(\"-enc\\\\s+(\\\\S+)\", 1, ProcessCommandLine), Seen = datetime(2026-01-01),\n    Window = timespan(1d), Names = dynamic([\"a\", \"b\"]), Size = iff(FileSize > 10, \"big\", iif(FileSize > 1, \"mid\", \"small\"))\n| parse ProcessCommandLine with * \"-enc \" Payload\n| parse-kv AdditionalFields as (Level:string) with (pair_delimiter=\",\", kv_delimiter=\"=\")\n| project-rename Device = DeviceName\n| project-away InitiatingProcessParentId\n| project Timestamp, ReportId, DeviceId, Device, Encoded, Seen, Window, Names, Size, Payload, Level",
+      "notes": []
+    },
+    {
+      "name": "let-before-the-table",
+      "query": "let suspicious = dynamic([\"a.exe\"]);\nDeviceProcessEvents\n| where FileName in (suspicious)",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "continuous-let",
+          "let: a continuous rule starts with its one table, so write the value into the query instead"
+        ]
+      ]
+    },
+    {
+      "name": "a-table-off-the-list",
+      "query": "IdentityInfo\n| where AccountUpn == \"a@contoso.com\"",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "continuous-table",
+          "IdentityInfo is not one of the tables a continuous rule can read: put the rule on a schedule (frequency: PT1H) instead"
+        ]
+      ]
+    },
+    {
+      "name": "union-instead-of-a-table",
+      "query": "union DeviceProcessEvents, DeviceFileEvents\n| where FileName == \"a.exe\"",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "continuous-table",
+          "union is not one of the tables a continuous rule can read: put the rule on a schedule (frequency: PT1H) instead"
+        ]
+      ]
+    },
+    {
+      "name": "print-instead-of-a-table",
+      "query": "print x = 1",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "continuous-table",
+          "print is not one of the tables a continuous rule can read: put the rule on a schedule (frequency: PT1H) instead"
+        ]
+      ]
+    },
+    {
+      "name": "set-before-the-table",
+      "query": "set notruncation;\nDeviceEvents\n| where ActionType == \"x\"",
+      "notes": []
+    },
+    {
+      "name": "comments",
+      "query": "DeviceEvents // the source\n// why\n// and why again\n| where ActionType == \"x\" // trailing\n// at the end",
+      "notes": [
+        [
+          1,
+          14,
+          "error",
+          "continuous-comment",
+          "a continuous rule may hold no comments: say it in the rule's description instead"
+        ],
+        [
+          2,
+          1,
+          "error",
+          "continuous-comment",
+          "a continuous rule may hold no comments: say it in the rule's description instead"
+        ],
+        [
+          3,
+          1,
+          "error",
+          "continuous-comment",
+          "a continuous rule may hold no comments: say it in the rule's description instead"
+        ],
+        [
+          4,
+          27,
+          "error",
+          "continuous-comment",
+          "a continuous rule may hold no comments: say it in the rule's description instead"
+        ],
+        [
+          5,
+          1,
+          "error",
+          "continuous-comment",
+          "a continuous rule may hold no comments: say it in the rule's description instead"
+        ]
+      ]
+    },
+    {
+      "name": "slashes-inside-strings-are-not-comments",
+      "query": "UrlClickEvents\n| where Url has \"https://example.com//a\" and Url != @\"//b\"",
+      "notes": []
+    },
+    {
+      "name": "operators-off-the-list",
+      "query": "DeviceProcessEvents\n| summarize Count = count() by DeviceId, bin(Timestamp, 1h)\n| top 10 by Count\n| sort by Count desc\n| take 1\n| distinct DeviceId\n| mv-expand Names\n| evaluate bag_unpack(Fields)\n| as Result",
+      "notes": [
+        [
+          2,
+          3,
+          "error",
+          "continuous-operator",
+          "summarize is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          2,
+          21,
+          "error",
+          "continuous-function",
+          "count() is not one of the functions a continuous rule may use"
+        ],
+        [
+          3,
+          3,
+          "error",
+          "continuous-operator",
+          "top is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          4,
+          3,
+          "error",
+          "continuous-operator",
+          "sort is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          5,
+          3,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          6,
+          3,
+          "error",
+          "continuous-operator",
+          "distinct is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          7,
+          3,
+          "error",
+          "continuous-operator",
+          "mv-expand is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          8,
+          3,
+          "error",
+          "continuous-operator",
+          "evaluate is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          8,
+          12,
+          "error",
+          "continuous-function",
+          "bag_unpack() is not one of the functions a continuous rule may use"
+        ],
+        [
+          9,
+          3,
+          "error",
+          "continuous-operator",
+          "as is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ]
+      ]
+    },
+    {
+      "name": "join-and-lookup",
+      "query": "DeviceProcessEvents\n| join kind=inner (DeviceNetworkEvents | where RemotePort == 443) on DeviceId\n| lookup kind=leftouter hint.remote=auto (DeviceInfo | project DeviceId, OSPlatform) on DeviceId\n| join kind=leftanti (union DeviceFileEvents, DeviceImageLoadEvents) on DeviceId",
+      "notes": [
+        [
+          2,
+          3,
+          "error",
+          "continuous-operator",
+          "join is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          3,
+          3,
+          "error",
+          "continuous-operator",
+          "lookup is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          4,
+          3,
+          "error",
+          "continuous-operator",
+          "join is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          4,
+          23,
+          "error",
+          "continuous-operator",
+          "union is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ]
+      ]
+    },
+    {
+      "name": "an-operator-opening-a-sub-query",
+      "query": "CloudAppEvents\n| mv-apply Parameter = RawEventData.Parameters on (\n    summarize Parameters = make_bag(bag_pack(tostring(Parameter.Name), tostring(Parameter.Value))))\n| mv-apply Item = Items on (take 1)\n| extend count = 1, Total = (count)",
+      "notes": [
+        [
+          2,
+          3,
+          "error",
+          "continuous-operator",
+          "mv-apply is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          3,
+          5,
+          "error",
+          "continuous-operator",
+          "summarize is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          3,
+          28,
+          "error",
+          "continuous-function",
+          "make_bag() is not one of the functions a continuous rule may use"
+        ],
+        [
+          3,
+          37,
+          "error",
+          "continuous-function",
+          "bag_pack() is not one of the functions a continuous rule may use"
+        ],
+        [
+          4,
+          3,
+          "error",
+          "continuous-operator",
+          "mv-apply is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          4,
+          29,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ]
+      ]
+    },
+    {
+      "name": "functions-off-the-list",
+      "query": "DeviceProcessEvents\n| extend Clean = trim(\" \", FileName), Lower = tolower(FileName), Joined = strcat_array(Names, \",\")\n| extend Total = toscalar(DeviceProcessEvents | count)\n| where not(isempty(FileName)) and coalesce(A, B) == 1 and parse_url(Url).Host == \"x\"\n| where count () > 1",
+      "notes": [
+        [
+          2,
+          18,
+          "error",
+          "continuous-function",
+          "trim() is not one of the functions a continuous rule may use"
+        ],
+        [
+          2,
+          75,
+          "error",
+          "continuous-function",
+          "strcat_array() is not one of the functions a continuous rule may use"
+        ],
+        [
+          3,
+          18,
+          "error",
+          "continuous-function",
+          "toscalar() is not one of the functions a continuous rule may use"
+        ],
+        [
+          3,
+          49,
+          "error",
+          "continuous-operator",
+          "count is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          4,
+          9,
+          "error",
+          "continuous-function",
+          "not() is not one of the functions a continuous rule may use"
+        ],
+        [
+          4,
+          36,
+          "error",
+          "continuous-function",
+          "coalesce() is not one of the functions a continuous rule may use"
+        ],
+        [
+          4,
+          60,
+          "error",
+          "continuous-function",
+          "parse_url() is not one of the functions a continuous rule may use"
+        ],
+        [
+          5,
+          9,
+          "error",
+          "continuous-function",
+          "count() is not one of the functions a continuous rule may use"
+        ]
+      ]
+    },
+    {
+      "name": "literals-are-not-functions",
+      "query": "DeviceEvents\n| where Timestamp > datetime(2026-01-01T10:00:00Z) and Duration < timespan(1h) and Id != guid(00000000-0000-0000-0000-000000000001)\n| extend A = int(1), B = long(null), C = real(1.5), D = bool(true), E = decimal(1.0), F = typeof(string), G = dynamic({\"a\": [1, 2]})",
+      "notes": []
+    },
+    {
+      "name": "operators-to-write-another-way",
+      "query": "DeviceProcessEvents\n| where FileName in~ (\"a.exe\", \"b.exe\") and FolderPath !in~ (\"c:\\\\x\")\n| where ProcessCommandLine has_any (\"x\", \"y\") or ProcessCommandLine has_all(\"p\", \"q\")\n| where FileName hasprefix \"a\" or FileName !hasprefix \"b\" or FileName hassuffix_cs \".EXE\" or FileName !hassuffix \".dll\"\n| where FileSize between (1 .. 10) or FileSize !between (20 .. 30)",
+      "notes": [
+        [
+          2,
+          18,
+          "error",
+          "continuous-operator",
+          "in~ is not one of the operators a continuous rule may use: write =~ ... or =~ ..., or tolower(...) in (...) instead"
+        ],
+        [
+          2,
+          56,
+          "error",
+          "continuous-operator",
+          "!in~ is not one of the operators a continuous rule may use: write !~ ... and !~ ..., or tolower(...) !in (...) instead"
+        ],
+        [
+          3,
+          28,
+          "error",
+          "continuous-operator",
+          "has_any is not one of the operators a continuous rule may use: write has ... or has ... instead"
+        ],
+        [
+          3,
+          69,
+          "error",
+          "continuous-operator",
+          "has_all is not one of the operators a continuous rule may use: write has ... and has ... instead"
+        ],
+        [
+          4,
+          18,
+          "error",
+          "continuous-operator",
+          "hasprefix is not one of the operators a continuous rule may use: write startswith instead"
+        ],
+        [
+          4,
+          44,
+          "error",
+          "continuous-operator",
+          "!hasprefix is not one of the operators a continuous rule may use: write !startswith instead"
+        ],
+        [
+          4,
+          71,
+          "error",
+          "continuous-operator",
+          "hassuffix_cs is not one of the operators a continuous rule may use: write endswith_cs instead"
+        ],
+        [
+          4,
+          103,
+          "error",
+          "continuous-operator",
+          "!hassuffix is not one of the operators a continuous rule may use: write !endswith instead"
+        ],
+        [
+          5,
+          18,
+          "error",
+          "continuous-operator",
+          "between is not one of the operators a continuous rule may use: write >= ... and <= ... instead"
+        ],
+        [
+          5,
+          48,
+          "error",
+          "continuous-operator",
+          "!between is not one of the operators a continuous rule may use: write < ... or > ... instead"
+        ]
+      ]
+    },
+    {
+      "name": "regular-expressions",
+      "query": "DeviceProcessEvents\n| where ProcessCommandLine matches regex @\"\\d+\"\n| where ProcessCommandLine matches regex h@'\\w+'\n| where ProcessCommandLine matches regex FileName\n| where ProcessCommandLine matches regex \"\\\\d+\" or ProcessCommandLine matches regex h\"\\\\w\"\n| where FileName matches regex\n| where FolderPath matches regex\n| project Timestamp",
+      "notes": [
+        [
+          2,
+          42,
+          "error",
+          "continuous-regex",
+          "write the regular expression quoted, each backslash doubled (\"\\\\d\" for \\d), not verbatim (@\"...\"), as Microsoft asks of a continuous rule"
+        ],
+        [
+          3,
+          42,
+          "error",
+          "continuous-regex",
+          "write the regular expression quoted, each backslash doubled (\"\\\\d\" for \\d), not verbatim (@\"...\"), as Microsoft asks of a continuous rule"
+        ],
+        [
+          4,
+          42,
+          "error",
+          "continuous-regex",
+          "a continuous rule's regular expression is written in the query, as a quoted string"
+        ],
+        [
+          7,
+          1,
+          "error",
+          "continuous-regex",
+          "a continuous rule's regular expression is written in the query, as a quoted string"
+        ],
+        [
+          8,
+          1,
+          "error",
+          "continuous-regex",
+          "a continuous rule's regular expression is written in the query, as a quoted string"
+        ]
+      ]
+    },
+    {
+      "name": "email-events-latest-delivery",
+      "query": "EmailEvents\n| where LatestDeliveryLocation == \"Inbox\" or LatestDeliveryAction == \"Moved\"\n| project Timestamp, ReportId, NetworkMessageId",
+      "notes": [
+        [
+          2,
+          9,
+          "error",
+          "continuous-column",
+          "a continuous rule cannot read EmailEvents' LatestDeliveryLocation"
+        ],
+        [
+          2,
+          46,
+          "error",
+          "continuous-column",
+          "a continuous rule cannot read EmailEvents' LatestDeliveryAction"
+        ]
+      ]
+    },
+    {
+      "name": "the-latest-delivery-columns-of-another-table",
+      "query": "EmailPostDeliveryEvents\n| where LatestDeliveryLocation == \"Inbox\"",
+      "notes": []
+    },
+    {
+      "name": "materialize-in-a-let",
+      "query": "let devices = materialize(DeviceInfo | project DeviceId);\nDeviceProcessEvents\n| where DeviceId == \"a\"",
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "continuous-let",
+          "let: a continuous rule starts with its one table, so write the value into the query instead"
+        ],
+        [
+          1,
+          15,
+          "error",
+          "continuous-function",
+          "materialize() is not one of the functions a continuous rule may use"
+        ]
+      ]
+    },
+    {
+      "name": "one-line",
+      "query": "DeviceEvents | where ActionType has_any (\"a\") | summarize count()",
+      "notes": [
+        [
+          1,
+          33,
+          "error",
+          "continuous-operator",
+          "has_any is not one of the operators a continuous rule may use: write has ... or has ... instead"
+        ],
+        [
+          1,
+          49,
+          "error",
+          "continuous-operator",
+          "summarize is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          1,
+          59,
+          "error",
+          "continuous-function",
+          "count() is not one of the functions a continuous rule may use"
+        ]
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "name": "a-literal-block",
+      "rule": "display_name: A\nfrequency: PT0S\nquery: |\n  DeviceEvents\n  | summarize count() by DeviceId\nalert:\n  severity: high\n",
+      "continuous": true,
+      "notes": [
+        [
+          5,
+          5,
+          "error",
+          "continuous-operator",
+          "summarize is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ],
+        [
+          5,
+          15,
+          "error",
+          "continuous-function",
+          "count() is not one of the functions a continuous rule may use"
+        ]
+      ]
+    },
+    {
+      "name": "a-literal-block-keeping-its-end",
+      "rule": "frequency: PT0S\nquery: |-\n    IdentityInfo\n    | take 1\n",
+      "continuous": true,
+      "notes": [
+        [
+          3,
+          5,
+          "error",
+          "continuous-table",
+          "IdentityInfo is not one of the tables a continuous rule can read: put the rule on a schedule (frequency: PT1H) instead"
+        ],
+        [
+          4,
+          7,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ]
+      ]
+    },
+    {
+      "name": "a-quoted-query",
+      "rule": "frequency: PT0S\nquery: \"DeviceEvents\\n| take 1\"\n",
+      "continuous": true,
+      "notes": [
+        [
+          2,
+          8,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename (line 2, position 3 of the query)"
+        ]
+      ]
+    },
+    {
+      "name": "a-plain-query",
+      "rule": "frequency: PT0S\nquery: DeviceEvents | take 1 | top 1 by Timestamp\n",
+      "continuous": true,
+      "notes": [
+        [
+          2,
+          8,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename (line 1, position 16 of the query)"
+        ],
+        [
+          2,
+          8,
+          "error",
+          "continuous-operator",
+          "top is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename (line 1, position 25 of the query)"
+        ]
+      ]
+    },
+    {
+      "name": "on-a-schedule",
+      "rule": "frequency: PT1H\nquery: |\n  DeviceEvents\n  | summarize count() by DeviceId\n",
+      "continuous": false,
+      "notes": []
+    },
+    {
+      "name": "no-frequency",
+      "rule": "query: |\n  DeviceEvents\n  | summarize count() by DeviceId\n",
+      "continuous": false,
+      "notes": []
+    },
+    {
+      "name": "frequency-in-small-letters",
+      "rule": "frequency: pt0s\nquery: |\n  DeviceEvents\n  | take 1\n",
+      "continuous": true,
+      "notes": [
+        [
+          4,
+          5,
+          "error",
+          "continuous-operator",
+          "take is not one of the operators a continuous rule may use: where, extend, project, parse, parse-kv, project-away, project-rename"
+        ]
+      ]
+    },
+    {
+      "name": "continuous-with-no-query",
+      "rule": "display_name: A\nfrequency: PT0S\n",
+      "continuous": true,
+      "notes": [
+        [
+          2,
+          1,
+          "error",
+          "rule-query",
+          "the rule runs continuously, and has no query to check"
+        ]
+      ]
+    },
+    {
+      "name": "continuous-with-an-empty-query",
+      "rule": "frequency: PT0S\nquery: \"  \"\n",
+      "continuous": true,
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "rule-query",
+          "the rule runs continuously, and has no query to check"
+        ]
+      ]
+    },
+    {
+      "name": "not-yaml",
+      "rule": "frequency: PT0S\nquery: [unclosed\n",
+      "continuous": false,
+      "notes": [
+        [
+          2,
+          8,
+          "error",
+          "rule-file",
+          "not YAML: the [ never closed by ]"
+        ]
+      ]
+    },
+    {
+      "name": "an-empty-file",
+      "rule": "",
+      "continuous": false,
+      "notes": [
+        [
+          1,
+          1,
+          "error",
+          "rule-file",
+          "the input is empty"
+        ]
+      ]
+    },
+    {
+      "name": "not-a-mapping",
+      "rule": "- frequency: PT0S\n  query: DeviceEvents | take 1\n",
+      "continuous": false,
+      "notes": []
+    }
+  ]
+}

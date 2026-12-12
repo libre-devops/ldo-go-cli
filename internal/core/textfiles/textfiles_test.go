@@ -2,6 +2,7 @@ package textfiles
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -74,13 +75,24 @@ func TestWhatCannotBeReadOrWrittenIsAnInputError(t *testing.T) {
 	kept := filepath.Join(folder, "kept.tf")
 	_ = os.WriteFile(kept, []byte("before"), 0o600)
 	file, _ := Read(kept)
-	if err := Write(file, "after"); err == nil || !strings.Contains(err.Error(), "kept.tf: permission denied") {
+	if err := Write(file, "after"); err == nil || !strings.Contains(err.Error(), "kept.tf: Permission denied") {
 		t.Error(err)
 	}
 	if data, _ := os.ReadFile(kept); string(data) != "before" {
 		t.Error(string(data))
 	}
 	if got := names(t, folder); got != "image.tf,kept.tf" {
+		t.Error(got)
+	}
+	for text, want := range map[string]string{
+		"no such file or directory": "No such file or directory", "is a directory": "Is a directory",
+		"EOF reached": "EOF reached", "RFS specific error": "RFS specific error", ".lib section in a.out corrupted": ".lib section in a.out corrupted", "x": "x", "": "",
+	} {
+		if got := systemWords(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+	if got := reason(&fs.PathError{Op: "open", Path: "x", Err: syscall.EISDIR}); got != "Is a directory" {
 		t.Error(got)
 	}
 	if got := reason(errors.New("plain")); got != "plain" {

@@ -1,7 +1,16 @@
-// Package jsontext writes JSON as Python's json.dumps does, for files a person keeps and
-// diffs: keys in the order they came (an ordered object from yamltext.Decode), ASCII only
-// (other characters as \uXXXX escapes), a float as Python writes it (1.0, 1e-07), and
-// ", " and ": " between items on one line, or indent spaces a level when indented.
+// Package jsontext reads and writes JSON as the Python ldo does.
+//
+// It writes as Python's json.dumps does, for files a person keeps and diffs: keys in the
+// order they came (an ordered object from yamltext.Decode), ASCII only (other characters
+// as \uXXXX escapes), a float as Python writes it (1.0, 1e-07), and ", " and ": " between
+// items on one line, or indent spaces a level when indented.
+//
+// It reads as Python's json.loads does (Parse), with the same words at the same line and
+// column for text that is not JSON, and says what repairing it would fix; lists what
+// readers lose or refuse of valid JSON (Check), finds where each key and value of a
+// document is written (Places), and unpacks JSON held in a string (Expand). The cases in
+// fakes/sharedcases' json.json are the contract this, the Python ldo and
+// LibreDevOpsHelpers all meet.
 package jsontext
 
 import (

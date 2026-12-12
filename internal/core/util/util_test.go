@@ -119,9 +119,61 @@ func TestPythonReprQuotesAsPythonDoes(t *testing.T) {
 		{"caf\u00e9", "'caf\u00e9'"},
 		{"", "''"},
 		{"x\nquery: evil", "'x\\nquery: evil'"},
+		{"a\u00a0b", "'a\\xa0b'"},
+		{"zero\u200bwidth", "'zero\\u200bwidth'"},
+		{"tag\U000e0001", "'tag\\U000e0001'"},
+		{"priv\ue000", "'priv\\ue000'"},
+		{"line\u2028sep\u0085\u00ad\ufeff", "'line\\u2028sep\\x85\\xad\\ufeff'"},
+		{"snow\u2603 \U0001f600", "'snow\u2603 \U0001f600'"},
 	} {
 		if got := PythonRepr(test.value); got != test.want {
 			t.Errorf("%q: %s, want %s", test.value, got, test.want)
+		}
+	}
+}
+
+func TestTheNameMeantIsTheNearest(t *testing.T) {
+	names := []string{"status", "severity", "Query", "tags"}
+	for word, want := range map[string]string{"statuss": "status", "QUERY": "Query", "sevrity": "severity", "tag": "tags"} {
+		if got, ok := Closest(word, names); !ok || got != want {
+			t.Errorf("%s: %q, want %s", word, got, want)
+		}
+	}
+	// Too far from any of them, and nothing to choose from.
+	for _, word := range []string{"zzzzzz", "x"} {
+		if got, ok := Closest(word, names); ok {
+			t.Errorf("%s: %q", word, got)
+		}
+	}
+	if _, ok := Closest("status", nil); ok {
+		t.Error("no names")
+	}
+	// The first of the nearest: both are one letter away.
+	if got, _ := Closest("ab", []string{"ax", "ay"}); got != "ax" {
+		t.Error(got)
+	}
+	// A short word is allowed one letter, counted in characters and not bytes.
+	if got, ok := Closest("éè", []string{"éé"}); !ok || got != "éé" {
+		t.Error(got)
+	}
+}
+
+func TestOnlyASCIIIsLowered(t *testing.T) {
+	if got := ASCIILower("AZazÉİ 09_"); got != "azazÉİ 09_" {
+		t.Error(got)
+	}
+}
+
+func TestEditDistanceCountsLetters(t *testing.T) {
+	for _, test := range []struct {
+		first, second string
+		want          int
+	}{
+		{"", "", 0}, {"abc", "", 3}, {"", "abc", 3}, {"kitten", "sitting", 3}, {"flaw", "lawn", 2},
+		{"same", "same", 0}, {"café", "cafe", 1},
+	} {
+		if got := EditDistance(test.first, test.second); got != test.want {
+			t.Errorf("%s to %s: %d, want %d", test.first, test.second, got, test.want)
 		}
 	}
 }

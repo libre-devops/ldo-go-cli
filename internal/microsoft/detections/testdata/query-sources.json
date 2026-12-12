@@ -1,0 +1,82 @@
+{
+  "about": "Each rule file tests/microsoft/detections/test_query_errors.py of the Python ldo reads, with the query its YAML reader (core.yaml_reader.scan) finds in it and the line and column of the query's value, both from 1. Written by the Python: do not edit.",
+  "sources": [
+    {
+      "name": "literal",
+      "text": "display_name: Office spawns PowerShell\nquery: |\n  DeviceProcessEvents\n  | wher FileName == \"powershell.exe\"\n  | project Timestamp, ReportId, DeviceId\nalert:\n  severity: high\n",
+      "query": "DeviceProcessEvents\n| wher FileName == \"powershell.exe\"\n| project Timestamp, ReportId, DeviceId\n",
+      "line": 2,
+      "column": 8
+    },
+    {
+      "name": "indicator",
+      "text": "query: |2\n\n    DeviceEvents\n  | take 1\n",
+      "query": "\n  DeviceEvents\n| take 1\n",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "leading-blank",
+      "text": "query: |-\n\n  DeviceEvents\n  | take 1\n",
+      "query": "\nDeviceEvents\n| take 1",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "folded",
+      "text": "query: >\n  DeviceEvents\n  | take 1\n",
+      "query": "DeviceEvents | take 1\n",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "quoted",
+      "text": "query: \"DeviceEvents | take 1\"\n",
+      "query": "DeviceEvents | take 1",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "plain",
+      "text": "query: DeviceEvents | take 1\n",
+      "query": "DeviceEvents | take 1",
+      "line": 1,
+      "column": 8
+    },
+    {
+      "name": "folded-syntax",
+      "text": "display_name: x\nquery: >\n  DeviceEvents\n  | wher x\n",
+      "query": "DeviceEvents | wher x\n",
+      "line": 2,
+      "column": 8
+    },
+    {
+      "name": "misspelt-column",
+      "text": "display_name: Office spawns PowerShell\nquery: |\n  DeviceProcessEvents\n  | where FileNme == \"powershell.exe\"\n  | project Timestamp, ReportId, DeviceId\nalert:\n  severity: high\n",
+      "query": "DeviceProcessEvents\n| where FileNme == \"powershell.exe\"\n| project Timestamp, ReportId, DeviceId\n",
+      "line": 2,
+      "column": 8
+    },
+    {
+      "name": "misspelt-table",
+      "text": "display_name: Office spawns PowerShell\nquery: |\n  DeviceProcesEvents\n  | where FileName == \"powershell.exe\"\n  | project Timestamp, ReportId, DeviceId\nalert:\n  severity: high\n",
+      "query": "DeviceProcesEvents\n| where FileName == \"powershell.exe\"\n| project Timestamp, ReportId, DeviceId\n",
+      "line": 2,
+      "column": 8
+    },
+    {
+      "name": "where",
+      "text": "display_name: Office spawns PowerShell\nquery: |\n  DeviceProcessEvents\n  | where FileName == \"powershell.exe\"\n  | project Timestamp, ReportId, DeviceId\nalert:\n  severity: high\n",
+      "query": "DeviceProcessEvents\n| where FileName == \"powershell.exe\"\n| project Timestamp, ReportId, DeviceId\n",
+      "line": 2,
+      "column": 8
+    },
+    {
+      "name": "whole-word",
+      "text": "display_name: Office spawns PowerShell\nquery: |\n  DeviceProcessEvents\n  | where FolderPathName == FolderPath == \"powershell.exe\"\n  | project Timestamp, ReportId, DeviceId\nalert:\n  severity: high\n",
+      "query": "DeviceProcessEvents\n| where FolderPathName == FolderPath == \"powershell.exe\"\n| project Timestamp, ReportId, DeviceId\n",
+      "line": 2,
+      "column": 8
+    }
+  ]
+}

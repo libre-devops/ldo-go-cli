@@ -101,7 +101,13 @@ func TestEveryExampleInTheDocsIsARealCommand(t *testing.T) {
 	}
 	h := newHarness(t, nil)
 	for name, args := range found {
-		if code := h.run(append(args, "--help")...); code != ExitOK {
+		code := h.run(append(args, "--help")...)
+		// Prose may name an option without the value it takes (yaml check --schema), and
+		// --help is then taken for the value: the command is asked again with one given.
+		if code != ExitOK && strings.HasPrefix(args[len(args)-1], "--") {
+			code = h.run(append(args, "value", "--help")...)
+		}
+		if code != ExitOK {
 			t.Errorf("%s: exit %d\n%s", name, code, h.err)
 		}
 	}

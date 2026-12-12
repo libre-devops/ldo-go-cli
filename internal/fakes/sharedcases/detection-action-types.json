@@ -1,0 +1,200 @@
+{
+  "about": "Checking the ActionType values a query compares against Defender's lists of each table's action types: the Python package's microsoft.detections.action_types (xdr detections check --action-types) and the PowerShell module's Test-LdoDetectionRule -ActionTypePath. action_types is the list both read, in the shape XDRInternals publishes. A query is checked only when every table it reads that has an ActionType column is listed: tables_with_action_type names those tables, from the Python package's copy of Defender's schema, which the PowerShell module holds as a list. Each case gives a query and every note checking it gives, in order, each [line, position, severity, rule, message] in the query, both counted from 1.",
+  "version": 1,
+  "tables_with_action_type": [
+    "BehaviorEntities",
+    "BehaviorInfo",
+    "CloudAppEvents",
+    "CloudAuditEvents",
+    "CloudProcessEvents",
+    "CloudStorageAggregatedEvents",
+    "DeviceEvents",
+    "DeviceFileEvents",
+    "DeviceImageLoadEvents",
+    "DeviceLogonEvents",
+    "DeviceNetworkEvents",
+    "DeviceProcessEvents",
+    "DeviceRegistryEvents",
+    "EmailPostDeliveryEvents",
+    "IdentityDirectoryEvents",
+    "IdentityLogonEvents",
+    "IdentityQueryEvents",
+    "MessagePostDeliveryEvents",
+    "UrlClickEvents"
+  ],
+  "action_types": [
+    {
+      "TableName": "DeviceNetworkEvents",
+      "ActionTypes": [
+        "ConnectionFailed",
+        "ConnectionSuccess",
+        "InboundConnectionAccepted",
+        "ListeningConnectionCreated"
+      ]
+    },
+    {
+      "TableName": "DeviceProcessEvents",
+      "ActionTypes": [
+        "ProcessCreated"
+      ]
+    },
+    {
+      "TableName": "IdentityDirectoryEvents",
+      "ActionTypes": [
+        "Account Delegation changed",
+        "Group Membership changed",
+        "SID-History changed"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "listed-values",
+      "query": "DeviceNetworkEvents\n| where ActionType == \"ConnectionSuccess\" or ActionType in (\"ConnectionFailed\", \"InboundConnectionAccepted\")",
+      "notes": []
+    },
+    {
+      "name": "misspelt-with-the-nearest",
+      "query": "IdentityDirectoryEvents\n| where ActionType == \"SID History changed\"",
+      "notes": [
+        [
+          2,
+          23,
+          "error",
+          "action-type",
+          "\"SID History changed\" is not an action type of IdentityDirectoryEvents, as Defender's schema lists them: did you mean \"SID-History changed\"?"
+        ]
+      ]
+    },
+    {
+      "name": "verbatim-misspelt",
+      "query": "IdentityDirectoryEvents\n| where ActionType == @\"SID History changed\"",
+      "notes": [
+        [
+          2,
+          23,
+          "error",
+          "action-type",
+          "\"SID History changed\" is not an action type of IdentityDirectoryEvents, as Defender's schema lists them: did you mean \"SID-History changed\"?"
+        ]
+      ]
+    },
+    {
+      "name": "case-differs-with-equals",
+      "query": "DeviceNetworkEvents\n| where ActionType == \"connectionsuccess\"",
+      "notes": [
+        [
+          2,
+          23,
+          "error",
+          "action-type",
+          "Defender writes \"ConnectionSuccess\": write it so, or compare with =~"
+        ]
+      ]
+    },
+    {
+      "name": "case-differs-with-tilde",
+      "query": "DeviceNetworkEvents\n| where ActionType =~ \"connectionsuccess\" or ActionType !~ \"CONNECTIONFAILED\"",
+      "notes": []
+    },
+    {
+      "name": "one-of-a-list-unknown",
+      "query": "DeviceNetworkEvents\n| where ActionType in (\"ConnectionSuccess\", \"ConnectionSucess\")",
+      "notes": [
+        [
+          2,
+          45,
+          "error",
+          "action-type",
+          "\"ConnectionSucess\" is not an action type of DeviceNetworkEvents, as Defender's schema lists them: did you mean \"ConnectionSuccess\"?"
+        ]
+      ]
+    },
+    {
+      "name": "a-list-in-any-case",
+      "query": "DeviceNetworkEvents\n| where ActionType in~ (\"connectionsuccess\", \"connectionfailed\")",
+      "notes": []
+    },
+    {
+      "name": "negated-unknown",
+      "query": "DeviceNetworkEvents\n| where ActionType != \"ConnectionAttempted\"",
+      "notes": [
+        [
+          2,
+          23,
+          "error",
+          "action-type",
+          "\"ConnectionAttempted\" is not an action type of DeviceNetworkEvents, as Defender's schema lists them"
+        ]
+      ]
+    },
+    {
+      "name": "a-part-that-matches",
+      "query": "DeviceNetworkEvents\n| where ActionType startswith \"Connection\" and ActionType has \"Inbound\" and ActionType endswith_cs \"Created\"",
+      "notes": []
+    },
+    {
+      "name": "a-part-that-matches-nothing",
+      "query": "DeviceNetworkEvents\n| where ActionType startswith \"Conection\" or ActionType contains_cs \"inbound\"",
+      "notes": [
+        [
+          2,
+          31,
+          "error",
+          "action-type",
+          "no action type of DeviceNetworkEvents startswith \"Conection\""
+        ],
+        [
+          2,
+          69,
+          "error",
+          "action-type",
+          "no action type of DeviceNetworkEvents contains_cs \"inbound\""
+        ]
+      ]
+    },
+    {
+      "name": "two-listed-tables-join",
+      "query": "DeviceProcessEvents\n| where ActionType == \"ProcessCreated\"\n| join (DeviceNetworkEvents | where ActionType == \"ConnectionSuccess\") on DeviceId\n| where ActionType1 == \"Whatever\"",
+      "notes": []
+    },
+    {
+      "name": "a-table-with-no-list",
+      "query": "CloudAppEvents\n| where ActionType == \"FileDownloaded\"\n| join (DeviceNetworkEvents | where ActionType == \"NotOne\") on $left.IPAddress == $right.RemoteIP",
+      "notes": []
+    },
+    {
+      "name": "a-table-without-the-column",
+      "query": "DeviceInfo\n| where OSPlatform == \"Windows10\"",
+      "notes": []
+    },
+    {
+      "name": "a-let-list-is-not-read",
+      "query": "let wanted = dynamic([\"NotOne\"]);\nDeviceNetworkEvents\n| where ActionType in (wanted)",
+      "notes": []
+    },
+    {
+      "name": "strings-and-comments-elsewhere",
+      "query": "DeviceNetworkEvents\n// ActionType == \"NotOne\"\n| where ActionType == \"ConnectionSuccess\" and RemoteUrl == \"ActionType\"",
+      "notes": []
+    },
+    {
+      "name": "an-empty-value-is-not-one-meant",
+      "query": "DeviceProcessEvents\n| where ActionType != \"\" and ActionType in (\"\", \"ProcessCreated\")\n| where ActionType !~ '' or ActionType startswith \"\"",
+      "notes": []
+    },
+    {
+      "name": "a-character-written-by-its-code",
+      "query": "DeviceProcessEvents\n| where ActionType == \"Process\\u0043reated\" or ActionType == \"\\x50rocessCreated\"\n| where ActionType == \"Process\\u0043reate\"",
+      "notes": [
+        [
+          3,
+          23,
+          "error",
+          "action-type",
+          "\"ProcessCreate\" is not an action type of DeviceProcessEvents, as Defender's schema lists them: did you mean \"ProcessCreated\"?"
+        ]
+      ]
+    }
+  ]
+}

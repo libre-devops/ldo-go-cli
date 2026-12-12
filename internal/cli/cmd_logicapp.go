@@ -2,58 +2,61 @@ package cli
 
 import (
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
+	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/logicapps"
 )
 
-// The offline commands (check, params, references, connections, order, diff, defaults,
-// rewrite) read files and never touch the network; they take files or folders, and a
-// folder means every .json and .json.tftpl in it. export and validate go to Azure, and
-// only read: validate asks the provider for its verdict and creates nothing.
+// Logic App commands: check, run, audit and compare workflow definitions; read and
+// validate them.
+//
+// The offline commands, here (check, schema, params, references, connections, order,
+// diff, defaults, rewrite) and in cmd_logicapp_eval.go (eval), read files and never touch
+// the network; most take files or folders, and a folder means every .json and .json.tftpl
+// in it. cmd_logicapp_azure.go's export and validate go to Azure, and only read: validate
+// asks the provider for its verdict and creates nothing.
 
 var findingSeverityColours = map[string]string{"error": "red", "warning": "yellow"}
 
 // logicappCommand is the logicapp group.
 func logicappCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("logicapp", "Consumption Logic Apps: check, audit, compare, export and validate workflows.")
-	group.AddCommand(logicappCheck(rt), logicappParams(rt), logicappReferences(rt), logicappConnections(rt), logicappOrder(rt),
-		logicappDiff(rt), logicappDefaults(rt), logicappRewrite(rt), logicappExport(rt), logicappValidate(rt))
+	group := newGroup("logicapp", "Consumption Logic Apps: check, run offline, audit, compare, export and validate.")
+	group.AddCommand(logicappCheck(rt), logicappSchema(rt), logicappParams(rt), logicappReferences(rt), logicappConnections(rt),
+		logicappOrder(rt), logicappDiff(rt), logicappDefaults(rt), logicappRewrite(rt), logicappEval(rt), logicappExport(rt),
+		logicappValidate(rt))
 	return group
 }
 
 const filesUse = " FILES..."
 
 // documents is every definition named, folders expanded to their .json and .json.tftpl
-// files.
+// files. Each is known by its path as the Python's pathlib writes it (pathText), which is
+// what a finding's source and an error name.
 func documents(paths []string) ([]logicapps.Document, error) {
+	if err := unreadable("FILES", paths...); err != nil {
+		return nil, err
+	}
 	var files []string
-	for _, path := range paths {
-		info, err := os.Stat(path)
-		if err != nil || !info.IsDir() {
+	for _, path := range pathTexts(paths) {
+		if !isFolder(path) {
 			files = append(files, path)
 			continue
 		}
-		entries, err := os.ReadDir(path)
+		found, err := definitionsIn(path)
 		if err != nil {
-			return nil, errs.Inputf("cannot read %s: %v", path, err)
+			return nil, err
 		}
-		var found []string
-		for _, entry := range entries {
-			if !entry.IsDir() && (strings.HasSuffix(entry.Name(), ".json") || strings.HasSuffix(entry.Name(), ".json.tftpl")) {
-				found = append(found, filepath.Join(path, entry.Name()))
-			}
-		}
-		sort.Strings(found)
 		files = append(files, found...)
 	}
 	if len(files) == 0 {
@@ -70,21 +73,53 @@ func documents(paths []string) ([]logicapps.Document, error) {
 	return loaded, nil
 }
 
+// definitionsIn is the .json and .json.tftpl files in folder (not under it), in order of
+// name. A link to a file is a file; a folder of that name is not.
+func definitionsIn(folder string) ([]string, error) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return nil, errs.Inputf("cannot read %s: %s", folder, textfiles.OSFault(err, folder))
+	}
+	var names []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".json") && !strings.HasSuffix(name, ".json.tftpl") {
+			continue
+		}
+		if info, err := os.Stat(pathInside(folder, name)); err == nil && info.Mode().IsRegular() {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	found := make([]string, len(names))
+	for index, name := range names {
+		found[index] = pathInside(folder, name)
+	}
+	return found, nil
+}
+
 func workflowOf(workflow, source string) string { return or(workflow, source) }
 
 func logicappCheck(rt *Runtime) *cobra.Command {
 	common := &Common{}
 	var supplied, connections []string
 	var callback string
-	var strict bool
+	var schema, strict bool
 	command := &cobra.Command{
 		Use:   "check" + filesUse,
 		Short: "Check definitions offline against what Azure rejects, or what fails once it runs.",
 		Long: "Check definitions offline against what Azure rejects, or what fails once it runs.\n\n" +
-			"FILES are definition files (.json, .json.tftpl), or folders of them. Exits 3 when any definition has an error " +
-			"(or, with --strict, a warning), so a build step can gate on it.",
+			"Every expression in the triggers, actions and outputs is read as Azure reads it when the workflow is saved: one " +
+			"it cannot read, or a function the language does not have (naming the one meant), is an error at its line and " +
+			"column; a deprecated function is a warning.\n\n" +
+			"With --schema, each definition is checked against Logic Apps' own schema of a workflow definition too, as " +
+			"corrected here: an action of a type there is none of (and the type meant), a value of the wrong kind, a key an " +
+			"action needs, in every action, however deep in loops, conditions and scopes. A value a Terraform template has " +
+			"yet to fill in is passed over.\n\n" +
+			"Exits 3 when any definition has an error (or, with --strict, a warning), so a build step can gate on it.\n\n" +
+			"FILES are definition files (.json, .json.tftpl), or folders of them.",
 		Args: cobra.MinimumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			output, err := common.Output(rt)
 			if err != nil {
 				return err
@@ -93,24 +128,32 @@ func logicappCheck(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			options := logicapps.CheckOptions{Supplied: supplied, Connections: connections}
+			if cmd.Flags().Changed("callback-trigger") {
+				// Given, even as "", it names a trigger to find, as the Python's option does.
+				options.CallbackTrigger = &callback
+			}
+			if schema {
+				options.Schema = logicapps.WDLSchema()
+			}
 			var findings []logicapps.Finding
 			for _, document := range loaded {
-				findings = append(findings, logicapps.Check(document, logicapps.CheckOptions{Supplied: supplied, Connections: connections,
-					CallbackTrigger: callback})...)
+				findings = append(findings, logicapps.Check(document, options)...)
 			}
 			rows := make([][]render.Cell, len(findings))
 			records := []any{}
 			errors := 0
 			for index, finding := range findings {
 				rows[index] = []render.Cell{render.Plain(workflowOf(finding.Workflow, finding.Source)),
+					render.Plain(placeText(finding.Line)), render.Plain(placeText(finding.Column)),
 					render.Coloured(finding.Severity, findingSeverityColours[finding.Severity]), render.Plain(finding.Rule), render.Plain(finding.Message)}
-				records = append(records, map[string]any{"workflow": orNil(finding.Workflow), "severity": finding.Severity, "rule": finding.Rule,
-					"message": finding.Message, "source": finding.Source})
+				records = append(records, map[string]any{"workflow": finding.Workflow, "severity": finding.Severity, "rule": finding.Rule,
+					"message": finding.Message, "source": finding.Source, "line": orNilInt(finding.Line), "column": orNilInt(finding.Column)})
 				if finding.Severity == "error" {
 					errors++
 				}
 			}
-			if err := rt.Console.Emit(output, []string{"WORKFLOW", "SEVERITY", "RULE", "MESSAGE"}, rows, records); err != nil {
+			if err := rt.Console.Emit(output, []string{"WORKFLOW", "LINE", "COLUMN", "SEVERITY", "RULE", "MESSAGE"}, rows, records); err != nil {
 				return err
 			}
 			warnings := len(findings) - errors
@@ -124,9 +167,44 @@ func logicappCheck(rt *Runtime) *cobra.Command {
 	command.Flags().StringArrayVar(&supplied, "supplied", nil, "A parameter the deployment tool supplies (a Terraform parameters input). Repeatable.")
 	command.Flags().StringArrayVar(&connections, "connection", nil, "A connection key the deployment wires. Repeatable.")
 	command.Flags().StringVar(&callback, "callback-trigger", "", "A trigger that must exist, to be called.")
+	command.Flags().BoolVar(&schema, "schema", false, "Check each definition against Logic Apps' own schema too, corrected for what the "+
+		"runtime takes, each problem at its line: see "+brand.Suggest("logicapp schema")+".")
 	command.Flags().BoolVar(&strict, "strict", false, "Warnings fail the check too.")
 	common.AddOutput(command, true)
 	command.Flags().Lookup("profile").Hidden = true
+	return command
+}
+
+// placeText is a finding's line or column as a cell: nothing when it has no place.
+func placeText(place int) string {
+	if place == 0 {
+		return ""
+	}
+	return strconv.Itoa(place)
+}
+
+func logicappSchema(rt *Runtime) *cobra.Command {
+	var out string
+	command := &cobra.Command{
+		Use: "schema",
+		Short: "Write Logic Apps' own JSON Schema of a workflow definition, corrected for what the runtime takes, for an " +
+			"editor or another checker.",
+		Long: "Write Logic Apps' own JSON Schema of a workflow definition, corrected for what the runtime takes, for an " +
+			"editor or another checker.\n\n" +
+			"It is Microsoft's schema (2016-06-01), which Microsoft publishes under the MIT licence, with Microsoft's notice " +
+			"in its $comment. The corrections: values in lower case too (retry policy none, variable type array), expressions " +
+			"where a number or true or false goes, managed identity sign-in, the JavaScriptCode action, and the actions " +
+			"inside loops, conditions, switches and scopes checked, which the schema missed. The same file is published in " +
+			"the repository, to point an editor at.",
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := outRefused(cmd, out); err != nil {
+				return err
+			}
+			return writeOut(rt, cmd, logicapps.WDLText(), out)
+		},
+	}
+	outOption(command, &out)
 	return command
 }
 
@@ -160,7 +238,7 @@ func logicappParams(rt *Runtime) *cobra.Command {
 					}
 					rows = append(rows, []render.Cell{render.Plain(workflowOf(status.Workflow, status.Source)), render.Plain(status.Name),
 						render.Plain(status.Type), satisfied, render.Plain(status.SatisfiedBy), render.Plain(status.Reason)})
-					records = append(records, map[string]any{"workflow": orNil(status.Workflow), "name": status.Name, "type": orNil(status.Type),
+					records = append(records, map[string]any{"workflow": status.Workflow, "name": status.Name, "type": orNil(status.Type),
 						"secure": status.Secure, "satisfied": status.Satisfied, "satisfied_by": status.SatisfiedBy, "reason": status.Reason,
 						"source": status.Source})
 				}
@@ -215,7 +293,7 @@ func logicappReferences(rt *Runtime) *cobra.Command {
 					}
 					rows = append(rows, []render.Cell{render.Plain(workflowOf(found.Workflow, found.Source)), render.Plain(found.Key),
 						render.Plain(strings.Join(found.UsedBy, ", ")), wired})
-					records = append(records, map[string]any{"workflow": orNil(found.Workflow), "key": found.Key, "used_by": found.UsedBy,
+					records = append(records, map[string]any{"workflow": found.Workflow, "key": found.Key, "used_by": found.UsedBy,
 						"wired": state, "source": found.Source})
 				}
 			}
@@ -256,7 +334,7 @@ func logicappConnections(rt *Runtime) *cobra.Command {
 					identity := found.ManagedIdentity()
 					rows = append(rows, render.Cells(workflowOf(found.Workflow, found.Source), found.Key, found.ConnectionName, found.Authentication,
 						render.YesNo(&identity), found.ConnectionID))
-					records = append(records, map[string]any{"workflow": orNil(found.Workflow), "key": found.Key, "connection_name": found.ConnectionName,
+					records = append(records, map[string]any{"workflow": found.Workflow, "key": found.Key, "connection_name": found.ConnectionName,
 						"connection_id": orNil(found.ConnectionID), "managed_api_id": orNil(found.ManagedAPIID),
 						"authentication": orNil(found.Authentication), "source": found.Source, "managed_identity": identity})
 				}
@@ -331,11 +409,17 @@ func logicappDiff(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			reference, err := logicapps.Load(args[0])
+			if err := unreadable("REFERENCE", args[0]); err != nil {
+				return err
+			}
+			if err := unreadable("DIFFERENCE", args[1]); err != nil {
+				return err
+			}
+			reference, err := logicapps.Load(pathText(args[0]))
 			if err != nil {
 				return err
 			}
-			difference, err := logicapps.Load(args[1])
+			difference, err := logicapps.Load(pathText(args[1]))
 			if err != nil {
 				return err
 			}
@@ -362,14 +446,30 @@ func logicappDiff(rt *Runtime) *cobra.Command {
 	return command
 }
 
-// writeOut writes text to out, or prints it when out is empty.
-func writeOut(rt *Runtime, text, out string) error {
-	if out == "" {
+// outOption gives cmd --out, kept in out.
+func outOption(cmd *cobra.Command, out *string) {
+	cmd.Flags().Var(namedText{out, "FILE"}, "out", "Write here instead of printing.")
+}
+
+// outRefused is a usage error for an --out that is there and is no file to write: a
+// folder, or a file that cannot be read. The Python's Path option refuses these before
+// the command runs, and it takes an empty name for the folder the command runs in.
+func outRefused(cmd *cobra.Command, out string) error {
+	if cmd.Flags().Changed("out") && out == "" {
+		return Usagef("--out", "file '' is a directory.")
+	}
+	return pathOption("--out", "file", out)
+}
+
+// writeOut writes text to the file --out names, or prints it when there is none.
+func writeOut(rt *Runtime, cmd *cobra.Command, text, out string) error {
+	if !cmd.Flags().Changed("out") {
 		rt.Console.Println(strings.TrimSuffix(text, "\n"))
 		return nil
 	}
+	out = pathText(out)
 	if err := os.WriteFile(out, []byte(text), 0o644); err != nil {
-		return errs.Inputf("cannot write %s: %v", out, err)
+		return errs.Inputf("cannot write %s: %s", out, textfiles.OSFault(err, out))
 	}
 	rt.Console.Note("wrote %s", out)
 	return nil
@@ -385,8 +485,14 @@ func logicappDefaults(rt *Runtime) *cobra.Command {
 			"FILE is an export (code view or ARM shape). $connections and secure parameters are left alone. The result carries " +
 			"the source estate's values; rewrite re-points them.",
 		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			document, err := logicapps.Load(args[0])
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := outRefused(cmd, out); err != nil {
+				return err
+			}
+			if err := unreadable("FILE", args[0]); err != nil {
+				return err
+			}
+			document, err := logicapps.Load(pathText(args[0]))
 			if err != nil {
 				return err
 			}
@@ -394,7 +500,7 @@ func logicappDefaults(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := writeOut(rt, jsontext.Dumps(definition, 2)+"\n", out); err != nil {
+			if err := writeOut(rt, cmd, jsontext.Dumps(definition, 2)+"\n", out); err != nil {
 				return err
 			}
 			rt.Console.Note("added %d default(s)", added)
@@ -402,7 +508,7 @@ func logicappDefaults(rt *Runtime) *cobra.Command {
 		},
 	}
 	command.Flags().BoolVar(&force, "force", false, "Replace defaults that are already there.")
-	command.Flags().StringVar(&out, "out", "", "Write here instead of printing.")
+	outOption(command, &out)
 	return command
 }
 
@@ -419,15 +525,21 @@ func logicappRewrite(rt *Runtime) *cobra.Command {
 			if len(replace) == 0 {
 				return Usagef("--replace", "--replace is required")
 			}
+			if err := outRefused(cmd, out); err != nil {
+				return err
+			}
+			if err := unreadable("FILE", args[0]); err != nil {
+				return err
+			}
 			var pairs [][2]string
 			for _, item := range replace {
 				old, new, found := strings.Cut(item, "=")
 				if !found || old == "" {
-					return Usagef("--replace", "--replace takes OLD=NEW, not '%s'", item)
+					return Usagef("--replace", "--replace takes OLD=NEW, not %s", util.PythonRepr(item))
 				}
 				pairs = append(pairs, [2]string{old, new})
 			}
-			document, err := logicapps.Load(args[0])
+			document, err := logicapps.Load(pathText(args[0]))
 			if err != nil {
 				return err
 			}
@@ -435,11 +547,11 @@ func logicappRewrite(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return writeOut(rt, text, out)
+			return writeOut(rt, cmd, text, out)
 		},
 	}
 	command.Flags().StringArrayVar(&replace, "replace", nil, "OLD=NEW, a literal find and replace. Repeatable; applied in order.")
-	command.Flags().StringVar(&out, "out", "", "Write here instead of printing.")
+	outOption(command, &out)
 	return command
 }
 

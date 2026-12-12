@@ -5,7 +5,7 @@ imports it.
 
 ## What this is
 
-`ldo-go`: the Go port of the Python `ldo` (github.com/libre-devops/python-helpers), a fast,
+`ldo-go`: the Go port of the Python `ldo` (github.com/libre-devops/ldo-cli), a fast,
 read-only CLI for Microsoft (Entra ID, Defender XDR, Intune, Azure, Graph, PIM, Logic Apps,
 Automation), ServiceNow and Atlassian (Jira, Confluence), with helpers for Terraform modules.
 Its users are people signing in as themselves; automation is second. It is an experiment in
@@ -34,8 +34,10 @@ instance without being asked.
 cmd/ldo-go/             main: signals, then cli.Execute
 internal/core/          vendor-neutral: errs, config, brand, httpx, network and probe,
                         tokenstore, poll, inputs and sheets (CSV and Excel), rowfilters,
-                        logging, yamltext and jsontext (Python's writers, byte for byte),
-                        markdown, render, colour, sorting, textfiles, webbrowser
+                        logging, value (the shape of a document), jsontext and yamltext
+                        (Python's readers and writers, byte for byte), yamlreader,
+                        yamlcheck, jsonschema, fieldpaths, jsonmerge, jsonpatch, markdown,
+                        render, colour, sorting, textfiles, webbrowser
 internal/microsoft/     the shared Microsoft layer: clouds, profiles, tokens, API clients;
                         identity and azcli are its helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, ...
@@ -65,6 +67,10 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
   A new command gets a case there.
 - Where the Python gives a golden output (KQL, YAML, detections, analyzer reports), the Go
   test compares with it byte for byte, from `testdata/`.
+- `internal/fakes/sharedcases` holds the cases the Python `ldo` and the PowerShell module run
+  too (reading and checking JSON and YAML, paths, merging, JSON Schema, Logic Apps'
+  expressions, detection checks). The package each file names runs every case. Never edit a
+  case here: it changes in the Python repository first, and the folder is copied.
 
 ## Names and branding
 
@@ -96,6 +102,10 @@ the Python `ldo`'s own (`brand.ConfigDir`); sign-ins are kept in a file of this 
   it out. A proxy address can hold a password: show one only through `network.Redact`.
 - Go maps lose order: where a file is written back, or order is part of the output, use
   `yamltext.Ordered`.
+- A document read from JSON or YAML has the shape `core/value` describes, as Python's `json`
+  gives it: an object is a `yamltext.Ordered`, a whole number a `json.Number` and a float a
+  `float64`, so 10 and 10.0 stay apart as they do in Python. What reads a document gives
+  that shape, and what takes one expects it.
 - Python counts characters, Go bytes: a limit that Python applies to a string's length is a
   rune count here.
 

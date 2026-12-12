@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"golang.org/x/term"
 )
 
 // Rainbow is 256-colour codes, red through to pink: the banner's bands, and brackets.
@@ -72,13 +74,14 @@ func Wanted(file *os.File) bool {
 	return IsTerminal(file)
 }
 
-// IsTerminal reports whether file is a terminal (a character device).
+// IsTerminal reports whether file is a terminal. A device that is no terminal is not one:
+// output sent to /dev/null, a character device too, is not coloured and a page is not
+// opened in a browser for it, as the Python ldo, which asks isatty, does neither.
 func IsTerminal(file *os.File) bool {
 	if file == nil {
 		return false
 	}
-	info, err := file.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return term.IsTerminal(int(file.Fd()))
 }
 
 // Style is text in fg, and bold or dim, as ANSI codes; plain text when there is nothing
@@ -234,11 +237,12 @@ func JSON(text string) string {
 			}
 			index = end
 		case char == '{' || char == '[':
-			out.WriteString(Style(string(char), Rainbow[depth%len(Rainbow)], false, false))
+			// Brackets are bold, as the Python ldo's are.
+			out.WriteString(Style(string(char), Rainbow[depth%len(Rainbow)], true, false))
 			depth++
 		case char == '}' || char == ']':
 			depth--
-			out.WriteString(Style(string(char), Rainbow[max(depth, 0)%len(Rainbow)], false, false))
+			out.WriteString(Style(string(char), Rainbow[max(depth, 0)%len(Rainbow)], true, false))
 		case char == '-' || (char >= '0' && char <= '9'):
 			end := index
 			for end+1 < len(runes) && strings.ContainsRune("0123456789.eE+-", runes[end+1]) {

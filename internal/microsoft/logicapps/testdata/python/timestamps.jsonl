@@ -1,0 +1,1018 @@
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.1234567Z", "want": {"iso": "2026-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T10:05:07+01:00", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31 09:05:07", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131T090507", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-6", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026W05", "want": {"iso": "2026-01-26T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026W056T12", "want": {"iso": "2026-01-31T12:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T0905", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07,5", "want": {"iso": "2026-01-31T09:05:07.500000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456789-05:30:15.5", "want": {"iso": "2026-01-31T14:35:22.623456+00:00"}}
+{"kind": "timestamp_parse", "value": "2024-02-29", "want": {"iso": "2024-02-29T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2023-02-29", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2023-02-29'"}}}
+{"kind": "timestamp_parse", "value": "0001-01-01T00:00:00+00:01", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_parse", "value": "9999-12-31T23:59:59-00:01", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T24:00:00", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T24:00:00'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T23:60:00", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T23:60:00'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+24:00", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07+24:00'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07-23:59:59.999999", "want": {"iso": "2026-02-01T09:05:06.999999+00:00"}}
+{"kind": "timestamp_parse", "value": "  2026-01-31  ", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31Z'"}}}
+{"kind": "timestamp_parse", "value": "2026-1-31", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-1-31'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31t09:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31\u00e909:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31\ud83d\ude0009:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W53-1", "want": {"iso": "2026-12-28T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2020-W53-7", "want": {"iso": "2021-01-03T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W00-1", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W00-1'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-8", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-8'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-0'"}}}
+{"kind": "timestamp_parse", "value": "0000-01-01", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '0000-01-01'"}}}
+{"kind": "timestamp_parse", "value": "2026-13-01", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-13-01'"}}}
+{"kind": "timestamp_parse", "value": "2026-00-10", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-00-10'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-00", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-00'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-32", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-32'"}}}
+{"kind": "timestamp_parse", "value": "2026-04-31", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-04-31'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+00:00:00.5", "want": {"iso": "2026-01-31T09:05:06.500000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T12:30:Z", "want": {"iso": "2026-01-31T12:30:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T12:30:45:5", "want": {"iso": "2026-01-31T12:30:45.500000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T123045123", "want": {"iso": "2026-01-31T12:30:45.123000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07z'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07 Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-'"}}}
+{"kind": "timestamp_parse", "value": "2026-W1", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W1'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T10:00+02", "want": {"iso": "2026-01-31T08:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026W0561200", "want": {"iso": "2026-01-26T12:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09.5", "want": {"iso": "2026-01-31T09:00:00.500000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05.5", "want": {"iso": "2026-01-31T09:05:00.500000+00:00"}}
+{"kind": "timestamp_parse", "value": "\u0662\u0660\u0662\u0666-01-31", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '\u0662\u0660\u0662\u0666-01-31'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+0100", "want": {"iso": "2026-01-31T08:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+01", "want": {"iso": "2026-01-31T08:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+1", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07+1'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+01:0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07+01:0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.+01:00", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.+01:00'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.1+", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.1+'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07-", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07-'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T-09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T-09:05'"}}}
+{"kind": "timestamp_parse", "value": "20260131T", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.1234567890123Z", "want": {"iso": "2026-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.12345x", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.12345x'"}}}
+{"kind": "timestamp_parse", "value": "1999-12-31T23:59:59.999999", "want": {"iso": "1999-12-31T23:59:59.999999+00:00"}}
+{"kind": "timestamp_parse", "value": "yesterday", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: 'yesterday'"}}}
+{"kind": "timestamp_parse", "value": "", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: ''"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31\u20ac09:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31\u200309:05:07Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31\u00a009", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05x6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05x6'"}}}
+{"kind": "timestamp_parse", "value": "2026-W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W05-6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W05-6'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6-", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6-'"}}}
+{"kind": "timestamp_parse", "value": "2026-W5-6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W5-6'"}}}
+{"kind": "timestamp_parse", "value": "2026-Wxx-1", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-Wxx-1'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-x", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-x'"}}}
+{"kind": "timestamp_parse", "value": "2020-W53-1", "want": {"iso": "2020-12-28T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2021-W53-1", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2021-W53-1'"}}}
+{"kind": "timestamp_parse", "value": "2015-W53-7", "want": {"iso": "2016-01-03T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W52-7", "want": {"iso": "2026-12-27T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W01-1", "want": {"iso": "2025-12-29T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2027-W01-1", "want": {"iso": "2027-01-04T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "0001-W01-1", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "9999-W52-7", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '9999-W52-7'"}}}
+{"kind": "timestamp_parse", "value": "9999-W52-5", "want": {"iso": "9999-12-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "9999-W52-6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '9999-W52-6'"}}}
+{"kind": "timestamp_parse", "value": "0001-W01-7", "want": {"iso": "0001-01-07T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2024-W01-1T00", "want": {"iso": "2024-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09:05:07+01:00", "want": {"iso": "2026-01-31T08:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026W056T090507Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": null, "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not None"}}}
+{"kind": "timestamp_parse", "value": 20260131, "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not 20260131"}}}
+{"kind": "timestamp_parse", "value": true, "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not True"}}}
+{"kind": "timestamp_parse", "value": 1.5, "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not 1.5"}}}
+{"kind": "timestamp_parse", "value": [], "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not []"}}}
+{"kind": "timestamp_parse", "value": {}, "want": {"error": {"class": "ValueError", "message": "a timestamp is text, not {}"}}}
+{"kind": "timestamp_parse", "value": "2", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2'"}}}
+{"kind": "timestamp_parse", "value": "20", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20'"}}}
+{"kind": "timestamp_parse", "value": "202", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202'"}}}
+{"kind": "timestamp_parse", "value": "2026", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026'"}}}
+{"kind": "timestamp_parse", "value": "2026-", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-'"}}}
+{"kind": "timestamp_parse", "value": "2026-0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-3", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-3'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.1", "want": {"iso": "2026-01-31T09:05:07.100000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.12", "want": {"iso": "2026-01-31T09:05:07.120000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123", "want": {"iso": "2026-01-31T09:05:07.123000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.1234", "want": {"iso": "2026-01-31T09:05:07.123400+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.12345", "want": {"iso": "2026-01-31T09:05:07.123450+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456", "want": {"iso": "2026-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01", "want": {"iso": "2026-01-31T08:05:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:3", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:3'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:30", "want": {"iso": "2026-01-31T07:35:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T,9:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T,9:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026--1-31T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026--1-31T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-3:1T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-3:1T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09.05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09.05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07+123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07+123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+.1:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+.1:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:T5:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:T5:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:.0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:.0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.12345,6+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.12345,6+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-39T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-39T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:\u00e90", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:\u00e90'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-3 T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-3 T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026Z01-31T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026Z01-31T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:W0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:W0'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T0Z9:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T0Z9:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-0+-31T09:05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-0+-31T09:05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09,05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09,05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05007.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05007.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:T30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:T30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07,123456+01:30", "want": {"iso": "2026-01-31T07:35:07.123456+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.12:3456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.12:3456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:30+", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:30+'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456++01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456++01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+0+1:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+0+1:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.0123456+01:30", "want": {"iso": "2026-01-31T07:35:07.012345+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:Z05:07.123456+01:30", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:Z05:07.123456+01:30'"}}}
+{"kind": "timestamp_parse", "value": "2026-01-31T09:05:07.123456+01:3Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-01-31T09:05:07.123456+01:3Z'"}}}
+{"kind": "timestamp_parse", "value": "20260", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260'"}}}
+{"kind": "timestamp_parse", "value": "202601", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202601'"}}}
+{"kind": "timestamp_parse", "value": "2026013", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T0'"}}}
+{"kind": "timestamp_parse", "value": "20260131T09", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131T090", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T090'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0905", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131T09050", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T09050'"}}}
+{"kind": "timestamp_parse", "value": "20260131T090507Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026013\u00e91T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013\u00e91T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "202601Z1T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202601Z1T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20:260131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20:260131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "202600131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202600131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0905070", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T0905070'"}}}
+{"kind": "timestamp_parse", "value": "20+260131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20+260131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": " 0260131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: ' 0260131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "2026\u00e9131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026\u00e9131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T0090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0905.7Z", "want": {"iso": "2026-01-31T09:05:00.700000+00:00"}}
+{"kind": "timestamp_parse", "value": "2026013\u00e9T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013\u00e9T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T0905+7Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T0905+7Z'"}}}
+{"kind": "timestamp_parse", "value": "2026013,1T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013,1T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T09.507Z", "want": {"iso": "2026-01-31T09:00:00.507000+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131T09050W7Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T09050W7Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131-090507Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "2026013WT090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013WT090507Z'"}}}
+{"kind": "timestamp_parse", "value": "202W60131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202W60131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131T:090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T:090507Z'"}}}
+{"kind": "timestamp_parse", "value": "202601.1T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202601.1T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20260131TZ090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131TZ090507Z'"}}}
+{"kind": "timestamp_parse", "value": "2026013.1T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026013.1T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "202,60131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202,60131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "20200131T090507Z", "want": {"iso": "2020-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "202601310090507Z", "want": {"iso": "2026-01-31T09:05:07+00:00"}}
+{"kind": "timestamp_parse", "value": "20260131T09050+Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20260131T09050+Z'"}}}
+{"kind": "timestamp_parse", "value": "2.0260131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2.0260131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "-20260131T090507Z", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '-20260131T090507Z'"}}}
+{"kind": "timestamp_parse", "value": "2026-W", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W'"}}}
+{"kind": "timestamp_parse", "value": "2026-W0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W0'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05", "want": {"iso": "2026-01-26T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T0'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09:", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T09:'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09:0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T09:0'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-905-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-905-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09,:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T09,:05'"}}}
+{"kind": "timestamp_parse", "value": "+026-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '+026-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "202.6-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202.6-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026 W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026 W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09x:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T09x:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W905-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W905-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026W-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09:+05", "want": {"iso": "2026-01-31T04:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "202,6-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202,6-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-\u00e905-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-\u00e905-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T 09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T 09:05'"}}}
+{"kind": "timestamp_parse", "value": "202:6-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202:6-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026,-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026,-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "202\u00e96-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202\u00e96-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05,6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05,6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2.026-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2.026-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05W6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05W6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6,T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6,T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6Tx9:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6Tx9:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-9T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-9T09:05'"}}}
+{"kind": "timestamp_parse", "value": "\u00e92026-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '\u00e92026-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6 09:05", "want": {"iso": "2026-01-31T09:05:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T09W05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T09W05'"}}}
+{"kind": "timestamp_parse", "value": "2026-ZW05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-ZW05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W0 5-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W0 5-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "+2026-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '+2026-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "20 6-W05-6T09:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20 6-W05-6T09:05'"}}}
+{"kind": "timestamp_parse", "value": "2026-W05-6T0:9:05", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026-W05-6T0:9:05'"}}}
+{"kind": "timestamp_parse", "value": "2026W", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W'"}}}
+{"kind": "timestamp_parse", "value": "2026W0", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W0'"}}}
+{"kind": "timestamp_parse", "value": "2026W056", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2026W-056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W-056'"}}}
+{"kind": "timestamp_parse", "value": "20x6W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20x6W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W+56", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W+56'"}}}
+{"kind": "timestamp_parse", "value": "202:6W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202:6W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W05W", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W05W'"}}}
+{"kind": "timestamp_parse", "value": "2:026W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2:026W056'"}}}
+{"kind": "timestamp_parse", "value": "20 6W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20 6W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W05\u00e96", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W05\u00e96'"}}}
+{"kind": "timestamp_parse", "value": "202.W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '202.W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W0 6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W0 6'"}}}
+{"kind": "timestamp_parse", "value": "20.26W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20.26W056'"}}}
+{"kind": "timestamp_parse", "value": "2006W056", "want": {"iso": "2006-02-04T00:00:00+00:00"}}
+{"kind": "timestamp_parse", "value": "2\u00e9026W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2\u00e9026W056'"}}}
+{"kind": "timestamp_parse", "value": "2026 W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026 W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W0x56", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W0x56'"}}}
+{"kind": "timestamp_parse", "value": "20W6W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '20W6W056'"}}}
+{"kind": "timestamp_parse", "value": "2026T056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026T056'"}}}
+{"kind": "timestamp_parse", "value": "2026W056W", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W056W'"}}}
+{"kind": "timestamp_parse", "value": "2026WZ56", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026WZ56'"}}}
+{"kind": "timestamp_parse", "value": "2026W9056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W9056'"}}}
+{"kind": "timestamp_parse", "value": "2026W0:56", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W0:56'"}}}
+{"kind": "timestamp_parse", "value": "2026W05x6", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W05x6'"}}}
+{"kind": "timestamp_parse", "value": "2026W056T", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W056T'"}}}
+{"kind": "timestamp_parse", "value": "-2026W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '-2026W056'"}}}
+{"kind": "timestamp_parse", "value": "2026W056:", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2026W056:'"}}}
+{"kind": "timestamp_parse", "value": "-026W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '-026W056'"}}}
+{"kind": "timestamp_parse", "value": "2 026W056", "want": {"error": {"class": "ValueError", "message": "not an ISO 8601 timestamp: '2 026W056'"}}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "o", "want": {"text": "2024-02-29T12:00:00.0000000Z"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "o", "want": {"text": "2026-01-31T09:05:07.1234560Z"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "O", "want": {"text": "1600-12-28T13:17:15.9999990Z"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "O", "want": {"text": "9998-04-30T15:36:30.5000000Z"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "s", "want": {"text": "2026-01-31T09:05:07"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "s", "want": {"text": "1999-12-05T23:00:00"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "S", "want": {"text": "0001-01-01T00:00:00"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "S", "want": {"text": "1999-12-05T23:00:00"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "u", "want": {"text": "9998-04-30 15:36:30Z"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "u", "want": {"text": "0001-01-01 00:00:00Z"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "U", "want": {"text": "2024-02-29 12:00:00Z"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "U", "want": {"text": "2026-01-31 09:05:07Z"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "r", "want": {"text": "Fri, 31 Dec 9999 23:59:59 GMT"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "r", "want": {"text": "Thu, 30 Apr 9998 15:36:30 GMT"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "R", "want": {"text": "Sun, 05 Dec 1999 23:00:00 GMT"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "R", "want": {"text": "Thu, 30 Apr 9998 15:36:30 GMT"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "D", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'D'"}}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "D", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'D'"}}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "d", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'd'"}}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "d", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'd'"}}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "y", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'y'"}}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "y", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'y'"}}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "K", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'K'"}}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "K", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'K'"}}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "z", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'z'"}}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "z", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'z'"}}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "'", "want": {"error": {"class": "ValueError", "message": "date format not modelled: \"'\""}}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "'", "want": {"error": {"class": "ValueError", "message": "date format not modelled: \"'\""}}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\\", "want": {"error": {"class": "ValueError", "message": "date format not modelled: '\\\\'"}}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "\\", "want": {"error": {"class": "ValueError", "message": "date format not modelled: '\\\\'"}}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "x", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'x'"}}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "x", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'x'"}}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "yyyy-MM-dd", "want": {"text": "1999-12-05"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "yyyy-MM-dd", "want": {"text": "2024-02-29"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "dd/MM/yy HH:mm", "want": {"text": "30/06/99 08:06"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "dd/MM/yy HH:mm", "want": {"text": "30/04/98 15:36"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "d MMMM yyyy, dddd", "want": {"text": "31 December 9999, Friday"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "d MMMM yyyy, dddd", "want": {"text": "1 January 0001, Monday"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "h:mm tt", "want": {"text": "11:59 PM"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "h:mm tt", "want": {"text": "8:06 AM"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "H:m:s.fff", "want": {"text": "12:0:0.000"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "H:m:s.fff", "want": {"text": "15:36:30.500"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "ss.FFFFFFF", "want": {"text": "00."}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "ss.FFFFFFF", "want": {"text": "07.123456"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "'at' HH\\h zzz K", "want": {"text": "at 13h +00:00 Z"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "'at' HH\\h zzz K", "want": {"text": "at 08h +00:00 Z"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "\"day\" d", "want": {"text": "day 29"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "\"day\" d", "want": {"text": "day 30"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "yyyyy y yy yyy", "want": {"text": "09999 9999 99 9999"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "yyyyy y yy yyy", "want": {"text": "00001 1 01 001"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "M MM MMM MMMM MMMMM", "want": {"text": "2 02 Feb February February"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "M MM MMM MMMM MMMMM", "want": {"text": "6 06 Jun June June"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "d dd ddd dddd ddddd", "want": {"text": "28 28 Thu Thursday Thursday"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "d dd ddd dddd ddddd", "want": {"text": "31 31 Sat Saturday Saturday"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "H HH HHH h hh hhh m mm mmm s ss sss", "want": {"text": "13 13 13 1 01 01 17 17 17 15 15 15"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "H HH HHH h hh hhh m mm mmm s ss sss", "want": {"text": "0 00 00 12 12 12 0 00 00 0 00 00"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "f ff fff ffff fffff ffffff fffffff ffffffff", "want": {"text": "5 50 500 5000 50000 500000 5000000 5000000"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "f ff fff ffff fffff ffffff fffffff ffffffff", "want": {"text": "0 00 000 0001 00010 000100 0001000 0001000"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "F FF FFFFFF FFFFFFFF", "want": {"text": "   "}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "F FF FFFFFF FFFFFFFF", "want": {"text": "9 99 999999 999999"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "t tt ttt", "want": {"text": "P PM PM"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "t tt ttt", "want": {"text": "P PM PM"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "z zz zzz zzzz K KK", "want": {"text": "+0 +00 +00:00 +00:00 Z Z"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "z zz zzz zzzz K KK", "want": {"text": "+0 +00 +00:00 +00:00 Z Z"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "'unclosed", "want": {"text": "unclo59e31"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "'unclosed", "want": {"text": "unclo30e30"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "\"unclosed", "want": {"text": "unclo30e30"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\"unclosed", "want": {"text": "unclo16e30"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "trailing\\", "want": {"text": "Arailing"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "trailing\\", "want": {"text": "Prailing"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "\\'x\\'", "want": {"text": "'x'"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "\\'x\\'", "want": {"text": "'x'"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "''", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "''", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "\"\"", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "\"\"", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "'a''b'", "want": {"text": "ab"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "'a''b'", "want": {"text": "ab"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "%d", "want": {"text": "%30"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "%d", "want": {"text": "%31"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "g", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'g'"}}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "g", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'g'"}}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "yyyy'T'", "want": {"text": "9998T"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "yyyy'T'", "want": {"text": "2026T"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "\u00e9 yyyy \ud83d\ude00", "want": {"text": "\u00e9 2024 \ud83d\ude00"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\u00e9 yyyy \ud83d\ude00", "want": {"text": "\u00e9 9998 \ud83d\ude00"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "yyyy\nMM", "want": {"text": "1600\n12"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "yyyy\nMM", "want": {"text": "9998\n04"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "", "want": {"text": ""}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "  ", "want": {"text": "  "}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "  ", "want": {"text": "  "}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "yyyyMMddHHmmssfffffff", "want": {"text": "000101010000000000000"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "yyyyMMddHHmmssfffffff", "want": {"text": "199912052300000001000"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "dddd d'th' MMMM", "want": {"text": "Friday 31th December"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "dddd d'th' MMMM", "want": {"text": "Tuesday 30th June"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "hh:mm:ss t", "want": {"text": "11:00:00 P"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "hh:mm:ss t", "want": {"text": "12:00:00 P"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "d-:\\\\T", "want": {"text": "5-:\\T"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "d-:\\\\T", "want": {"text": "31-:\\T"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "\\/\u00e9tx", "want": {"text": "/\u00e9Px"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\\/\u00e9tx", "want": {"text": "/\u00e9Px"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "yFT--'d\\\u00e9:\u00e9:", "want": {"text": "2024T--29\u00e9:\u00e9:"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "yFT--'d\\\u00e9:\u00e9:", "want": {"text": "99985T--30\u00e9:\u00e9:"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "hz", "want": {"text": "1+0"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "hz", "want": {"text": "9+0"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "gmFKTg\\", "want": {"text": "g27ZTg"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "gmFKTg\\", "want": {"text": "g599ZTg"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "\\HhKM %sd'", "want": {"text": "H11Z12 %05"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\\HhKM %sd'", "want": {"text": "H12Z6 %1630"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "/ ", "want": {"text": "/ "}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "/ ", "want": {"text": "/ "}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "'Fx:'\\xK/fK", "want": {"text": "Fx:xZ/0Z"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "'Fx:'\\xK/fK", "want": {"text": "Fx:xZ/5Z"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "gz\"yM", "want": {"text": "g+099986"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "gz\"yM", "want": {"text": "g+0160012"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "'F:FfFK:", "want": {"text": ":0Z:"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "'F:FfFK:", "want": {"text": "5:555Z:"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "z-:hxF\\", "want": {"text": "+0-:12x"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "z-:hxF\\", "want": {"text": "+0-:11x"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": ":xxtsmh\\'Ms", "want": {"text": ":xxA0012'10"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": ":xxtsmh\\'Ms", "want": {"text": ":xxP30363'430"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "fTthxzxy\\", "want": {"text": "0TP11x+0x1999"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "fTthxzxy\\", "want": {"text": "0TP12x+0x2024"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "xzd", "want": {"text": "x+030"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "xzd", "want": {"text": "x+030"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "ds// yz/f-'", "want": {"text": "3159// 9999+0/9-"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "ds// yz/f-'", "want": {"text": "3030// 9998+0/5-"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "ym shhttd/'", "want": {"text": "999827 1612PM30/"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "ym shhttd/'", "want": {"text": "19996 4308AM30/"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "dxT-:dxZMz", "want": {"text": "30xT-:30xZ6+0"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "dxT-:dxZMz", "want": {"text": "31xT-:31xZ12+0"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "'FHh\u00e9mtMZx", "want": {"text": "199\u00e95A1Zx"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "'FHh\u00e9mtMZx", "want": {"text": "92311\u00e959P12Zx"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": ":\u00e9 zfT \u00e9t", "want": {"text": ":\u00e9 +01T \u00e9A"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": ":\u00e9 zfT \u00e9t", "want": {"text": ":\u00e9 +00T \u00e9P"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "\"FzF", "want": {"text": "+0"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "\"FzF", "want": {"text": "+0"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "T/'K\\'/", "want": {"text": "T/K\\/"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "T/'K\\'/", "want": {"text": "T/K\\/"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "MyKHyT\"z\\KF\\", "want": {"text": "61999Z81999T+0K5"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "MyKHyT\"z\\KF\\", "want": {"text": "22024Z122024T+0K"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "ygzgt:KH K ", "want": {"text": "1999g+0gP:Z23 Z "}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "ygzgt:KH K ", "want": {"text": "1600g+0gP:Z13 Z "}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "'stMty", "want": {"text": "0A1A1"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "'stMty", "want": {"text": "59P12P9999"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "M z", "want": {"text": "2 +0"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "M z", "want": {"text": "1 +0"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "h\\Th:", "want": {"text": "12T12:"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "h\\Th:", "want": {"text": "1T1:"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "y\"h\u00e9gKzfdh", "want": {"text": "99983\u00e9gZ+05303"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "y\"h\u00e9gKzfdh", "want": {"text": "20269\u00e9gZ+01319"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "t-T\\y", "want": {"text": "P-Ty"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "t-T\\y", "want": {"text": "P-Ty"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "tf:Z:", "want": {"text": "A5:Z:"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "tf:Z:", "want": {"text": "A1:Z:"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "tTx:yf\\", "want": {"text": "PTx:16009"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "tTx:yf\\", "want": {"text": "ATx:20261"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "HzTx\u00e9/", "want": {"text": "15+0Tx\u00e9/"}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "HzTx\u00e9/", "want": {"text": "0+0Tx\u00e9/"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "H:d", "want": {"text": "12:30"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "H:d", "want": {"text": "23:31"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "dt-m-- My%", "want": {"text": "5P-0-- 121999%"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "dt-m-- My%", "want": {"text": "30P-27-- 69998%"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "z::%msgs'z", "want": {"text": "+0::%3630g30+0"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "z::%msgs'z", "want": {"text": "+0::%00g0+0"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": ":g mz", "want": {"text": ":g 5+0"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": ":g mz", "want": {"text": ":g 59+0"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "'mh'y\" %-x", "want": {"text": "mh1999 %-x"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "'mh'y\" %-x", "want": {"text": "mh9998 %-x"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "  -y", "want": {"text": "  -1999"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "  -y", "want": {"text": "  -1600"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "Hm-f\\g\\%K", "want": {"text": "2359-9g%Z"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "Hm-f\\g\\%K", "want": {"text": "95-1g%Z"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": "yH", "want": {"text": "999815"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "yH", "want": {"text": "999812"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "x", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'x'"}}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "x", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'x'"}}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "TZ':", "want": {"text": "TZ:"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "TZ':", "want": {"text": "TZ:"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "h", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'h'"}}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "h", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'h'"}}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "'' zfs", "want": {"text": " +000"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "'' zfs", "want": {"text": " +0016"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "K", "want": {"error": {"class": "ValueError", "message": "date format not modelled: 'K'"}}}
+{"kind": "timestamp_format", "moment": "0001-01-01T00:00:00+00:00", "layout": "-\u00e9t", "want": {"text": "-\u00e9A"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "-\u00e9t", "want": {"text": "-\u00e9P"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "s/Fts/x\u00e9", "want": {"text": "43/5A43/x\u00e9"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "s/Fts/x\u00e9", "want": {"text": "0/P0/x\u00e9"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "Zg -\u00e9FHyt", "want": {"text": "Zg -\u00e9231999P"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "Zg -\u00e9FHyt", "want": {"text": "Zg -\u00e9581999A"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "%\u00e9'", "want": {"text": "%\u00e9"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "%\u00e9'", "want": {"text": "%\u00e9"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "yssHt%H'ZH%z", "want": {"text": "99981612P%12Z12%+0"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "yssHt%H'ZH%z", "want": {"text": "1999438A%8Z8%+0"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "gsg:", "want": {"text": "g43g:"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "gsg:", "want": {"text": "g16g:"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "\\\\", "want": {"text": "\\"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "\\\\", "want": {"text": "\\"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "\"FH%\"", "want": {"text": "FH%"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "\"FH%\"", "want": {"text": "FH%"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "H\"Tx\"%\\", "want": {"text": "9Tx%"}}
+{"kind": "timestamp_format", "moment": "9998-06-30T12:27:16+00:00", "layout": "H\"Tx\"%\\", "want": {"text": "12Tx%"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": " Z/ %\u00e9x%TMf", "want": {"text": " Z/ %\u00e9x%T129"}}
+{"kind": "timestamp_format", "moment": "9998-04-30T15:36:30.500000+00:00", "layout": " Z/ %\u00e9x%TMf", "want": {"text": " Z/ %\u00e9x%T45"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "x%z/\"'f\"f%tt", "want": {"text": "x%+0/'f0%PM"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "x%z/\"'f\"f%tt", "want": {"text": "x%+0/'f1%AM"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "/FzK'zx", "want": {"text": "/1+0Z+0x"}}
+{"kind": "timestamp_format", "moment": "9999-12-31T23:59:59.999999+00:00", "layout": "/FzK'zx", "want": {"text": "/9+0Z+0x"}}
+{"kind": "timestamp_format", "moment": "1999-12-05T23:00:00.000100+00:00", "layout": "\u00e9z", "want": {"text": "\u00e9+0"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "\u00e9z", "want": {"text": "\u00e9+0"}}
+{"kind": "timestamp_format", "moment": "1999-06-30T08:06:43.500000+00:00", "layout": "ftH'", "want": {"text": "5A8"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "ftH'", "want": {"text": "0P12"}}
+{"kind": "timestamp_format", "moment": "1600-12-28T13:17:15.999999+00:00", "layout": "g/:\"'", "want": {"text": "g/:"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "g/:\"'", "want": {"text": "g/:"}}
+{"kind": "timestamp_format", "moment": "2026-01-31T09:05:07.123456+00:00", "layout": "-gh", "want": {"text": "-g9"}}
+{"kind": "timestamp_format", "moment": "2024-02-29T12:00:00+00:00", "layout": "-gh", "want": {"text": "-g12"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2, "unit": "Second", "want": {"iso": "2026-01-31T09:05:09.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 25, "unit": "Second", "want": {"iso": "2026-01-31T09:05:32.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 366, "unit": "Second", "want": {"iso": "2026-01-31T09:11:13.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000, "unit": "Second", "want": {"iso": "2026-01-31T09:21:47.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 4000000, "unit": "Second", "want": {"iso": "2026-03-18T16:11:47.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2147483648, "unit": "Second", "want": {"iso": "2094-02-18T12:19:15.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 0, "unit": "Seconds", "want": {"iso": "2026-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 11, "unit": "Seconds", "want": {"iso": "2026-01-31T09:05:18.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 8000, "unit": "Seconds", "want": {"iso": "2026-01-31T11:18:27.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000, "unit": "Seconds", "want": {"iso": "2057-10-09T10:51:47.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1180591620717411303424, "unit": "Seconds", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1180591620717411303424, "unit": "Seconds", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 12, "unit": "minute", "want": {"iso": "2026-01-31T09:17:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 4000000, "unit": "minute", "want": {"iso": "2033-09-09T03:45:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2147483648, "unit": "minute", "want": {"iso": "6109-02-23T11:13:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": null, "unit": "minute", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -2025, "unit": "MINUTES", "want": {"iso": "2026-01-29T23:20:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": true, "unit": "MINUTES", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 12, "unit": "Hour", "want": {"iso": "2026-01-31T21:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 366, "unit": "Hour", "want": {"iso": "2026-02-15T15:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 4000000, "unit": "Hour", "want": {"iso": "2482-05-27T01:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 13, "unit": "Day", "want": {"iso": "2026-02-13T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 59, "unit": "Day", "want": {"iso": "2026-03-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 366, "unit": "Day", "want": {"iso": "2027-02-01T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1000, "unit": "days", "want": {"iso": "2023-05-07T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "days=1000000000; must have magnitude <= 999999999"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1, "unit": "Week", "want": {"iso": "2026-01-24T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 59, "unit": "Week", "want": {"iso": "2027-03-20T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2, "unit": "months", "want": {"iso": "2026-03-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 59, "unit": "months", "want": {"iso": "2030-12-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1180591620717411303424, "unit": "months", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000, "unit": "Year", "want": {"iso": "3026-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -2026, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 0 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 12, "unit": "YEARS", "want": {"iso": "2038-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 25, "unit": "YEARS", "want": {"iso": "2051-01-31T09:05:07.123456+00:00"}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1.5, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1180591620717411303424, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": -1, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 11, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000000, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 0, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 12, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": true, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 11, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 366, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 2147483648, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": 1180591620717411303424, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2026-01-31T09:05:07.123456+00:00", "amount": "1", "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_start", "moment": "2026-01-31T09:05:07.123456+00:00", "unit": "hour", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2026-01-31T09:05:07.123456+00:00", "unit": "day", "want": {"iso": "2026-01-31T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2026-01-31T09:05:07.123456+00:00", "unit": "month", "want": {"iso": "2026-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2026-01-31T09:05:07.123456+00:00", "unit": "year", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2026-01-31T09:05:07.123456+00:00", "unit": "", "want": {"iso": "2026-01-31T09:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 11, "unit": "Second", "want": {"iso": "1999-12-05T23:00:11.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1, "unit": "Seconds", "want": {"iso": "1999-12-05T23:00:01.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -13, "unit": "Seconds", "want": {"iso": "1999-12-05T22:59:47.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -2026, "unit": "Seconds", "want": {"iso": "1999-12-05T22:26:14.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 7974, "unit": "Seconds", "want": {"iso": "1999-12-06T01:12:54.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": true, "unit": "Seconds", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 366, "unit": "minute", "want": {"iso": "1999-12-06T05:06:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000000, "unit": "minute", "want": {"iso": "3901-04-03T09:40:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000000000, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 0, "unit": "MINUTES", "want": {"iso": "1999-12-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2147483648, "unit": "MINUTES", "want": {"iso": "6082-12-28T01:08:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1, "unit": "Hour", "want": {"iso": "1999-12-05T22:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -2025, "unit": "Hour", "want": {"iso": "1999-09-12T14:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000, "unit": "Hour", "want": {"iso": "2114-01-03T15:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": "1", "unit": "Hour", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": null, "unit": "Hour", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2, "unit": "Day", "want": {"iso": "1999-12-07T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -13, "unit": "Day", "want": {"iso": "1999-11-22T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1000, "unit": "Day", "want": {"iso": "1997-03-10T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1, "unit": "days", "want": {"iso": "1999-12-06T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 59, "unit": "days", "want": {"iso": "2000-02-02T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1000, "unit": "days", "want": {"iso": "1997-03-10T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -2026, "unit": "days", "want": {"iso": "1994-05-19T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -2025, "unit": "days", "want": {"iso": "1994-05-20T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2, "unit": "Week", "want": {"iso": "1999-12-19T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 12, "unit": "Week", "want": {"iso": "2000-02-27T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 4000000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": true, "unit": "Week", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": null, "unit": "Week", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -13, "unit": "Month", "want": {"iso": "1998-11-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 59, "unit": "Month", "want": {"iso": "2004-11-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1000, "unit": "Month", "want": {"iso": "1916-08-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 8000, "unit": "Month", "want": {"iso": "2666-08-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 85333 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2147483648, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 178958970 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": "1", "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 8000, "unit": "months", "want": {"iso": "2666-08-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000000, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year 83335333 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1180591620717411303424, "unit": "months", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000, "unit": "Year", "want": {"iso": "2999-12-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1000, "unit": "Year", "want": {"iso": "0999-12-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 25, "unit": "YEARS", "want": {"iso": "2024-12-05T23:00:00.000100+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -2026, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year -27 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": null, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 0, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000000000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1180591620717411303424, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 7974, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2147483648, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1180591620717411303424, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1.5, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 366, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 1000000000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 2147483648, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": -1, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1999-12-05T23:00:00.000100+00:00", "amount": 25, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "1999-12-05T23:00:00.000100+00:00", "unit": "hour", "want": {"iso": "1999-12-05T23:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-12-05T23:00:00.000100+00:00", "unit": "day", "want": {"iso": "1999-12-05T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-12-05T23:00:00.000100+00:00", "unit": "month", "want": {"iso": "1999-12-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-12-05T23:00:00.000100+00:00", "unit": "year", "want": {"iso": "1999-12-05T23:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-12-05T23:00:00.000100+00:00", "unit": "", "want": {"iso": "1999-12-05T23:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000, "unit": "Seconds", "want": {"iso": "2024-02-29T12:16:40+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": true, "unit": "Seconds", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000, "unit": "minute", "want": {"iso": "2026-01-23T22:40:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 11, "unit": "MINUTES", "want": {"iso": "2024-02-29T12:11:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": true, "unit": "MINUTES", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 12, "unit": "Hour", "want": {"iso": "2024-03-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -13, "unit": "Hour", "want": {"iso": "2024-02-28T23:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000, "unit": "Hour", "want": {"iso": "2024-04-11T04:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 8000, "unit": "Hour", "want": {"iso": "2025-01-27T20:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 2147483648, "unit": "Hour", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 0, "unit": "Day", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1, "unit": "Day", "want": {"iso": "2024-02-28T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 2, "unit": "Day", "want": {"iso": "2024-03-02T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 11, "unit": "Day", "want": {"iso": "2024-03-11T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 13, "unit": "Day", "want": {"iso": "2024-03-13T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1000, "unit": "Day", "want": {"iso": "2021-06-04T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -2025, "unit": "Day", "want": {"iso": "2018-08-14T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000, "unit": "Day", "want": {"iso": "4762-01-26T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000000, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "days=1000000000; must have magnitude <= 999999999"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1180591620717411303424, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1, "unit": "days", "want": {"iso": "2024-02-28T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -2026, "unit": "days", "want": {"iso": "2018-08-13T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "days=1000000000; must have magnitude <= 999999999"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": null, "unit": "days", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 0, "unit": "Week", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1180591620717411303424, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1.5, "unit": "Week", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": "1", "unit": "Week", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 2, "unit": "Month", "want": {"iso": "2024-04-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -13, "unit": "Month", "want": {"iso": "2023-01-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000000000, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1180591620717411303424, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": true, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 0, "unit": "months", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": "1", "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 2, "unit": "Year", "want": {"iso": "2026-02-28T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000000, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 1000002024 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 366, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 8000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -2025, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1000000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -1, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1.5, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": -2025, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "2024-02-29T12:00:00+00:00", "amount": 1180591620717411303424, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "2024-02-29T12:00:00+00:00", "unit": "hour", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2024-02-29T12:00:00+00:00", "unit": "day", "want": {"iso": "2024-02-29T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2024-02-29T12:00:00+00:00", "unit": "month", "want": {"iso": "2024-02-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2024-02-29T12:00:00+00:00", "unit": "year", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "2024-02-29T12:00:00+00:00", "unit": "", "want": {"iso": "2024-02-29T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000000000000, "unit": "Second", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 2, "unit": "Seconds", "want": {"iso": "0001-01-01T00:00:02+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1180591620717411303424, "unit": "Seconds", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": "1", "unit": "Seconds", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -13, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000, "unit": "minute", "want": {"iso": "0001-01-01T16:40:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 8000, "unit": "minute", "want": {"iso": "0001-01-06T13:20:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -1, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -13, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 366, "unit": "MINUTES", "want": {"iso": "0001-01-01T06:06:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -2026, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 13, "unit": "Hour", "want": {"iso": "0001-01-01T13:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 25, "unit": "Hour", "want": {"iso": "0001-01-02T01:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 0, "unit": "Day", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 11, "unit": "Day", "want": {"iso": "0001-01-12T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 12, "unit": "Day", "want": {"iso": "0001-01-13T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 12, "unit": "days", "want": {"iso": "0001-01-13T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": null, "unit": "Week", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 2, "unit": "Month", "want": {"iso": "0001-03-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -2026, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year -168 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 2147483648, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 178956971 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 11, "unit": "months", "want": {"iso": "0001-12-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 25, "unit": "months", "want": {"iso": "0003-02-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -1000, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year -83 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 8000, "unit": "months", "want": {"iso": "0667-09-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": true, "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 13, "unit": "Year", "want": {"iso": "0014-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -13, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year -12 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 59, "unit": "Year", "want": {"iso": "0060-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 7974, "unit": "Year", "want": {"iso": "7975-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000000, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 1000001 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": "1", "unit": "Year", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 13, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 8000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000000000000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 13, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -2026, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 2, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -1000, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -2026, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 12, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -1000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -2025, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1.5, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": -13, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 366, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 7974, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1000000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "0001-01-01T00:00:00+00:00", "amount": 1.5, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_start", "moment": "0001-01-01T00:00:00+00:00", "unit": "hour", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "0001-01-01T00:00:00+00:00", "unit": "day", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "0001-01-01T00:00:00+00:00", "unit": "month", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "0001-01-01T00:00:00+00:00", "unit": "year", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "0001-01-01T00:00:00+00:00", "unit": "", "want": {"iso": "0001-01-01T00:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 59, "unit": "Second", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 13, "unit": "Seconds", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -13, "unit": "Seconds", "want": {"iso": "9999-12-31T23:59:46.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -1000, "unit": "Seconds", "want": {"iso": "9999-12-31T23:43:19.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000, "unit": "Seconds", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -1, "unit": "minute", "want": {"iso": "9999-12-31T23:58:59.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 2, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 12, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 7974, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000000, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 13, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1, "unit": "Hour", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 4000000, "unit": "Hour", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000000, "unit": "Hour", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": null, "unit": "Hour", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 366, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 7974, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 2147483648, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": true, "unit": "Day", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "days=1000000000; must have magnitude <= 999999999"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": true, "unit": "days", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 0, "unit": "Week", "want": {"iso": "9999-12-31T23:59:59.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 25, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 8000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 4000000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 2147483648, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 10000 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 13, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 10001 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -2026, "unit": "Month", "want": {"iso": "9831-02-28T23:59:59.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -2025, "unit": "Month", "want": {"iso": "9831-03-31T23:59:59.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000000000, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -1180591620717411303424, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1.5, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 25, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year 10002 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": null, "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 10000 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 12, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 10011 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 366, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 10365 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 7974, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 17973 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 11, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 10010 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 12, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1180591620717411303424, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 0, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -1, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 25, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 59, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": -13, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 4000000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 1000000000000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": true, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "9999-12-31T23:59:59.999999+00:00", "amount": 12, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "9999-12-31T23:59:59.999999+00:00", "unit": "hour", "want": {"iso": "9999-12-31T23:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9999-12-31T23:59:59.999999+00:00", "unit": "day", "want": {"iso": "9999-12-31T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9999-12-31T23:59:59.999999+00:00", "unit": "month", "want": {"iso": "9999-12-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9999-12-31T23:59:59.999999+00:00", "unit": "year", "want": {"iso": "9999-12-31T23:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9999-12-31T23:59:59.999999+00:00", "unit": "", "want": {"iso": "9999-12-31T23:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 25, "unit": "Second", "want": {"iso": "9998-04-30T15:36:55.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -2026, "unit": "Second", "want": {"iso": "9998-04-30T15:02:44.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 7974, "unit": "Second", "want": {"iso": "9998-04-30T17:49:24.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": null, "unit": "Second", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 0, "unit": "Seconds", "want": {"iso": "9998-04-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 59, "unit": "Seconds", "want": {"iso": "9998-04-30T15:37:29.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 8000, "unit": "Seconds", "want": {"iso": "9998-04-30T17:49:50.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 0, "unit": "minute", "want": {"iso": "9998-04-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 25, "unit": "minute", "want": {"iso": "9998-04-30T16:01:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 4000000, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000, "unit": "MINUTES", "want": {"iso": "9998-05-01T08:16:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 7974, "unit": "MINUTES", "want": {"iso": "9998-05-06T04:30:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1.5, "unit": "MINUTES", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 11, "unit": "Hour", "want": {"iso": "9998-05-01T02:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 12, "unit": "Hour", "want": {"iso": "9998-05-01T03:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -13, "unit": "Day", "want": {"iso": "9998-04-17T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -2025, "unit": "days", "want": {"iso": "9992-10-13T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1180591620717411303424, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1180591620717411303424, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2, "unit": "Month", "want": {"iso": "9998-06-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 11, "unit": "Month", "want": {"iso": "9999-03-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 83343331 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 178966968 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -1180591620717411303424, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 59, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year 10003 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year 83343331 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 4000000, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 4009998 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": null, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -1, "unit": "YEARS", "want": {"iso": "9997-04-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -2026, "unit": "YEARS", "want": {"iso": "7972-04-30T15:36:30.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 7974, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 17972 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1.5, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 13, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -1000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": true, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 13, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 59, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -2025, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": -13, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 59, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 4000000, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2147483648, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 0, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 2, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9998-04-30T15:36:30.500000+00:00", "amount": 1000000000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "9998-04-30T15:36:30.500000+00:00", "unit": "hour", "want": {"iso": "9998-04-30T15:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-04-30T15:36:30.500000+00:00", "unit": "day", "want": {"iso": "9998-04-30T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-04-30T15:36:30.500000+00:00", "unit": "month", "want": {"iso": "9998-04-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-04-30T15:36:30.500000+00:00", "unit": "year", "want": {"iso": "9998-04-30T15:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-04-30T15:36:30.500000+00:00", "unit": "", "want": {"iso": "9998-04-30T15:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 0, "unit": "Second", "want": {"iso": "1600-12-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 12, "unit": "Second", "want": {"iso": "1600-12-28T13:17:27.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 25, "unit": "Second", "want": {"iso": "1600-12-28T13:17:40.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000, "unit": "Second", "want": {"iso": "1601-01-09T03:03:55.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 2147483648, "unit": "Second", "want": {"iso": "1669-01-15T16:31:23.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": null, "unit": "Second", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000, "unit": "Seconds", "want": {"iso": "1601-01-09T03:03:55.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": "1", "unit": "Seconds", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 4000000, "unit": "minute", "want": {"iso": "1608-08-06T07:57:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1, "unit": "MINUTES", "want": {"iso": "1600-12-28T13:18:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1, "unit": "MINUTES", "want": {"iso": "1600-12-28T13:16:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 59, "unit": "MINUTES", "want": {"iso": "1600-12-28T14:16:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000, "unit": "MINUTES", "want": {"iso": "1600-12-29T05:57:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 8000, "unit": "MINUTES", "want": {"iso": "1601-01-03T02:37:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": true, "unit": "MINUTES", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -13, "unit": "Hour", "want": {"iso": "1600-12-28T00:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 8000, "unit": "Hour", "want": {"iso": "1601-11-26T21:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000, "unit": "Hour", "want": {"iso": "1715-01-27T05:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 4000000, "unit": "Hour", "want": {"iso": "2057-04-23T05:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": true, "unit": "Hour", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1, "unit": "Day", "want": {"iso": "1600-12-27T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 366, "unit": "Day", "want": {"iso": "1601-12-29T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1180591620717411303424, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 2, "unit": "days", "want": {"iso": "1600-12-30T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 11, "unit": "days", "want": {"iso": "1601-01-08T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 25, "unit": "days", "want": {"iso": "1601-01-22T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1.5, "unit": "days", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -13, "unit": "Week", "want": {"iso": "1600-09-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000, "unit": "Week", "want": {"iso": "1620-02-27T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 11, "unit": "Month", "want": {"iso": "1601-11-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 13, "unit": "Month", "want": {"iso": "1602-01-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -2025, "unit": "Month", "want": {"iso": "1432-03-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1, "unit": "months", "want": {"iso": "1601-01-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -13, "unit": "months", "want": {"iso": "1599-11-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1.5, "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 12, "unit": "Year", "want": {"iso": "1612-12-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 11, "unit": "YEARS", "want": {"iso": "1611-12-28T13:17:15.999999+00:00"}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -2026, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year -426 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000000, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 1000001600 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 0, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 366, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1000, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -2025, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 2147483648, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1180591620717411303424, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 2, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 25, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 366, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": -1, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 11, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1.5, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 59, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 4000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 1000000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1600-12-28T13:17:15.999999+00:00", "amount": 2147483648, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "1600-12-28T13:17:15.999999+00:00", "unit": "hour", "want": {"iso": "1600-12-28T13:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1600-12-28T13:17:15.999999+00:00", "unit": "day", "want": {"iso": "1600-12-28T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1600-12-28T13:17:15.999999+00:00", "unit": "month", "want": {"iso": "1600-12-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1600-12-28T13:17:15.999999+00:00", "unit": "year", "want": {"iso": "1600-12-28T13:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1600-12-28T13:17:15.999999+00:00", "unit": "", "want": {"iso": "1600-12-28T13:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 0, "unit": "Second", "want": {"iso": "9998-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -13, "unit": "Second", "want": {"iso": "9998-06-30T12:27:03+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -2026, "unit": "Second", "want": {"iso": "9998-06-30T11:53:30+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000000, "unit": "Second", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 2147483648, "unit": "Second", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": "1", "unit": "Second", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 0, "unit": "Seconds", "want": {"iso": "9998-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 366, "unit": "Seconds", "want": {"iso": "9998-06-30T12:33:22+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -2025, "unit": "Seconds", "want": {"iso": "9998-06-30T11:53:31+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1000, "unit": "minute", "want": {"iso": "9998-06-29T19:47:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": null, "unit": "minute", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 2, "unit": "MINUTES", "want": {"iso": "9998-06-30T12:29:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000000, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 0, "unit": "Hour", "want": {"iso": "9998-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1, "unit": "Hour", "want": {"iso": "9998-06-30T13:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 7974, "unit": "Hour", "want": {"iso": "9999-05-28T18:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1, "unit": "Day", "want": {"iso": "9998-06-29T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -2026, "unit": "Day", "want": {"iso": "9992-12-12T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000000, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 11, "unit": "days", "want": {"iso": "9998-07-11T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 13, "unit": "days", "want": {"iso": "9998-07-13T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 25, "unit": "days", "want": {"iso": "9998-07-25T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 59, "unit": "days", "want": {"iso": "9998-08-28T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 8000, "unit": "days", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -2025, "unit": "days", "want": {"iso": "9992-12-13T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -13, "unit": "Week", "want": {"iso": "9998-03-31T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 8000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 7974, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1180591620717411303424, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 0, "unit": "Month", "want": {"iso": "9998-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 59, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 10003 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 7974, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "year 10662 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1.5, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": null, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -13, "unit": "months", "want": {"iso": "9997-05-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1000, "unit": "months", "want": {"iso": "9915-02-28T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": "1", "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1, "unit": "Year", "want": {"iso": "9999-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -2025, "unit": "Year", "want": {"iso": "7973-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": "1", "unit": "Year", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": null, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1, "unit": "YEARS", "want": {"iso": "9999-06-30T12:27:16+00:00"}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 2, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 10000 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1180591620717411303424, "unit": "YEARS", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1180591620717411303424, "unit": "YEARS", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 0, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 11, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 11, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 366, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -1180591620717411303424, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1.5, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 366, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": -13, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "9998-06-30T12:27:16+00:00", "amount": 1000000000000, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_start", "moment": "9998-06-30T12:27:16+00:00", "unit": "hour", "want": {"iso": "9998-06-30T12:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-06-30T12:27:16+00:00", "unit": "day", "want": {"iso": "9998-06-30T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-06-30T12:27:16+00:00", "unit": "month", "want": {"iso": "9998-06-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-06-30T12:27:16+00:00", "unit": "year", "want": {"iso": "9998-06-30T12:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "9998-06-30T12:27:16+00:00", "unit": "", "want": {"iso": "9998-06-30T12:00:00+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1, "unit": "Second", "want": {"iso": "1999-06-30T08:06:42.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 59, "unit": "Second", "want": {"iso": "1999-06-30T08:07:42.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -2025, "unit": "Second", "want": {"iso": "1999-06-30T07:32:58.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000, "unit": "Seconds", "want": {"iso": "1999-06-30T08:23:23.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1, "unit": "minute", "want": {"iso": "1999-06-30T08:05:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1180591620717411303424, "unit": "minute", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 0, "unit": "MINUTES", "want": {"iso": "1999-06-30T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000, "unit": "MINUTES", "want": {"iso": "1999-07-01T00:46:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 7974, "unit": "MINUTES", "want": {"iso": "1999-07-05T21:00:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000000, "unit": "MINUTES", "want": {"iso": "3900-10-26T18:46:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1180591620717411303424, "unit": "MINUTES", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": null, "unit": "MINUTES", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 2, "unit": "Hour", "want": {"iso": "1999-06-30T10:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 13, "unit": "Hour", "want": {"iso": "1999-06-30T21:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1000, "unit": "Hour", "want": {"iso": "1999-05-19T16:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1.5, "unit": "Hour", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not 1.5"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1, "unit": "Day", "want": {"iso": "1999-06-29T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -13, "unit": "Day", "want": {"iso": "1999-06-17T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 59, "unit": "Day", "want": {"iso": "1999-08-28T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000000000, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 2147483648, "unit": "Day", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": true, "unit": "Day", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": true, "unit": "days", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 11, "unit": "Week", "want": {"iso": "1999-09-15T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000, "unit": "Week", "want": {"error": {"class": "OverflowError", "message": "date value out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1, "unit": "Month", "want": {"iso": "1999-05-30T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -2026, "unit": "Month", "want": {"iso": "1830-08-30T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000000000, "unit": "Month", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": null, "unit": "Month", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000, "unit": "months", "want": {"error": {"class": "ValueError", "message": "year 85332 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": true, "unit": "months", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not True"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 12, "unit": "Year", "want": {"iso": "2011-06-30T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 4000000, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 4001999 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000000, "unit": "Year", "want": {"error": {"class": "ValueError", "message": "year 1000001999 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1180591620717411303424, "unit": "Year", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 366, "unit": "YEARS", "want": {"iso": "2365-06-30T08:06:43.500000+00:00"}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 4000000, "unit": "YEARS", "want": {"error": {"class": "ValueError", "message": "year 4001999 is out of range"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000000000000, "unit": "YEARS", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1180591620717411303424, "unit": "YEARS", "want": {"error": {"class": "OverflowError", "message": "Python int too large to convert to C int"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 11, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 59, "unit": "s", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 's'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 25, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1000, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 1180591620717411303424, "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'ss'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": "1", "unit": "ss", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not '1'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 7974, "unit": "", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: ''"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 12, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 13, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 25, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": -1000, "unit": "Fortnight", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: 'Fortnight'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 0, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 12, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": 13, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time unit is Second, Minute, Hour, Day, Week, Month or Year: '\u0130'"}}}
+{"kind": "timestamp_shift", "moment": "1999-06-30T08:06:43.500000+00:00", "amount": null, "unit": "\u0130", "want": {"error": {"class": "ValueError", "message": "a time interval is a whole number, not None"}}}
+{"kind": "timestamp_start", "moment": "1999-06-30T08:06:43.500000+00:00", "unit": "hour", "want": {"iso": "1999-06-30T08:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-06-30T08:06:43.500000+00:00", "unit": "day", "want": {"iso": "1999-06-30T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-06-30T08:06:43.500000+00:00", "unit": "month", "want": {"iso": "1999-06-01T00:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-06-30T08:06:43.500000+00:00", "unit": "year", "want": {"iso": "1999-06-30T08:00:00+00:00"}}
+{"kind": "timestamp_start", "moment": "1999-06-30T08:06:43.500000+00:00", "unit": "", "want": {"iso": "1999-06-30T08:00:00+00:00"}}

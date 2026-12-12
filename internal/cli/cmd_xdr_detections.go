@@ -36,10 +36,14 @@ func detectionsClient(rt *Runtime, name string) (*detections.Client, string, err
 	return client, profile.Name, err
 }
 
-// detectionsCommand is xdr detections: list, show, export.
+// detectionsCommand is xdr detections: list, show and export, which read the tenant, then
+// check (cmd_xdr_detection_checks.go) and test (cmd_xdr_detection_tests.go), which read
+// and run rules in the export's layout offline.
 func detectionsCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("detections", "Custom detection rules: list them, show one, export them as YAML for Terraform.")
-	group.AddCommand(detectionsList(rt), detectionsShow(rt), detectionsExport(rt))
+	group := newGroup("detections", "Custom detection rules: list them, show one, export them as YAML for Terraform, "+
+		"and check and test them offline.")
+	// After list, show and export, so the help lists them first.
+	group.AddCommand(detectionsList(rt), detectionsShow(rt), detectionsExport(rt), detectionsCheck(rt), detectionsTest(rt))
 	return group
 }
 

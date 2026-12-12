@@ -153,21 +153,10 @@ keys are written in sorted order (see [How it differs](differences.md#json-outpu
 have a colour, and brackets take the banner's rainbow by how deeply they nest, so a pair
 shares one. Piped into `jq` or a file, it is plain JSON. `NO_COLOR` turns the colour off.
 
-`ldo-go json` does the same for JSON from anywhere else, from stdin or a file, and reads JSON
-Lines (one document per line) too. Its output is the Python `ldo json`'s, byte for byte,
-keeping each document's own key order:
-
-```bash
-az rest --url "https://graph.microsoft.com/v1.0/me" | ldo-go json
-ldo-go json response.json --sort-keys
-ldo-go graph get me -o json | ldo-go json --yaml       # as YAML
-ldo-go json events.jsonl --compact                     # one line each
-ldo-go json big.json --colour | less -R                # keep the colour through a pager
-```
-
-`--yaml` writes YAML, quoting any string a YAML reader could take for something else (`yes`,
-`no`, `null`, `1.0`, `2026-09-24`, `@odata.context`), and writing multi-line strings as `|`
-blocks. It only converts from JSON; there is no YAML to JSON.
+`ldo-go json show` does the same for JSON from anywhere else, and `ldo-go json` can also get
+values out of it, check it, repair what is nearly JSON, and write it as YAML: see
+[JSON and YAML](json-and-yaml.md). Its output is the Python `ldo json show`'s, byte for byte,
+keeping each document's own key order.
 
 ## OpenTelemetry logs
 

@@ -12,6 +12,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/graphfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/kustofake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/snowfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/terraformfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/tokenfake"
@@ -42,11 +43,56 @@ func exportFolder(t *testing.T, _ *harness) []string {
 	return []string{"--out", filepath.Join(t.TempDir(), "export")}
 }
 
+// logicAppRun is a definition to run offline, with its trigger and a mock for each call
+// out: the files the Python's case writes (the Logic Apps package keeps them, as the
+// Python wrote them).
+func logicAppRun(t *testing.T, _ *harness) []string {
+	folder := t.TempDir()
+	written := func(name, text string) string {
+		path := filepath.Join(folder, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	copied := func(name, from string) string {
+		data, err := os.ReadFile(filepath.Join("..", "microsoft", "logicapps", "testdata", from))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return written(name, string(data))
+	}
+	return []string{copied("handler.json", "handler.json"), "--trigger", written("trigger.json", `{"id": 42}`),
+		"--mock", "Read=" + copied("read.json", "read-result.json"), "--mock", "Create=" + copied("created.json", "created-result.json")}
+}
+
 // terraformModule is a module to sort or document, with the tools on PATH.
 func terraformModule(t *testing.T, h *harness) []string {
 	tools := terraformfake.New("terraform", "terraform-docs")
 	h.rt.LookPath, h.rt.Runner = tools.LookPath, tools
 	return []string{terraformfake.WriteModule(t, filepath.Join(t.TempDir(), "module"))}
+}
+
+// kustoShapes is a fake Kusto emulator, for the commands that test rules and hunts: it
+// answers as the rule's query would, so the hunt's first case fails, with why.
+func kustoShapes() httpfake.Handler { return kustofake.New(nil).Handler }
+
+// continuousRules is a folder holding the fake's rule, run continuously.
+func continuousRules(t *testing.T, _ *harness) []string {
+	rules, _ := kustofake.WriteSuite(t, t.TempDir(), strings.Replace(kustofake.Rule, "PT1H", "PT0S", 1), kustofake.Tests)
+	return []string{rules}
+}
+
+// detectionSuite is the fake's rule and its tests, with one case more that cannot be read.
+func detectionSuite(t *testing.T, _ *harness) []string {
+	rules, tests := kustofake.WriteSuite(t, t.TempDir(), kustofake.Rule, kustofake.Tests+"  - name: broken\n    expect: maybe\n")
+	return []string{rules, "--tests", tests}
+}
+
+// huntSuite is the fake's hunt and its tests, with one case more that cannot be read.
+func huntSuite(t *testing.T, _ *harness) []string {
+	hunts, tests := kustofake.WriteHunts(t, t.TempDir(), kustofake.Hunt, kustofake.HuntTests+"  - expect: maybe\n")
+	return []string{hunts, "--tests", tests}
 }
 
 // siteShapes is a fake Atlassian site, for the jira and confluence commands.
@@ -105,6 +151,11 @@ var shapeCases = []shapeCase{
 	{args: []string{"xdr", "incidents", "show", "42"}, handler: incidentQueue},
 	{args: []string{"xdr", "detections", "list"}, with: detectionRules},
 	{args: []string{"xdr", "detections", "show", "42"}, with: detectionRules},
+	// A rule run continuously, which Defender would refuse; a rule with tests that pass and
+	// one case that cannot be read, so every key is filled and null; and a hunt with the same.
+	{args: []string{"xdr", "detections", "check"}, setup: continuousRules},
+	{args: []string{"xdr", "detections", "test"}, handler: kustoShapes, setup: detectionSuite},
+	{args: []string{"xdr", "hunts", "test"}, handler: kustoShapes, setup: huntSuite},
 	{args: []string{"intune", "devices", "laptop-042", "laptop-099"}, handler: intuneDevicesFake},
 	{args: []string{"azure", "subscriptions"}, handler: arm},
 	{args: []string{"azure", "resource-graph", "resources"}, handler: arm},
@@ -130,8 +181,17 @@ var shapeCases = []shapeCase{
 	{args: []string{"logicapp", "connections", "testdata/logicapps/code-view.json"}},
 	{args: []string{"logicapp", "order", "testdata/logicapps/flows"}},
 	{args: []string{"logicapp", "diff", "testdata/logicapps/arm.json", "testdata/logicapps/bare.json"}},
+	{args: []string{"logicapp", "eval"}, setup: logicAppRun},
 	{args: []string{"logicapp", "validate", "testdata/logicapps/arm.json", "-g", "rg-int"}, handler: logicAppsInAzure},
 	{args: []string{"logicapp", "export", "-g", "rg-int", "--name", "router"}, handler: logicAppsInAzure, setup: exportFolder},
+	// Nearly JSON (a comment, an error, and a key given twice, a warning); what is laid over
+	// it (a value changed and a key added, so from is null there); YAML with an anchor
+	// merged in; and YAML Terraform reads differently (a warning) that then is not YAML.
+	{args: []string{"json", "check", "testdata/documents/messy.json"}},
+	{args: []string{"json", "get", "testdata/documents/messy.json", "a", "--repair"}},
+	{args: []string{"json", "merge", "testdata/documents/messy.json", "testdata/documents/overlay.json", "--repair", "--changes"}},
+	{args: []string{"yaml", "get", "testdata/documents/pipeline.yml", "jobs[].name"}},
+	{args: []string{"yaml", "check", "testdata/documents/surprises.yaml"}},
 	{args: []string{"news", "messages"}, handler: (&board{}).handler},
 	{args: []string{"news", "message", "MC3"}, handler: (&board{}).handler},
 	{args: []string{"planner", "plans"}, handler: (&board{}).handler},

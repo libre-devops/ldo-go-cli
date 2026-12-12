@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
@@ -67,7 +69,9 @@ func FromResponse(name string, response *http.Response, body []byte, hints map[s
 // errorFields is the (code, message, request id) of an error body, in the shapes
 // services send: Graph, Defender, ARM and Key Vault send {"error": {"code", "message"}};
 // the Entra token endpoint {"error": "<code>", "error_description": "..."}; Jira
-// {"errorMessages": [...]}, and Confluence {"errors": [{"title", "detail"}]}.
+// {"errorMessages": [...]}, and Confluence {"errors": [{"title", "detail"}]}. Kusto and
+// Log Analytics nest the specific reason in "innererror", which is taken instead
+// (kustoFields).
 func errorFields(body any) (code, message, requestID string) {
 	object, ok := body.(map[string]any)
 	if !ok {
@@ -75,6 +79,10 @@ func errorFields(body any) (code, message, requestID string) {
 	}
 	switch value := object["error"].(type) {
 	case map[string]any:
+		if _, nested := value["innererror"].(map[string]any); nested {
+			code, message = kustoFields(value)
+			return code, message, ""
+		}
 		code, _ = value["code"].(string)
 		message, _ = value["message"].(string)
 		if inner, isObject := value["innerError"].(map[string]any); isObject {
@@ -88,6 +96,49 @@ func errorFields(body any) (code, message, requestID string) {
 		return value, strings.TrimSpace(first), ""
 	}
 	return "", atlassianMessage(object), ""
+}
+
+var (
+	kustoPlace     = regexp.MustCompile(`\[line:position=(\d+):(\d+)\]`)
+	kustoPlaceSaid = regexp.MustCompile(`(?s)^(.*) \(line (\d+), position (\d+)\)$`)
+)
+
+// KustoPlace is a Kusto error's message split from the place in the query it names, as
+// kustoFields writes it: the message, the line and the position on that line, each
+// counted from 1; false when it names no place.
+func KustoPlace(message string) (text string, line, position int, ok bool) {
+	said := kustoPlaceSaid.FindStringSubmatch(message)
+	if said == nil {
+		return "", 0, 0, false
+	}
+	line, lineErr := strconv.Atoi(said[2])
+	position, positionErr := strconv.Atoi(said[3])
+	if lineErr != nil || positionErr != nil {
+		return "", 0, 0, false
+	}
+	return said[1], line, position, true
+}
+
+// kustoFields is the code and message of a Kusto error: the innermost "innererror"'s,
+// since the outer ones only say the request failed ("Request is invalid and cannot be
+// executed"), with the line and position of a syntax error, which only its "@message"
+// gives.
+func kustoFields(failure map[string]any) (code, message string) {
+	inner := failure
+	for {
+		deeper, nested := inner["innererror"].(map[string]any)
+		if !nested {
+			break
+		}
+		inner = deeper
+	}
+	code, _ = inner["code"].(string)
+	message, _ = inner["message"].(string)
+	full, _ := inner["@message"].(string)
+	if place := kustoPlace.FindStringSubmatch(full); message != "" && place != nil {
+		message = fmt.Sprintf("%s (line %s, position %s)", message, place[1], place[2])
+	}
+	return code, message
 }
 
 func atlassianMessage(body map[string]any) string {

@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"fmt"
-	"html"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -162,21 +161,29 @@ func digest(text string) string {
 	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
 }
 
-func e(text string) string { return html.EscapeString(text) }
+// entities is the five characters Python's html.escape writes as entities, each as it
+// writes it: the same five as Go's html.EscapeString, which spells the two quotes its own
+// way (&#34; and &#39;).
+var entities = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;")
+
+// e is text with what HTML would read as markup written as entities, as the Python's page
+// has it, byte for byte.
+func e(text string) string { return entities.Replace(text) }
 
 var fileNameUnsafe = regexp.MustCompile(`[^a-z0-9]+`)
 
 // writeHTML writes the page: to stdout when that is a pipe or a file, else to a file
-// here, which it opens in the browser.
+// here, which it opens in the browser. The page says when it was written in UTC, as the
+// file's name does: it is made to be passed on, to people in other zones.
 func writeHTML(rt *Runtime, report *render.Report) error {
-	now := rt.Clock()
+	now := rt.Clock().UTC()
 	page := HTMLPage(report, now)
 	if !colour.IsTerminal(rt.Console.OutFile) {
 		_, err := fmt.Fprint(rt.Console.Out, page)
 		return err
 	}
 	name := strings.Trim(fileNameUnsafe.ReplaceAllString(strings.ToLower(brand.Command+" "+report.Heading), "-"), "-")
-	path, err := filepath.Abs(fmt.Sprintf("%s-%s.html", name, now.UTC().Format("20060102-150405")))
+	path, err := filepath.Abs(fmt.Sprintf("%s-%s.html", name, now.Format("20060102-150405")))
 	if err != nil {
 		return err
 	}

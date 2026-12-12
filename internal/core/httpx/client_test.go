@@ -188,6 +188,62 @@ func TestErrorBodiesOfEveryShapeAreRead(t *testing.T) {
 	}
 }
 
+func TestAKustoErrorGivesItsInnermostReason(t *testing.T) {
+	cases := []struct {
+		name  string
+		inner map[string]any
+		want  string
+	}{
+		// The Kusto emulator's shape: the outer errors only say the request was refused.
+		{"semantic", map[string]any{"code": "SEM0100", "message": "'where' operator: Failed to resolve column 'y'",
+			"@message": "Semantic error: SEM0100: 'where' operator: Failed to resolve column 'y'"},
+			"Graph: HTTP 400 SEM0100: 'where' operator: Failed to resolve column 'y'"},
+		{"syntax says where", map[string]any{"code": "SYN0002", "message": "Query operator expected.",
+			"@message": "Syntax error: SYN0002: Query operator expected. [line:position=2:3]"},
+			"Graph: HTTP 400 SYN0002: Query operator expected. (line 2, position 3)"},
+		{"log analytics, nested twice", map[string]any{"code": "SemanticError", "message": "A semantic error occurred.",
+			"innererror": map[string]any{"code": "SEM0100", "message": "Failed to resolve 'y'"}},
+			"Graph: HTTP 400 SEM0100: Failed to resolve 'y'"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := map[string]any{"error": map[string]any{"code": "General_BadRequest",
+				"message": "Request is invalid and cannot be executed.", "innererror": tc.inner}}
+			c, _, _ := client(t, func(*http.Request) httpfake.Reply { return httpfake.Status(400, body) }, Options{MaxAttempts: 1})
+			_, err := c.Get(context.Background(), "/x", nil)
+			if err == nil || err.Error() != tc.want {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestThePlaceAKustoErrorNamesIsReadBackFromItsMessage(t *testing.T) {
+	for _, tc := range []struct {
+		message, text  string
+		line, position int
+		ok             bool
+	}{
+		{"SYN0002: Query operator expected. (line 2, position 3)", "SYN0002: Query operator expected.", 2, 3, true},
+		{"SEM0100: f(x) failed (line 10, position 41)", "SEM0100: f(x) failed", 10, 41, true},
+		{"two\nlines (line 1, position 1)", "two\nlines", 1, 1, true},
+		{"SEM0100: Failed to resolve 'FileNme'", "", 0, 0, false},
+		{"SYN0002: (line 2, position 3) is not at the end", "", 0, 0, false},
+		{"x (line 99999999999999999999, position 1)", "", 0, 0, false},
+	} {
+		text, line, position, ok := KustoPlace(tc.message)
+		if text != tc.text || line != tc.line || position != tc.position || ok != tc.ok {
+			t.Errorf("%q: %q %d %d %v", tc.message, text, line, position, ok)
+		}
+	}
+	// A syntax error's place round trips through the message.
+	code, message := kustoFields(map[string]any{"innererror": map[string]any{"code": "SYN0002",
+		"message": "Query operator expected.", "@message": "Syntax error: [line:position=2:3]"}})
+	if text, line, position, ok := KustoPlace(code + ": " + message); !ok || text != "SYN0002: Query operator expected." || line != 2 || position != 3 {
+		t.Error(text, line, position)
+	}
+}
+
 func TestHintsForKnownCodesAndSuspendedServices(t *testing.T) {
 	c, _, _ := client(t, func(*http.Request) httpfake.Reply {
 		return httpfake.GraphError(403, "TenantDisabled", "off")
@@ -211,6 +267,14 @@ func TestOnlyHTTPSBaseURLsOrLocalHTTPWithoutAToken(t *testing.T) {
 	}
 	if _, err := New(Options{BaseURL: "http://169.254.169.254", AllowHTTP: true}); err != nil {
 		t.Fatal(err)
+	}
+	for _, address := range []string{"http://localhost:8080", "http://LOCALHOST:8080", "http://Localhost", "http://127.0.0.1:8080", "http://[::1]:8080"} {
+		if _, err := New(Options{BaseURL: address, AllowHTTP: true}); err != nil {
+			t.Errorf("%s is this machine: %v", address, err)
+		}
+	}
+	if _, err := New(Options{BaseURL: "http://localhost.example.org", AllowHTTP: true}); err == nil {
+		t.Error("a host that only starts with localhost is not this machine")
 	}
 	if _, err := New(Options{BaseURL: "http://169.254.169.254", AllowHTTP: true, Token: &TokenSource{}}); err == nil {
 		t.Fatal("a token would go over plain http")

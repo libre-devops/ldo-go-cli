@@ -1,0 +1,143 @@
+{
+  "about": "The cases JSON merging must meet. The Python package's core.json_merge and the PowerShell module's Merge-LdoJson each run every one, so the two merge alike (see shared_cases.py). Each case merges its documents left to right, deeply (mode deep) or as a merge patch (mode patch, RFC 7396), with lists (replace, append, unique or by-key=FIELD) and strict when given. It expects a result, compared with key order kept and numbers by value, or an error: strict (with the paths of the unknown keys, in order), nothing-to-merge, lists-with-patch or bad-lists. changes, when given, is every change, in order; document counts from 1, the base.",
+  "version": 1,
+  "cases": [
+    {"name": "rfc7396-a01", "mode": "patch", "documents": [{"a": "b"}, {"a": "c"}], "result": {"a": "c"}},
+    {"name": "rfc7396-a02", "mode": "patch", "documents": [{"a": "b"}, {"b": "c"}], "result": {"a": "b", "b": "c"}},
+    {"name": "rfc7396-a03", "mode": "patch", "documents": [{"a": "b"}, {"a": null}], "result": {}},
+    {"name": "rfc7396-a04", "mode": "patch", "documents": [{"a": "b", "b": "c"}, {"a": null}], "result": {"b": "c"}},
+    {"name": "rfc7396-a05", "mode": "patch", "documents": [{"a": ["b"]}, {"a": "c"}], "result": {"a": "c"}},
+    {"name": "rfc7396-a06", "mode": "patch", "documents": [{"a": "c"}, {"a": ["b"]}], "result": {"a": ["b"]}},
+    {"name": "rfc7396-a07", "mode": "patch", "documents": [{"a": {"b": "c"}}, {"a": {"b": "d", "c": null}}], "result": {"a": {"b": "d"}}},
+    {"name": "rfc7396-a08", "mode": "patch", "documents": [{"a": [{"b": "c"}]}, {"a": [1]}], "result": {"a": [1]}},
+    {"name": "rfc7396-a09", "mode": "patch", "documents": [["a", "b"], ["c", "d"]], "result": ["c", "d"]},
+    {"name": "rfc7396-a10", "mode": "patch", "documents": [{"a": "b"}, ["c"]], "result": ["c"]},
+    {"name": "rfc7396-a11", "mode": "patch", "documents": [{"a": "foo"}, null], "result": null},
+    {"name": "rfc7396-a12", "mode": "patch", "documents": [{"a": "foo"}, "bar"], "result": "bar"},
+    {"name": "rfc7396-a13", "mode": "patch", "documents": [{"e": null}, {"a": 1}], "result": {"e": null, "a": 1}},
+    {"name": "rfc7396-a14", "mode": "patch", "documents": [[1, 2], {"a": "b", "c": null}], "result": {"a": "b"}},
+    {"name": "rfc7396-a15", "mode": "patch", "documents": [{}, {"a": {"bb": {"ccc": null}}}], "result": {"a": {"bb": {}}}},
+
+    {
+      "name": "patch-three-documents-and-their-changes",
+      "mode": "patch",
+      "documents": [{"a": 1, "b": 2}, {"b": null}, {"c": 3}],
+      "result": {"a": 1, "c": 3},
+      "changes": [
+        {"path": "b", "change": "removed", "from": 2, "to": null, "document": 2},
+        {"path": "c", "change": "added", "from": null, "to": 3, "document": 3}
+      ]
+    },
+    {
+      "name": "patch-a-non-object-replaces-the-document",
+      "mode": "patch",
+      "documents": [[1, 2], {"a": "b", "c": null}],
+      "result": {"a": "b"},
+      "changes": [{"path": ".", "change": "changed", "from": [1, 2], "to": {"a": "b"}, "document": 2}]
+    },
+    {"name": "patch-strict-refuses-a-new-key", "mode": "patch", "strict": true, "documents": [{"a": 1}, {"b": 2}], "error": "strict", "unknown": ["b"]},
+    {"name": "patch-strict-refuses-deleting-what-is-not-there", "mode": "patch", "strict": true, "documents": [{"a": 1}, {"b": null}], "error": "strict", "unknown": ["b"]},
+    {"name": "patch-strict-allows-known-keys", "mode": "patch", "strict": true, "documents": [{"a": {"b": 1}}, {"a": {"b": null}}], "result": {"a": {}}},
+    {"name": "patch-refuses-a-list-mode", "mode": "patch", "lists": "append", "documents": [{"a": [1]}, {"a": [2]}], "error": "lists-with-patch"},
+
+    {
+      "name": "deep-objects-merge-key-by-key",
+      "mode": "deep",
+      "documents": [{"a": {"b": 1, "c": 2}}, {"a": {"c": 3, "d": 4}}],
+      "result": {"a": {"b": 1, "c": 3, "d": 4}},
+      "changes": [
+        {"path": "a.c", "change": "changed", "from": 2, "to": 3, "document": 2},
+        {"path": "a.d", "change": "added", "from": null, "to": 4, "document": 2}
+      ]
+    },
+    {
+      "name": "deep-null-sets-null",
+      "mode": "deep",
+      "documents": [{"a": 1, "b": 2}, {"a": null}],
+      "result": {"a": null, "b": 2},
+      "changes": [{"path": "a", "change": "changed", "from": 1, "to": null, "document": 2}]
+    },
+    {"name": "deep-lists-are-replaced-whole", "mode": "deep", "documents": [{"a": [1, 2]}, {"a": [3]}], "result": {"a": [3]}},
+    {"name": "deep-a-value-of-another-type-replaces", "mode": "deep", "documents": [{"a": {"b": 1}}, {"a": "x"}], "result": {"a": "x"}},
+    {"name": "deep-an-object-replaces-a-value", "mode": "deep", "documents": [{"a": "x"}, {"a": {"b": 1}}], "result": {"a": {"b": 1}}},
+    {"name": "deep-keys-keep-their-order-and-new-ones-follow", "mode": "deep", "documents": [{"b": 1, "a": 2}, {"c": 3, "a": 4}], "result": {"b": 1, "a": 4, "c": 3}},
+    {"name": "deep-keys-are-case-sensitive", "mode": "deep", "documents": [{"a": 1}, {"A": 2}], "result": {"a": 1, "A": 2}},
+    {"name": "deep-numbers-are-equal-by-value", "mode": "deep", "documents": [{"a": 1}, {"a": 1.0}], "result": {"a": 1}, "changes": []},
+    {
+      "name": "deep-true-is-not-one",
+      "mode": "deep",
+      "documents": [{"a": 1}, {"a": true}],
+      "result": {"a": true},
+      "changes": [{"path": "a", "change": "changed", "from": 1, "to": true, "document": 2}]
+    },
+    {
+      "name": "deep-three-documents-an-overlay-each",
+      "mode": "deep",
+      "documents": [
+        {"rule": {"frequency": "PT1H", "severity": "medium"}},
+        {"rule": {"frequency": "PT0S"}},
+        {"rule": {"severity": "high"}}
+      ],
+      "result": {"rule": {"frequency": "PT0S", "severity": "high"}},
+      "changes": [
+        {"path": "rule.frequency", "change": "changed", "from": "PT1H", "to": "PT0S", "document": 2},
+        {"path": "rule.severity", "change": "changed", "from": "medium", "to": "high", "document": 3}
+      ]
+    },
+    {
+      "name": "deep-a-key-a-plain-name-cannot-spell",
+      "mode": "deep",
+      "documents": [{"x": 1}, {"@odata.context": "u"}],
+      "result": {"x": 1, "@odata.context": "u"},
+      "changes": [{"path": "[\"@odata.context\"]", "change": "added", "from": null, "to": "u", "document": 2}]
+    },
+    {
+      "name": "deep-a-scalar-document-replaces",
+      "mode": "deep",
+      "documents": [1, 2],
+      "result": 2,
+      "changes": [{"path": ".", "change": "changed", "from": 1, "to": 2, "document": 2}]
+    },
+    {"name": "deep-one-document-is-itself", "mode": "deep", "documents": [{"a": 1}], "result": {"a": 1}, "changes": []},
+    {"name": "deep-no-documents", "mode": "deep", "documents": [], "error": "nothing-to-merge"},
+    {"name": "deep-strict-refuses-a-misspelt-key", "mode": "deep", "strict": true, "documents": [{"frequency": "PT1H"}, {"frequncy": "PT0S"}], "error": "strict", "unknown": ["frequncy"]},
+    {"name": "deep-strict-names-only-the-new-key-not-what-is-under-it", "mode": "deep", "strict": true, "documents": [{"a": {}}, {"a": {"b": {"c": 1}}}], "error": "strict", "unknown": ["a.b"]},
+    {"name": "deep-strict-allows-known-keys", "mode": "deep", "strict": true, "documents": [{"a": {"b": 1}}, {"a": {"b": 2}}], "result": {"a": {"b": 2}}},
+    {"name": "deep-strict-allows-a-new-type-under-a-known-key", "mode": "deep", "strict": true, "documents": [{"a": [1]}, {"a": {"b": 1}}], "result": {"a": {"b": 1}}},
+
+    {
+      "name": "lists-append",
+      "mode": "deep",
+      "lists": "append",
+      "documents": [{"a": [1, 2]}, {"a": [2, 3]}],
+      "result": {"a": [1, 2, 2, 3]},
+      "changes": [{"path": "a", "change": "changed", "from": [1, 2], "to": [1, 2, 2, 3], "document": 2}]
+    },
+    {"name": "lists-unique-by-value", "mode": "deep", "lists": "unique", "documents": [{"a": [1, 2, {"x": 1}]}, {"a": [2, 3, {"x": 1.0}, 3]}], "result": {"a": [1, 2, {"x": 1}, 3]}},
+    {"name": "lists-unique-adding-nothing-is-no-change", "mode": "deep", "lists": "unique", "documents": [{"a": ["x"]}, {"a": ["x"]}], "result": {"a": ["x"]}, "changes": []},
+    {
+      "name": "lists-by-key-merges-matching-items-and-adds-the-rest",
+      "mode": "deep",
+      "lists": "by-key=name",
+      "documents": [
+        {"actions": [{"name": "a", "v": 1}, {"name": "b", "v": 1}]},
+        {"actions": [{"name": "b", "v": 2}, {"name": "c", "v": 3}, {"v": 4}]}
+      ],
+      "result": {"actions": [{"name": "a", "v": 1}, {"name": "b", "v": 2}, {"name": "c", "v": 3}, {"v": 4}]},
+      "changes": [
+        {"path": "actions[1].v", "change": "changed", "from": 1, "to": 2, "document": 2},
+        {"path": "actions[2]", "change": "added", "from": null, "to": {"name": "c", "v": 3}, "document": 2},
+        {"path": "actions[3]", "change": "added", "from": null, "to": {"v": 4}, "document": 2}
+      ]
+    },
+    {"name": "lists-by-key-reaches-lists-inside-items", "mode": "deep", "lists": "by-key=id", "documents": [{"l": [{"id": 1, "m": [{"id": 9, "x": 1}]}]}, {"l": [{"id": 1, "m": [{"id": 9, "x": 2}]}]}], "result": {"l": [{"id": 1, "m": [{"id": 9, "x": 2}]}]}},
+    {"name": "lists-by-key-strict-refuses-a-new-key-in-a-matched-item", "mode": "deep", "lists": "by-key=name", "strict": true, "documents": [{"l": [{"name": "a"}]}, {"l": [{"name": "a", "x": 1}]}], "error": "strict", "unknown": ["l[0].x"]},
+    {"name": "lists-by-key-strict-allows-a-new-item", "mode": "deep", "lists": "by-key=name", "strict": true, "documents": [{"l": []}, {"l": [{"name": "z"}]}], "result": {"l": [{"name": "z"}]}},
+    {"name": "lists-a-mode-that-does-not-exist", "mode": "deep", "lists": "sideways", "documents": [{}, {}], "error": "bad-lists"},
+    {"name": "lists-by-key-without-a-field", "mode": "deep", "lists": "by-key", "documents": [{}, {}], "error": "bad-lists"},
+    {"name": "lists-by-key-with-an-empty-field", "mode": "deep", "lists": "by-key=", "documents": [{}, {}], "error": "bad-lists"},
+    {"name": "deep-keys-named-keys-values-and-count", "mode": "deep", "documents": [{"a": {"Keys": 1, "Count": 2}}, {"a": {"Values": 3, "Count": 4}}], "result": {"a": {"Keys": 1, "Count": 4, "Values": 3}}, "changes": [{"path": "a.Values", "change": "added", "from": null, "to": 3, "document": 2}, {"path": "a.Count", "change": "changed", "from": 2, "to": 4, "document": 2}]},
+    {"name": "patch-keys-named-keys-values-and-count", "mode": "patch", "documents": [{"a": {"Keys": 1, "Count": 2}}, {"a": {"Count": null, "Values": {"Keys": null, "x": 1}}}], "result": {"a": {"Keys": 1, "Values": {"x": 1}}}, "changes": [{"path": "a.Count", "change": "removed", "from": 2, "to": null, "document": 2}, {"path": "a.Values", "change": "added", "from": null, "to": {"x": 1}, "document": 2}]},
+    {"name": "lists-unique-maps-with-keys-named-keys-and-count", "mode": "deep", "lists": "unique", "documents": [{"l": [{"Keys": 1, "Count": 2}]}, {"l": [{"Count": 2, "Keys": 1}, {"Keys": 1, "Count": 3}]}], "result": {"l": [{"Keys": 1, "Count": 2}, {"Keys": 1, "Count": 3}]}, "changes": [{"path": "l", "change": "changed", "from": [{"Keys": 1, "Count": 2}], "to": [{"Keys": 1, "Count": 2}, {"Keys": 1, "Count": 3}], "document": 2}]}
+  ]
+}
