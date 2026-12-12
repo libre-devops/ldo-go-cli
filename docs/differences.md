@@ -129,6 +129,12 @@ attributes.
   refused`), where the Python names its exception (`ConnectionError`).
 - **Case.** Sorting and matching fold case the way Go's `strings.ToLower` does, which agrees
   with Python's `casefold` for everything but a few letters such as `ß`.
+- **Paths on Windows.** The Python's answers were recorded on Linux, and on Windows a path
+  a message names is Go's to clean: `a\..\b` is written `b`, where Python's `pathlib` keeps
+  the `..`. Files under a folder are sorted with case mattering (`B.json` before `a.json`),
+  where `pathlib` on Windows ignores case, and reading a folder as a file is refused with
+  Windows' words (`[Errno 1] Incorrect function.`) rather than the Python's
+  (`[Errno 13] Permission denied`).
 - **Line ends.** A Terraform file is split on `\n` (and so `\r\n`); Python's `splitlines`
   also splits on rarer line breaks such as a form feed.
 

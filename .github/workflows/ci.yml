@@ -149,7 +149,7 @@ jobs:
           test "$("$binary" --version)" = "ldo-go ${VERSION}"
           "$binary" --help > /dev/null
           "$binary" welcome --config "$RUNNER_TEMP/none.toml" > /dev/null
-          echo '{"ok": true}' | "$binary" json --compact | grep -qx '{"ok":true}'
+          echo '{"ok": true}' | "$binary" json show --compact | grep -qx '{"ok":true}'
           "$binary" azure parse-id /subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net -o json > /dev/null
 
       - name: Keep the binaries

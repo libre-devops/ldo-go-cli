@@ -391,11 +391,13 @@ func repeatCount(digits string) (int, bool) {
 	if len(digits) > maxDigits {
 		return 0, false
 	}
-	count, err := strconv.ParseInt(digits, 10, 64)
-	if err != nil || count >= maxRepeat {
+	// Atoi gives an int, so nothing narrows it: where int is 32 bits, a count past its
+	// range is refused rather than wrapped.
+	count, err := strconv.Atoi(digits)
+	if err != nil || int64(count) >= maxRepeat {
 		return 0, false
 	}
-	return int(count), true
+	return count, true
 }
 
 // group reads what follows a "(": the group as a piece, or with kept false nothing (a

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -183,7 +184,12 @@ func TestFilesUnderAFolderAreSortedNameByName(t *testing.T) {
 	for _, path := range found {
 		names = append(names, filepath.ToSlash(strings.TrimPrefix(path, folder+string(filepath.Separator))))
 	}
-	if want := []string{".hidden/d.json", "B.json", "a/b.json", "a-b/c.json", "a.json"}; err != nil || !reflect.DeepEqual(names, want) {
+	want := []string{".hidden/d.json", "B.json", "a/b.json", "a-b/c.json", "a.json"}
+	if runtime.GOOS == "windows" {
+		// Windows drops the last dot of a file's name, so a/c.json. is a/c.json there.
+		want = []string{".hidden/d.json", "B.json", "a/b.json", "a/c.json", "a-b/c.json", "a.json"}
+	}
+	if err != nil || !reflect.DeepEqual(names, want) {
 		t.Errorf("%q, %v", names, err)
 	}
 	if _, err := filesUnder([]string{filepath.Join(folder, "a-b")}, yamlSuffixes); err == nil ||

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -792,16 +793,22 @@ func TestAPathIsNamedAsThePythonNamesIt(t *testing.T) {
 	t.Chdir(t.TempDir())
 	documentFile(t, ".", "rules/a.json", "{'a': 1}")
 	documentFile(t, ".", "rules/b.json", `{"a": 2}`)
+	// The path as pathlib writes it where the test runs: rules\a.json on Windows.
+	a, b := filepath.FromSlash("rules/a.json"), filepath.FromSlash("rules/b.json")
 	for _, given := range []string{"rules/a.json", "./rules//a.json", "rules/./a.json"} {
-		if message, _ := problem(h.fails(1, "json", "show", given)); !strings.HasPrefix(message, "rules/a.json: not JSON") {
+		if message, _ := problem(h.fails(1, "json", "show", given)); !strings.HasPrefix(message, a+": not JSON") {
 			t.Errorf("%s: %q", given, message)
 		}
 	}
-	if out := h.ok("json", "get", "./rules/", "a", "--repair", "-o", "tsv"); out != "rules/a.json\ta\t1\nrules/b.json\ta\t2\n" {
+	if out := h.ok("json", "get", "./rules/", "a", "--repair", "-o", "tsv"); out != a+"\ta\t1\n"+b+"\ta\t2\n" {
 		t.Errorf("%q", out)
 	}
 	if message, _ := problem(h.fails(1, "json", "merge", "rules/")); !strings.HasPrefix(message, "rules is a folder") {
 		t.Errorf("%q", message)
+	}
+	if runtime.GOOS == "windows" {
+		// Windows words these two failures its own way (docs/differences.md).
+		return
 	}
 	if message, _ := problem(h.fails(1, "json", "show", "rules")); message != "cannot read rules: [Errno 21] Is a directory: 'rules'" {
 		t.Errorf("%q", message)

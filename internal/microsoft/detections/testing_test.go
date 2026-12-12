@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -112,23 +113,32 @@ func TestRulesAreFoundInFilesAndFoldersOnceEach(t *testing.T) {
 		writeFile(t, filepath.Join(folder, filepath.FromSlash(name)), "x: 1\n")
 	}
 	if err := os.Symlink(filepath.Join(folder, "three.yaml"), filepath.Join(folder, "rules", "linked.yaml")); err != nil {
-		t.Fatal(err)
+		t.Skip(err) // Windows lets only some users make links
 	}
 	if err := os.Symlink(filepath.Join(folder, "rules", "b"), filepath.Join(folder, "rules", "again")); err != nil {
 		t.Fatal(err)
 	}
 	found := rulesIn(t, filepath.Join(folder, "rules"), filepath.Join(folder, "three.yaml"), filepath.Join(folder, "rules")+separator)
 	want := []string{"rules/b/two.yml", "rules/b-c/four.yaml", "rules/linked.yaml", "rules/one.yaml", "three.yaml"}
-	if got := without(folder, found); !reflect.DeepEqual(got, want) {
+	got := without(folder, found)
+	for index := range got {
+		got[index] = filepath.ToSlash(got[index])
+	}
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("found %v", got)
 	}
 }
 
 func TestAPathIsWrittenAsThePythonWritesIt(t *testing.T) {
+	// The Python's answers are POSIX pathlib's; on Windows a path is Go's to clean
+	// (docs/differences.md).
 	for path, want := range map[string]string{
 		"rules/": "rules", "./rules//a/./b.yaml": "rules/a/b.yaml", "": ".", ".": ".", "/": "/", "//a": "//a", "///a": "/a",
 		"a/../b": "a/../b", "/a/": "/a", "..": "..",
 	} {
+		if runtime.GOOS == "windows" {
+			break
+		}
 		if got := pathText(path); got != want {
 			t.Errorf("%q: %q, want %q", path, got, want)
 		}
@@ -137,12 +147,13 @@ func TestAPathIsWrittenAsThePythonWritesIt(t *testing.T) {
 		"a/b.yaml": {"b", ".yaml"}, "a/.yaml": {".yaml", ""}, "a/b.": {"b.", ""}, "a/b.tar.gz": {"b.tar", ".gz"}, ".": {"", ""},
 		"..": {"..", ""}, "/": {"", ""}, "b": {"b", ""},
 	} {
-		if stem, suffix := stemOf(path), suffixOf(path); stem != want[0] || suffix != want[1] {
+		if stem, suffix := stemOf(filepath.FromSlash(path)), suffixOf(filepath.FromSlash(path)); stem != want[0] || suffix != want[1] {
 			t.Errorf("%q: %q and %q, want %v", path, stem, suffix, want)
 		}
 	}
-	if found := joined(".", "a") + " " + joined("a/", "b") + " " + joined("a", "b"); found != "a a/b a/b" {
-		t.Errorf("joined %q", found)
+	found := joined(".", "a") + " " + joined(filepath.FromSlash("a/"), "b") + " " + joined("a", "b")
+	if want := filepath.FromSlash("a a/b a/b"); found != want {
+		t.Errorf("joined %q, want %q", found, want)
 	}
 	// A folder's own path comes before what is in it, and a-b after a's files.
 	paths := []string{filepath.Join("a-b", "c"), filepath.Join("a", "b"), "a"}

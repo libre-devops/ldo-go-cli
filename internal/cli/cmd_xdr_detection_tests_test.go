@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/kustofake"
 )
@@ -329,11 +330,11 @@ func TestATestsFolderThatIsAFileIsAUsageError(t *testing.T) {
 	kusto := kustofake.New(nil)
 	h := newHarness(t, kusto.Handler)
 	file := filepath.Join(tests, "endpoint", "office-powershell.yaml")
-	contains(t, usageError(h.fails(ExitUsage, testArgs(rules, file)...)), "invalid value for --tests: dir '"+file+"' is a file.")
+	contains(t, usageError(h.fails(ExitUsage, testArgs(rules, file)...)), "invalid value for --tests: dir "+util.PythonRepr(file)+" is a file.")
 	contains(t, usageError(h.fails(ExitUsage, testArgs(rules, tests, "--tables", rules)...)),
-		"invalid value for --tables: file '"+rules+"' is a directory.")
+		"invalid value for --tables: file "+util.PythonRepr(rules)+" is a directory.")
 	contains(t, usageError(h.fails(ExitUsage, testArgs(rules, tests, "-o", "xml")...)), `"xml" is not one of`)
-	contains(t, usageError(h.fails(ExitUsage, "xdr", "hunts", "test", rules, "--tests", file)), "dir '"+file+"' is a file.")
+	contains(t, usageError(h.fails(ExitUsage, "xdr", "hunts", "test", rules, "--tests", file)), "dir "+util.PythonRepr(file)+" is a file.")
 	if len(kusto.Commands) != 0 {
 		t.Errorf("%v", kusto.Commands)
 	}
@@ -352,6 +353,10 @@ func TestAPathThatCannotBeReadIsAUsageError(t *testing.T) {
 	if err := os.Chmod(locked, 0); err != nil {
 		t.Skip(err)
 	}
+	if file, err := os.Open(locked); err == nil {
+		_ = file.Close()
+		t.Skip("a file's mode does not stop this user reading it (as on Windows)")
+	}
 	h := newHarness(t, kustofake.New(nil).Handler)
 	for option, line := range map[string][]string{
 		"[PATH]...":      {"xdr", "detections", "test", locked, "--tests", tests},
@@ -363,6 +368,6 @@ func TestAPathThatCannotBeReadIsAUsageError(t *testing.T) {
 		if label == "" {
 			label = "path"
 		}
-		contains(t, usageError(h.fails(ExitUsage, line...)), "invalid value for "+option+": "+label+" '"+locked+"' is not readable.")
+		contains(t, usageError(h.fails(ExitUsage, line...)), "invalid value for "+option+": "+label+" "+util.PythonRepr(locked)+" is not readable.")
 	}
 }
