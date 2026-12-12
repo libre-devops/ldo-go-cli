@@ -6,6 +6,13 @@ is noted here too.
 
 ## Unreleased
 
+### Security
+
+- Built with Go 1.27.5 and `golang.org/x/net` v0.65.0, which fix the vulnerabilities
+  govulncheck finds in Go 1.27.1 (`net/http` and its HTTP/2, `crypto/tls`, `crypto/x509`,
+  `encoding/json`, `mime/multipart`, `net/textproto`) and in `x/net`'s HTTP/2. The Azure
+  SDK, MSAL and the other modules move to their newest minor or patch releases with them.
+
 ## 0.1.0
 
 The first release: the Python `ldo` 0.8.1, ported to Go.
