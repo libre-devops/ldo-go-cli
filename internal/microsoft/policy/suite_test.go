@@ -188,20 +188,29 @@ func TestFindingFiles(t *testing.T) {
 }
 
 func TestPathsAsPathlibWritesAndOrdersThem(t *testing.T) {
-	for given, want := range map[string]string{"a//b/./c/": "a/b/c", "": ".", "./": ".", "//x": "//x", "///x": "/x", "/": "/"} {
-		if found := pathText(given); found != want {
-			t.Errorf("%q: %q, want %q", given, found, want)
+	// The paths are written with "/" and given in the system's own form, since a path is
+	// written as pathlib writes it on the system it runs on: with "\" on Windows.
+	native := filepath.FromSlash
+	cases := map[string]string{"a//b/./c/": "a/b/c", "": ".", "./": "."}
+	if filepath.Separator == '/' {
+		// Only POSIX paths keep a root of exactly two separators.
+		cases["//x"], cases["///x"], cases["/"] = "//x", "/x", "/"
+	}
+	for given, want := range cases {
+		if found := pathText(native(given)); found != native(want) {
+			t.Errorf("%q: %q, want %q", given, found, native(want))
 		}
 	}
-	if joined(".", "a") != "a" || joined("/", "a") != "/a" || joined("x", "a") != "x/a" {
+	if joined(".", "a") != "a" || joined(native("/"), "a") != native("/a") || joined("x", "a") != native("x/a") {
 		t.Error("joined")
 	}
-	if stemOf("a/b.tar.gz") != "b.tar" || suffixOf("a/.hidden") != "" || suffixOf("a/b.") != "" || nameOf(".") != "" {
+	if stemOf(native("a/b.tar.gz")) != "b.tar" || suffixOf(native("a/.hidden")) != "" ||
+		suffixOf(native("a/b.")) != "" || nameOf(".") != "" {
 		t.Error("names")
 	}
-	paths := []string{"a-b/x", "a/z", "a/y/z"}
+	paths := []string{native("a-b/x"), native("a/z"), native("a/y/z")}
 	byParts(paths)
-	if strings.Join(paths, ",") != "a/y/z,a/z,a-b/x" {
+	if want := native("a/y/z") + "," + native("a/z") + "," + native("a-b/x"); strings.Join(paths, ",") != want {
 		t.Errorf("%v", paths)
 	}
 }
