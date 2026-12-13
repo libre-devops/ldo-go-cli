@@ -1,5 +1,12 @@
 <div align="center">
 
+<a href="https://libredevops.org">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://libredevops.org/assets/libre-devops-white.png">
+    <img alt="Libre DevOps" src="https://libredevops.org/assets/libre-devops-black.png" width="320">
+  </picture>
+</a>
+
 # ldo-go
 
 The Go port of the Libre DevOps Helpers command line: one binary for day-to-day security and
