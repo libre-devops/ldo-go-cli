@@ -18,9 +18,9 @@ import (
 
 // azureCommand is the azure group; the automation commands join it.
 func azureCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("azure", "Azure: subscriptions, Resource Graph, RBAC, Defender for Cloud, and resource ids.")
+	group := newGroup("azure", "Azure: subscriptions, Resource Graph, RBAC, Defender for Cloud, Azure Policy, and resource ids.")
 	group.AddCommand(azureSubscriptions(rt), azureResourceGraph(rt), azureRBAC(rt), azureSecureScore(rt), azureRecommendations(rt),
-		azureDefenderPlans(rt), azureParseID(rt), automationCommand(rt))
+		azureDefenderPlans(rt), azureParseID(rt), automationCommand(rt), azurePolicyCommand(rt))
 	return group
 }
 

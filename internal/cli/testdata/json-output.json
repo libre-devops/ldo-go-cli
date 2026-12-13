@@ -72,6 +72,63 @@
       "subscription_id": "string"
     }
   ],
+  "azure policy aliases Microsoft.Storage/storageAccounts": [
+    {
+      "alias": "string",
+      "modifiable": "boolean",
+      "path": "string",
+      "resource_type": "string"
+    }
+  ],
+  "azure policy eval": [
+    {
+      "acts": "boolean",
+      "definition": "string",
+      "effect": "string",
+      "outcome": "string",
+      "reason": "string",
+      "resource": "string",
+      "resource_after": {
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "properties": {
+          "minimumTlsVersion": "string"
+        },
+        "type": "string"
+      },
+      "resource_type": "string",
+      "trace": [
+        {
+          "condition": "string",
+          "path": "string",
+          "result": "boolean",
+          "value": "string",
+          "where": "string"
+        }
+      ]
+    }
+  ],
+  "azure policy test": [
+    {
+      "case": "null|string",
+      "definition": "string",
+      "detail": "null|string",
+      "expect": "null|string",
+      "outcome": "null|string",
+      "passed": "boolean",
+      "trace": [
+        {
+          "condition": "string",
+          "path": "string",
+          "result": "boolean",
+          "value": "string",
+          "where": "string"
+        }
+      ],
+      "where": "null|string"
+    }
+  ],
   "azure rbac ana@corp.example": [
     {
       "id": "string",
