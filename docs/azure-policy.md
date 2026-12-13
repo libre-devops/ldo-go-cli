@@ -62,7 +62,7 @@ The outcome for each resource:
 | --- | --- |
 | `Deny`, `Audit`, `Modify`, `Append`, `AuditIfNotExists`, `DeployIfNotExists`, `DenyAction`, `Manual` | the rule matches, and Azure applies this effect |
 | `compliant` | the rule applies to the resource, and does not match it |
-| `not_applicable` | Azure would not evaluate the rule against this resource (its mode, or its type, name and kind conditions) |
+| `not_applicable` | Azure would not evaluate the rule against this resource: its mode, or its type, name and kind conditions, leave it out; for `AuditIfNotExists` and `DeployIfNotExists`, its whole `if` is false |
 | `Disabled` | the effect is Disabled, so Azure evaluates nothing |
 | `failed` | a function failed (`substring` past the end, `int('ten')`): Azure fails the evaluation, which denies a request |
 
