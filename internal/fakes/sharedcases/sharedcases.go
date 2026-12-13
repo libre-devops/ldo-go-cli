@@ -15,6 +15,7 @@
 //   - wdl-expressions.json: microsoft/logicapps' expression reader
 //   - detection-continuous.json, detection-action-types.json and
 //     detection-exclusions.json: microsoft/detections
+//   - policy-eval.json: microsoft/policy's evaluation
 package sharedcases
 
 import (

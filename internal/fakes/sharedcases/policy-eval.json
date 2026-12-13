@@ -1,0 +1,2703 @@
+{
+  "about": "What an Azure Policy definition decides about a resource, offline. Each case gives a definition's properties, parameter values, a resource and related resources, the time utcNow() gives, and the outcome: an effect, compliant, not_applicable or failed, and for Append and Modify the resource as it would be. The aliases are the catalogue every case reads. Expectations follow Microsoft Learn's policy pages; docs/policy-evaluation-notes.md says where Learn is silent.",
+  "version": 1,
+  "aliases": {
+    "version": 1,
+    "resourceTypes": {
+      "Microsoft.Storage/storageAccounts": {
+        "capabilities": [
+          "SupportsLocation",
+          "SupportsTags"
+        ],
+        "aliases": {
+          "Microsoft.Storage/storageAccounts/networkAcls.ipRules": {
+            "path": "properties.networkAcls.ipRules"
+          },
+          "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*]": {
+            "path": "properties.networkAcls.ipRules[*]",
+            "modifiable": true
+          },
+          "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value": {
+            "path": "properties.networkAcls.ipRules[*].value"
+          },
+          "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].action": {
+            "path": "properties.networkAcls.ipRules[*].action",
+            "modifiable": true
+          },
+          "Microsoft.Storage/storageAccounts/networkAcls.defaultAction": {
+            "path": "properties.networkAcls.defaultAction",
+            "modifiable": true
+          },
+          "Microsoft.Storage/storageAccounts/minimumTlsVersion": {
+            "path": "properties.minimumTlsVersion",
+            "modifiable": true
+          },
+          "Microsoft.Storage/storageAccounts/allowBlobPublicAccess": {
+            "path": "properties.allowBlobPublicAccess"
+          }
+        }
+      },
+      "Microsoft.Network/networkSecurityGroups": {
+        "capabilities": [
+          "SupportsLocation",
+          "SupportsTags"
+        ],
+        "aliases": {
+          "Microsoft.Network/networkSecurityGroups/securityRules[*]": {
+            "path": "properties.securityRules[*]"
+          },
+          "Microsoft.Network/networkSecurityGroups/securityRules[*].access": {
+            "path": "properties.securityRules[*].properties.access"
+          },
+          "Microsoft.Network/networkSecurityGroups/securityRules[*].destinationPortRange": {
+            "path": "properties.securityRules[*].properties.destinationPortRange"
+          },
+          "Microsoft.Network/networkSecurityGroups/securityRules[*].destinationPortRanges[*]": {
+            "path": "properties.securityRules[*].properties.destinationPortRanges[*]"
+          }
+        }
+      },
+      "Microsoft.Network/virtualNetworks/subnets": {
+        "capabilities": [],
+        "aliases": {
+          "Microsoft.Network/virtualNetworks/subnets/networkSecurityGroup.id": {
+            "path": "properties.networkSecurityGroup.id"
+          }
+        }
+      },
+      "Microsoft.Insights/diagnosticSettings": {
+        "capabilities": [],
+        "aliases": {
+          "Microsoft.Insights/diagnosticSettings/workspaceId": {
+            "path": "properties.workspaceId"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "[*] table: notEquals a member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "notEquals": "127.0.0.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "[*] table: notEquals no member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "notEquals": "10.0.4.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "[*] table: not notEquals a member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "not": {
+                  "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                  "notEquals": "127.0.0.1"
+                }
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "[*] table: not notEquals no member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "not": {
+                  "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                  "notEquals": "10.0.4.1"
+                }
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "[*] table: not equals a member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "not": {
+                  "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                  "equals": "127.0.0.1"
+                }
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "[*] table: not equals no member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "not": {
+                  "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                  "equals": "10.0.4.1"
+                }
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "[*] table: equals a member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "equals": "127.0.0.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "[*] table: equals no member",
+      "about": "Microsoft's table: a [*] field condition is true when it is true of every member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules",
+                "exists": "true"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "equals": "10.0.4.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "[*] of an empty array is true",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "equals": "10.0.0.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": []
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "[*] of a missing array is true",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value",
+                "equals": "10.0.0.1"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A missing property does not exist",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A missing property equals nothing",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "equals": "TLS1_2"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "A missing property is not equal",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "notEquals": "TLS1_2"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "equals ignores case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "equals": "tls1_0"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_0"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A boolean equals its text",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess",
+                "equals": "true"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "allowBlobPublicAccess": true
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "Microsoft's value example: equals the text true",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[less(length(field('tags')), 3)]",
+                "equals": "true"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "a": "1"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A field count without where counts the members",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]"
+                },
+                "equals": 2
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": [
+            {
+              "name": "r0",
+              "properties": {
+                "access": "Allow"
+              }
+            },
+            {
+              "name": "r1",
+              "properties": {
+                "access": "Deny"
+              }
+            }
+          ]
+        }
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "A field count's where reads the member",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]",
+                  "where": {
+                    "field": "Microsoft.Network/networkSecurityGroups/securityRules[*].access",
+                    "equals": "Allow"
+                  }
+                },
+                "equals": 1
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": [
+            {
+              "name": "r0",
+              "properties": {
+                "access": "Allow"
+              }
+            },
+            {
+              "name": "r1",
+              "properties": {
+                "access": "Deny"
+              }
+            }
+          ]
+        }
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "A field count of a missing array is zero",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]"
+                },
+                "greater": 0
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "A nested count reads the member's own array",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]",
+                  "where": {
+                    "count": {
+                      "field": "Microsoft.Network/networkSecurityGroups/securityRules[*].destinationPortRanges[*]",
+                      "where": {
+                        "field": "Microsoft.Network/networkSecurityGroups/securityRules[*].destinationPortRanges[*]",
+                        "equals": "22"
+                      }
+                    },
+                    "greater": 0
+                  }
+                },
+                "equals": 1
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": [
+            {
+              "name": "r0",
+              "properties": {
+                "destinationPortRanges": [
+                  "22",
+                  "80"
+                ]
+              }
+            },
+            {
+              "name": "r1",
+              "properties": {
+                "destinationPortRanges": [
+                  "443"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "current() reads a property of the member counted",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]",
+                  "where": {
+                    "value": "[current('Microsoft.Network/networkSecurityGroups/securityRules[*].access')]",
+                    "equals": "Deny"
+                  }
+                },
+                "equals": 1
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": [
+            {
+              "name": "r0",
+              "properties": {
+                "access": "Allow"
+              }
+            },
+            {
+              "name": "r1",
+              "properties": {
+                "access": "Deny"
+              }
+            }
+          ]
+        }
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "field() in where gives the member in an array of one",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/networkSecurityGroups"
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules[*]",
+                  "where": {
+                    "value": "[first(field('Microsoft.Network/networkSecurityGroups/securityRules[*].access'))]",
+                    "equals": "Allow"
+                  }
+                },
+                "equals": 2
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": [
+            {
+              "name": "r0",
+              "properties": {
+                "access": "Allow"
+              }
+            },
+            {
+              "name": "r1",
+              "properties": {
+                "access": "Allow"
+              }
+            }
+          ]
+        }
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "A value count with a name and current()",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "count": {
+                  "value": "[parameters('banned')]",
+                  "name": "tls",
+                  "where": {
+                    "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                    "equals": "[current('tls')]"
+                  }
+                },
+                "greater": 0
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        },
+        "parameters": {
+          "banned": {
+            "type": "Array",
+            "defaultValue": [
+              "TLS1_0",
+              "TLS1_1"
+            ]
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_1"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A value count past 100 members fails",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "count": {
+                  "value": "[range(0, 101)]"
+                },
+                "greater": 0
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "failed"
+    },
+    {
+      "name": "tags['name'] reads a tag in any case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "tags['cost centre']",
+                "equals": "1234"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "tags[name] reads a tag with dots",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "tags[env.name]",
+                "equals": "prd"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "tags['name'] with a doubled quote",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "tags['owner''s']",
+                "equals": "me"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "tags.name reads a tag",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "tags.Missing",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A field named by an expression",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "[concat('tags[', parameters('tagName'), ']')]",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        },
+        "parameters": {
+          "tagName": {
+            "type": "String"
+          }
+        }
+      },
+      "parameters": {
+        "tagName": "Environment"
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "location is compared without spaces",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "location",
+                "equals": "eastus2"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "East US 2",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "fullName holds the parents' names",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "fullName",
+            "equals": "nsg-app/allow-ssh"
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+        "name": "allow-ssh",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app/securityRules/allow-ssh",
+        "properties": {}
+      },
+      "expect": "Audit"
+    },
+    {
+      "name": "field() of a missing value is empty text",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[field('Microsoft.Storage/storageAccounts/minimumTlsVersion')]",
+                "equals": ""
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "field() of a [*] alias is an array",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[length(field('Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value'))]",
+                "equals": 2
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "like takes one wildcard",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "like": "st*"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "match: # is a digit and ? a letter",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "match": "st???"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "match compares case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "match": "ST???"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "matchInsensitively ignores case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "matchInsensitively": "ST???"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "contains finds text in any case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "contains": "APP"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "in compares in any case",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "in": [
+                  "tls1_0",
+                  "tls1_1"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_0"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "containsKey finds a tag",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "tags",
+                "containsKey": "COST CENTRE"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {},
+        "tags": {
+          "Cost Centre": "1234",
+          "env.name": "prd",
+          "owner's": "me"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "greater compares numbers",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[length(field('Microsoft.Storage/storageAccounts/networkAcls.ipRules[*].value'))]",
+                "greater": 1
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "192.168.1.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "less compares text in any case",
+      "about": "Compared by case, s comes after S and this would be compliant",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "less": "STB"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "A comparison of a number with text fails",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[length(field('name'))]",
+                "greater": "three"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "failed"
+    },
+    {
+      "name": "ipRangeContains",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[ipRangeContains('10.0.0.0/8', '10.1.2.3')]",
+                "equals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "ipRangeContains with IPv4 and IPv6 fails",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[ipRangeContains('10.0.0.0/8', '::1')]",
+                "equals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "failed"
+    },
+    {
+      "name": "A function that fails fails the evaluation",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[substring(field('name'), 0, 50)]",
+                "equals": "x"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "failed"
+    },
+    {
+      "name": "if() evaluates only the branch it takes",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[if(greater(length(field('name')), 50), substring(field('name'), 0, 50), 'short')]",
+                "equals": "short"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "utcNow() and addDays()",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "value": "[addDays(utcNow(), 1)]",
+                "equals": "2026-12-02T10:00:00.0000000Z"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "now": "2026-12-01T10:00:00Z",
+      "expect": "Deny"
+    },
+    {
+      "name": "type, name and other conditions: the name decides applicability",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/virtualNetworks/subnets"
+              },
+              {
+                "field": "name",
+                "notIn": [
+                  "GatewaySubnet"
+                ]
+              },
+              {
+                "field": "Microsoft.Network/virtualNetworks/subnets/networkSecurityGroup.id",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/virtualNetworks/subnets",
+        "name": "GatewaySubnet",
+        "properties": {}
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "type, name and other conditions: a name that matches applies",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/virtualNetworks/subnets"
+              },
+              {
+                "field": "name",
+                "notIn": [
+                  "GatewaySubnet"
+                ]
+              },
+              {
+                "field": "Microsoft.Network/virtualNetworks/subnets/networkSecurityGroup.id",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/virtualNetworks/subnets",
+        "name": "snet-app",
+        "properties": {}
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "type and name only: only the type decides",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Network/virtualNetworks/subnets"
+              },
+              {
+                "field": "name",
+                "equals": "GatewaySubnet"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/virtualNetworks/subnets",
+        "name": "snet-app",
+        "properties": {}
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "name only: applies to every resource",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "name",
+            "equals": "forbidden"
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "compliant"
+    },
+    {
+      "name": "Another type is not applicable",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "name",
+                "equals": "stapp"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": []
+        }
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "Indexed mode: a type without tags and a location is not evaluated",
+      "definition": {
+        "mode": "Indexed",
+        "policyRule": {
+          "if": {
+            "field": "tags['env']",
+            "exists": "false"
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/virtualNetworks/subnets",
+        "name": "GatewaySubnet",
+        "properties": {}
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "Indexed mode: resource groups are not evaluated",
+      "definition": {
+        "mode": "Indexed",
+        "policyRule": {
+          "if": {
+            "field": "tags['env']",
+            "exists": "false"
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Resources/subscriptions/resourceGroups",
+        "name": "rg-app",
+        "location": "uksouth"
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "All mode evaluates resource groups",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Resources/subscriptions/resourceGroups"
+              },
+              {
+                "field": "tags['env']",
+                "exists": "false"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Resources/resourceGroups",
+        "name": "rg-app",
+        "location": "uksouth"
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "Deployments are never evaluated",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "name",
+            "exists": "true"
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Resources/deployments",
+        "name": "deploy"
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "A location condition does not apply to subscriptions",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Resources/subscriptions"
+              },
+              {
+                "field": "location",
+                "notEquals": "uksouth"
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Resources/subscriptions",
+        "name": "00000000-0000-0000-0000-000000000001"
+      },
+      "expect": "not_applicable"
+    },
+    {
+      "name": "The effect comes from its parameter",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess",
+                "equals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "[parameters('effect')]"
+          }
+        },
+        "parameters": {
+          "effect": {
+            "type": "String",
+            "allowedValues": [
+              "Audit",
+              "Deny",
+              "Disabled"
+            ],
+            "defaultValue": "Audit"
+          }
+        }
+      },
+      "parameters": {
+        "effect": "Deny"
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "allowBlobPublicAccess": true
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "Disabled is not evaluated",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess",
+                "equals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "[parameters('effect')]"
+          }
+        },
+        "parameters": {
+          "effect": {
+            "type": "String",
+            "allowedValues": [
+              "Audit",
+              "Deny",
+              "Disabled"
+            ],
+            "defaultValue": "Audit"
+          }
+        }
+      },
+      "parameters": {
+        "effect": "Disabled"
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "allowBlobPublicAccess": true
+        }
+      },
+      "expect": "Disabled"
+    },
+    {
+      "name": "Modify gives the resource as it would be",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "notEquals": "TLS1_2"
+              }
+            ]
+          },
+          "then": {
+            "effect": "modify",
+            "details": {
+              "roleDefinitionIds": [
+                "/providers/Microsoft.Authorization/roleDefinitions/17d1049b-9a84-46fb-8f53-869881c3d3ab"
+              ],
+              "operations": [
+                {
+                  "operation": "addOrReplace",
+                  "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                  "value": "TLS1_2"
+                },
+                {
+                  "operation": "add",
+                  "field": "tags['managedBy']",
+                  "value": "policy"
+                },
+                {
+                  "operation": "remove",
+                  "field": "tags['temporary']"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_0"
+        },
+        "tags": {
+          "temporary": "yes"
+        }
+      },
+      "expect": "Modify",
+      "resource_after": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_2"
+        },
+        "tags": {
+          "managedBy": "policy"
+        }
+      }
+    },
+    {
+      "name": "Append adds a member to an array",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "append",
+            "details": [
+              {
+                "field": "Microsoft.Storage/storageAccounts/networkAcls.ipRules[*]",
+                "value": {
+                  "value": "10.0.0.1",
+                  "action": "Allow"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "Append",
+      "resource_after": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "networkAcls": {
+            "ipRules": [
+              {
+                "value": "127.0.0.1",
+                "action": "Allow"
+              },
+              {
+                "value": "10.0.0.1",
+                "action": "Allow"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Append that would change a value denies",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "append",
+            "details": [
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "value": "TLS1_2"
+              }
+            ]
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_0"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "Append sets a value that is missing",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "append",
+            "details": [
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "value": "TLS1_2"
+              }
+            ]
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "expect": "Append",
+      "resource_after": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_2"
+        }
+      }
+    },
+    {
+      "name": "AuditIfNotExists: a related resource that meets the condition",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "auditIfNotExists",
+            "details": {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "existenceCondition": {
+                "allOf": [
+                  {
+                    "field": "Microsoft.Insights/diagnosticSettings/workspaceId",
+                    "equals": "[parameters('workspace')]"
+                  },
+                  {
+                    "value": "[field('name')]",
+                    "equals": "stapp"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": {
+          "workspace": {
+            "type": "String",
+            "defaultValue": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "related": [
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "to-law",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp/providers/Microsoft.Insights/diagnosticSettings/to-law",
+          "properties": {
+            "workspaceId": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      ],
+      "expect": "compliant"
+    },
+    {
+      "name": "AuditIfNotExists: none meets the condition",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "auditIfNotExists",
+            "details": {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "existenceCondition": {
+                "allOf": [
+                  {
+                    "field": "Microsoft.Insights/diagnosticSettings/workspaceId",
+                    "equals": "[parameters('workspace')]"
+                  },
+                  {
+                    "value": "[field('name')]",
+                    "equals": "stapp"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": {
+          "workspace": {
+            "type": "String",
+            "defaultValue": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "related": [
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "to-law",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp/providers/Microsoft.Insights/diagnosticSettings/to-law",
+          "properties": {
+            "workspaceId": "/subscriptions/x/other"
+          }
+        }
+      ],
+      "expect": "AuditIfNotExists"
+    },
+    {
+      "name": "AuditIfNotExists: another resource's setting does not count",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "auditIfNotExists",
+            "details": {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "existenceCondition": {
+                "allOf": [
+                  {
+                    "field": "Microsoft.Insights/diagnosticSettings/workspaceId",
+                    "equals": "[parameters('workspace')]"
+                  },
+                  {
+                    "value": "[field('name')]",
+                    "equals": "stapp"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": {
+          "workspace": {
+            "type": "String",
+            "defaultValue": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {}
+      },
+      "related": [
+        {
+          "type": "Microsoft.Insights/diagnosticSettings",
+          "name": "to-law",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stother/providers/Microsoft.Insights/diagnosticSettings/to-law",
+          "properties": {
+            "workspaceId": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      ],
+      "expect": "AuditIfNotExists"
+    },
+    {
+      "name": "AuditIfNotExists: an if that is false does not apply",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          "then": {
+            "effect": "auditIfNotExists",
+            "details": {
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "existenceCondition": {
+                "allOf": [
+                  {
+                    "field": "Microsoft.Insights/diagnosticSettings/workspaceId",
+                    "equals": "[parameters('workspace')]"
+                  },
+                  {
+                    "value": "[field('name')]",
+                    "equals": "stapp"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": {
+          "workspace": {
+            "type": "String",
+            "defaultValue": "/subscriptions/x/resourceGroups/rg-logs/providers/Microsoft.OperationalInsights/workspaces/law"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Network/networkSecurityGroups",
+        "name": "nsg-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+        "location": "uksouth",
+        "properties": {
+          "securityRules": []
+        }
+      },
+      "related": [],
+      "expect": "not_applicable"
+    }
+  ]
+}

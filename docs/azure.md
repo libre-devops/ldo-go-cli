@@ -18,6 +18,9 @@ subscription the credential can see in the tenant; `-s`/`--subscription` (repeat
 chooses. `rbac` includes assignments made to the principal's groups and those inherited from
 management groups.
 
+Azure Policy definitions are evaluated and tested offline with `azure policy`: see
+[Azure Policy](azure-policy.md).
+
 ## Reading a resource id
 
 ```bash

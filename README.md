@@ -43,6 +43,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go xdr incidents` | the Defender XDR queue, Sentinel's included: top, latest, between days, summary | [defender](docs/defender.md#incidents-sentinels-included) |
 | `ldo-go graph` | any Graph GET, objects by name, `whoami`, a Graph token, hunting | [graph](docs/graph.md) |
 | `ldo-go azure` | subscriptions, Resource Graph, role assignments, Defender for Cloud, splitting resource ids into their parts | [azure](docs/azure.md) |
+| `ldo-go azure policy` | Azure Policy offline: fetch aliases, evaluate a definition against resources (what Azure would deny, audit or change, and why), and test definitions case by case | [azure policy](docs/azure-policy.md) |
 | `ldo-go azure automation` | Automation accounts: runbook jobs, and each job's logs and output | [azure](docs/azure.md#automation) |
 | `ldo-go keyvault` | secrets, certificates and keys close to expiry | [azure](docs/azure.md#key-vault) |
 | `ldo-go logs` | KQL against a Log Analytics or Sentinel workspace, and which tables are receiving data | [azure](docs/azure.md#log-analytics) |

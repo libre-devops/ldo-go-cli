@@ -6,7 +6,8 @@
 tenant, instance and files, and the same fixtures in the tests. Tables, CSV, KQL, YAML, what
 the `json` and `yaml` commands show, find and report, Terraform files and READMEs, rewritten
 Logic App definitions, a Logic App run offline, the offline tests of detections and hunts
-(against the same Kusto emulator) and Message Center tasks come out byte for byte the same;
+(against the same Kusto emulator), Azure Policy definitions evaluated and tested offline and
+Message Center tasks come out byte for byte the same;
 JSON records hold the same keys and values; and `self-test` gives every command the same
 result in both. The code that reads JSON and YAML, checks them against a schema, evaluates
 Logic App expressions and checks KQL was also run against the Python's on hundreds of
@@ -107,6 +108,34 @@ thousands of generated inputs each, and the cases both tools share
   `ldo-go` reports the case's problem at its line and column. A span that reaches back
   before the year 1000 is written with four digits (`0125-08-11`), where the Python on
   Linux writes `125-08-11`.
+
+## Azure Policy offline
+
+- **Where the Python stops with a traceback, `ldo-go` gives the error.** `int()` of an
+  infinite number and `addDays()` past the year 9999 fail the evaluation, as any other
+  function Azure cannot finish does. A function of the policy's own (`field()`,
+  `parameters()`, `current()` and the rest) given the wrong number of arguments fails the
+  evaluation too, and any function's message says so in Go's words after the colon
+  (`substring() was given a string: it takes from 2 to 3 argument(s), not 1`), where the
+  Python names its own function's missing argument.
+- **Very large values.** `range()` and `padLeft()` stop at 16,777,216 items, where the
+  Python goes on while memory lasts. `div()` of whole numbers past 2^53 is exact
+  (`div(9007199254740993, 1)` is `9007199254740993`), where the Python divides as floating
+  point and gives `9007199254740992`.
+- **Digits.** A number in an expression, and the text `int()` and `float()` read, is written
+  in ASCII digits; the Python also takes any other script's digits (`int('٣')` is 3).
+  Resource Manager's own evaluator is .NET, which takes ASCII digits alone.
+- **`uri()`** joins with Go's URL rules, so it escapes what a URL cannot hold (`b c` becomes
+  `b%20c`) and fails on a base with a broken escape (`%zz`), where Python's `urljoin` keeps
+  the text as it is.
+- **`ipRangeContains()`** takes a network as an address and a prefix length
+  (`10.0.0.0/8`), a range (`10.0.0.1-10.0.0.9`) or one address, as Microsoft's page shows,
+  but not an address with a netmask (`10.0.0.0/255.0.0.0`), which Python's `ipaddress` also
+  takes.
+- **Times.** `addDays()` reads the ISO 8601 forms Azure writes and people type: a date
+  (`2026-01-31` or `20260131`), a time to the microsecond (a longer fraction is cut), and
+  `Z` or an offset. The rarer forms Python's `fromisoformat` also takes, such as a week date
+  (`2026-W05-6`), fail the evaluation.
 
 ## Logs
 
