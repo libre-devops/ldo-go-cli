@@ -6,6 +6,8 @@ is noted here too.
 
 ## Unreleased
 
+## 0.14.0
+
 ### Added
 
 - `ldo-go azure policy`: Azure Policy offline, as the Python `ldo` has it. `aliases TYPE...

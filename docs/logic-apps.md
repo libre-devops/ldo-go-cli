@@ -207,7 +207,7 @@ corrected schema in the editor instead, for VS Code in `.vscode/settings.json`:
 }
 ```
 
-Swap `main` for a release's tag (`v0.13.1`) to hold to one version. VS Code checks a bare
+Swap `main` for a release's tag (`v0.14.0`) to hold to one version. VS Code checks a bare
 definition this way; an export wrapping its definition (code view, ARM) is checked by
 `ldo-go logicapp check --schema`, which knows where the definition sits.
 
