@@ -495,6 +495,8 @@ func TestAValueThatDoesNotFitItsColumnSaysHowToWriteIt(t *testing.T) {
 	}{
 		{"string", whole("443"), "put the value in quotes"},
 		{"string", true, "put the value in quotes"},
+		{"string", yamltext.Ordered{{Key: "GroupName", Value: "Administrators"}}, `write the JSON as text, in quotes: '{"Key": "value"}'`},
+		{"string", []any{"a"}, `write the JSON as text, in quotes: '{"Key": "value"}'`},
 		{"int", "443", "'443' is not a whole number"},
 		{"int", true, "True is not a whole number"},
 		{"int", 1.5, "1.5 is not a whole number"},
@@ -580,7 +582,7 @@ func TestEachCaseRunsAloneInAScratchDatabase(t *testing.T) {
 			t.Errorf("command %d is %.80q, want %q", index, commands[index], want)
 		}
 	}
-	if !strings.Contains(commands[1], "DeviceProcessEvents (['AccountDomain']:string") {
+	if !strings.Contains(commands[1], "DeviceProcessEvents (['Timestamp']:datetime") {
 		t.Errorf("tables %.200q", commands[1])
 	}
 	// Once on empty tables, to check the query runs at all, then once a case.

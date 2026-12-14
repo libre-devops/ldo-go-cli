@@ -95,18 +95,21 @@ there, and no file holds an em or en dash.
 
 ## Files from Microsoft
 
-Two data files are built into the binary, each made from files Microsoft publishes under the
-MIT licence, and each carrying Microsoft's notice in its `$comment`:
+Two data files are built into the binary, each made from what Microsoft publishes. The first
+is made from a file under Microsoft's MIT licence, and carries Microsoft's notice in its
+`$comment`. The second holds the names and types of the columns that Microsoft's reference
+lists, and none of the reference's own text:
 
 | File | What it is | Made from |
 | --- | --- | --- |
 | `internal/microsoft/logicapps/workflow-definition.schema.json` | Logic Apps' workflow definition schema, corrected for what the runtime takes | Microsoft's schema in [Azure/logicapps-migration-agent](https://github.com/Azure/logicapps-migration-agent) |
-| `internal/microsoft/detections/defender-tables.json` | Defender XDR's 41 advanced hunting tables, for testing rules offline | the table schemas in [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) |
+| `internal/microsoft/detections/defender-tables.json` | Defender XDR's 66 advanced hunting tables, for testing rules offline | the columns and types on each table's page of Microsoft's [advanced hunting reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables) |
 
-Both are the Python `ldo`'s files, byte for byte. Its repository keeps Microsoft's originals
-with their licences in `third_party/`, and the scripts that make these from them (`just wdl`
-and `just defender-tables` there), each saying why it changes what it changes. To take a
-newer file, make it there, then copy it here.
+Both are the Python `ldo`'s files, byte for byte. Its repository keeps what each is made
+from in `third_party/` (Microsoft's schema with its licence, and the columns its reference
+lists), and the scripts that make these from them (`just wdl` and `just defender-tables`
+there), each saying why it changes what it changes. To take a newer file, make it there,
+then copy it here.
 
 ## Checking parity with the Python ldo
 

@@ -304,12 +304,28 @@ lines of the file; a query written another way (`>`, or quoted) is placed at its
 the place in the query said beside it. A name the engine cannot resolve is placed where the
 query first writes it, with the table or column you probably meant.
 
-**Tables.** The emulator holds Defender's tables as advanced hunting has them: 41 of them,
-from the schemas Microsoft publishes for testing Sentinel's KQL
-([Files from Microsoft](development.md#files-from-microsoft)),
-without the columns a Log Analytics workspace adds (`TimeGenerated`, `TenantId` and the
-like), since a rule reading those runs only where Sentinel keeps a copy. A table it does not
-have, or one of your own, goes in a file given with `--tables`:
+**Tables.** The emulator holds Defender's tables as Microsoft's
+[advanced hunting reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables)
+lists them: all 66, each with the columns and types its page gives
+([Files from Microsoft](development.md#files-from-microsoft)). That is Defender's own copy
+of a table, which is not the copy a Sentinel workspace keeps: a workspace adds columns
+(`MachineGroup`, and `TimeGenerated`, `TenantId` and the like), and holds as `dynamic` some
+JSON that Defender holds as text, the `AdditionalFields` of the Device tables among it. A
+rule reads such a column with `parse_json`, and a test gives it as the text Defender holds:
+
+```yaml
+rows:
+  DeviceEvents:
+    - Timestamp: -5m
+      ActionType: UserAccountAddedToLocalGroup
+      AdditionalFields: '{"GroupName": "Administrators", "GroupSid": "S-1-5-32-544"}'
+```
+
+Where Microsoft's two references spell a column differently (`Isp` and `ISP` in
+`CloudAppEvents`, for one), the table has both spellings: Kusto tells them apart, and only a
+tenant can say which Defender has. A table it does not have, one of your own, or one you
+know better than the reference does (a file's table takes the place of the one shipped under
+its name) goes in a file given with `--tables`:
 
 ```json
 {"tables": {"MyTable": {"Timestamp": "datetime", "ReportId": "long", "Detail": "string"}}}

@@ -3,9 +3,10 @@ package detections
 // Defender XDR's advanced hunting tables: their columns and types, for testing rules
 // offline.
 //
-// The tool ships 41 of them (defender-tables.json, the Python ldo's own file, made there
-// from the schemas Microsoft keeps for testing Sentinel's KQL). A repository can add tables
-// of its own, or replace one, with a file of the same shape:
+// The tool ships the 66 that Microsoft's advanced hunting reference lists
+// (defender-tables.json, the Python ldo's own file, made there from the columns and types
+// on each table's page). A repository can add tables of its own, or replace one, with a
+// file of the same shape:
 //
 //	{"tables": {"MyTable": {"Timestamp": "datetime", "ReportId": "long", "Detail": "string"}}}
 //

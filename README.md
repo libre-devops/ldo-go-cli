@@ -125,6 +125,7 @@ and [AI.md](AI.md) the conventions. The changes are in the [changelog](CHANGELOG
 
 ## Licence
 
-[MIT](LICENSE). Logic Apps' workflow definition schema and Defender XDR's table schemas are
-Microsoft's, under its own MIT licence: each file carries Microsoft's notice, and
-[where each comes from](docs/development.md#files-from-microsoft) is written down.
+[MIT](LICENSE). Logic Apps' workflow definition schema is Microsoft's, under its own MIT
+licence: the file carries Microsoft's notice. Defender XDR's tables are the columns and types
+that Microsoft's reference lists.
+[Where each comes from](docs/development.md#files-from-microsoft) is written down.

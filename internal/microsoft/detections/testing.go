@@ -631,8 +631,13 @@ var typedAs = map[string]func(any) (any, error){
 }
 
 func typedText(held any) (any, error) {
-	if _, isString := held.(string); isString {
+	switch held.(type) {
+	case string:
 		return held, nil
+	case yamltext.Ordered, map[string]any, []any:
+		// Defender holds some JSON in a text column (a Device table's AdditionalFields),
+		// which a rule reads with parse_json: the test gives what the column holds.
+		return nil, misfit(`write the JSON as text, in quotes: '{"Key": "value"}'`)
 	}
 	return nil, misfit("put the value in quotes")
 }

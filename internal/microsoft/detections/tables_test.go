@@ -12,20 +12,32 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 )
 
-func TestTheShippedTablesAreDefendersWithoutLogAnalyticsColumns(t *testing.T) {
+func TestTheShippedTablesAreTheOnesMicrosoftsReferenceLists(t *testing.T) {
 	known := DefenderTables()
-	if len(known) != 41 {
-		t.Fatalf("%d tables, want 41", len(known))
+	if len(known) != 66 {
+		t.Fatalf("%d tables, want 66", len(known))
 	}
 	process, _ := known.Get("DeviceProcessEvents")
-	for column, want := range map[string]string{"Timestamp": "datetime", "ReportId": "long", "AdditionalFields": "dynamic"} {
+	// Defender holds AdditionalFields' JSON as text, where a workspace's copy has it parsed.
+	for column, want := range map[string]string{"Timestamp": "datetime", "ReportId": "long", "AdditionalFields": "string"} {
 		if got, _ := process.Type(column); got != want {
 			t.Errorf("DeviceProcessEvents.%s is %q, want %q", column, got, want)
 		}
 	}
-	for _, added := range []string{"TenantId", "TimeGenerated", "Type", "SourceSystem", "_BilledSize"} {
+	for _, added := range []string{"TenantId", "TimeGenerated", "Type", "SourceSystem", "MachineGroup"} {
 		if process.Has(added) {
-			t.Errorf("DeviceProcessEvents has %s, which Log Analytics adds", added)
+			t.Errorf("DeviceProcessEvents has %s, which a workspace adds", added)
+		}
+	}
+	// Two columns, not two spellings: the reference gives each its own meaning.
+	if !process.Has("LogonId") || !process.Has("LogonID") {
+		t.Errorf("DeviceProcessEvents' logon columns: %v", process.ColumnNames())
+	}
+	// A column Microsoft spells two ways is there in both.
+	for _, name := range []string{"CloudAppEvents", "IdentityLogonEvents"} {
+		table, _ := known.Get(name)
+		if !table.Has("Isp") || !table.Has("ISP") {
+			t.Errorf("%s has not both Isp and ISP", name)
 		}
 	}
 	identity, _ := known.Get("IdentityInfo")
@@ -69,8 +81,8 @@ func TestTheShippedTablesAreInTheFilesOrder(t *testing.T) {
 			}
 		}
 	}
-	if names := known.Names(); names[0] != "AADSignInEventsBeta" || names[40] != "UrlClickEvents" {
-		t.Errorf("the first and last are %s and %s", names[0], names[40])
+	if names := known.Names(); names[0] != "AADSignInEventsBeta" || names[len(names)-1] != "UrlClickEvents" {
+		t.Errorf("the first and last are %s and %s", names[0], names[len(names)-1])
 	}
 }
 

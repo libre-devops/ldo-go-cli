@@ -22,6 +22,35 @@ is noted here too.
   cases from a YAML file of its name. Both exit 3 when the definition would act, or a case
   fails. See docs/azure-policy.md.
 
+### Changed
+
+- The Defender tables that `ldo-go xdr detections test` and `check --action-types` know are
+  the ones Microsoft's advanced hunting reference lists, as in the Python `ldo`: all 66
+  (there were 41), each with the columns and types its page gives. They were taken from
+  Microsoft's schemas for the copy of each table that a Sentinel workspace keeps, which is
+  not Defender's own, so a rule or a test the old tables let through may be refused now:
+  - Columns only a workspace has are gone: `MachineGroup` on every Device table but
+    `DeviceInfo`, the `Av...` columns of `DeviceTvmInfoGathering` (they are in its
+    `AdditionalFields`), and Sentinel's own columns of `IdentityInfo`, `AccountSID` among
+    them. Columns the reference lists are there: `AlertEvidence.Severity`, for one.
+  - JSON that Defender holds as text is a `string` column: `AdditionalFields` in the Device
+    tables, `AlertEvidence` and `EmailEvents`, and `DeviceInfo.LoggedOnUsers` and
+    `DeviceNetworkInfo.IPAddresses` with it. A rule reads it with `parse_json`, and a test
+    gives it as text, `AdditionalFields: '{"GroupName": "Administrators"}'`: a row that
+    gives a mapping there is refused, with that said.
+  - Other types follow the reference: `EmailEvents.IsFirstContact` is an `int`, and `Port`
+    and `DestinationPort` in the identity tables are `int`.
+  - `AIAgentsInfo` is `AgentsInfo`, as Microsoft has renamed it.
+  - A column that Microsoft's reference for the workspace's copy spells another way is there
+    in both spellings (`Isp` and `ISP` in `CloudAppEvents` and `IdentityLogonEvents`, and nine
+    more), since only a tenant can say which Defender has.
+
+  `--tables` still puts a table of your own in place of one shipped.
+- `ldo-go xdr detections check --action-types` knows six more tables have an `ActionType`
+  column (`CloudDnsEvents`, `CloudPolicyEnforcementEvents`, `DataSecurityBehaviors`,
+  `DataSecurityEvents`, `DisruptionAndResponseEvents` and `IdentityEvents`): a query that
+  reads one is checked only when the lists given name that table too.
+
 ## 0.13.1
 
 Everything the Python `ldo` gained from 0.9.0 to 0.13.1, so the two are level again, and
