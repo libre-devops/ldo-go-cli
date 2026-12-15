@@ -217,7 +217,7 @@ func ReadDocument(text, source string) (any, Placer, error) {
 			}
 			return value.Normal(parsed.Documents[0]), placer, nil
 		}
-		trimmed := strings.TrimLeftFunc(text, isSpace)
+		trimmed := strings.TrimLeftFunc(text, util.PythonSpace)
 		if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") || strings.HasSuffix(lowered, ".json") {
 			return nil, nil, errs.Inputf("%s: %v", source, err)
 		}
@@ -253,7 +253,7 @@ func ParameterValue(text string, spec object) any {
 // error when it is not NAME=VALUE.
 func ParameterArgument(pair string, definition *Definition) (string, any, error) {
 	name, text, equals := strings.Cut(pair, "=")
-	name = strip(name)
+	name = util.PythonStrip(name)
 	if !equals || name == "" {
 		return "", nil, errs.Inputf("--param takes NAME=VALUE, not %s", util.PythonRepr(pair))
 	}

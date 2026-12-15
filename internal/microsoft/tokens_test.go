@@ -59,6 +59,19 @@ func TestAnAppTokenIsAnApp(t *testing.T) {
 	}
 }
 
+func TestTheObjectIDIsTheOidClaimWhenItIsText(t *testing.T) {
+	who := "88888888-8888-8888-8888-888888888888"
+	if found := decode(t, map[string]any{"oid": who}).ObjectID(); found != who {
+		t.Errorf("object id %q", found)
+	}
+	if found := decode(t, nil).ObjectID(); found != "" {
+		t.Errorf("no oid gave %q", found)
+	}
+	if found := decode(t, map[string]any{"oid": 7}).ObjectID(); found != "" {
+		t.Errorf("a number gave %q", found)
+	}
+}
+
 func TestDecodeRefusesWhatIsNotAJWT(t *testing.T) {
 	for _, value := range []string{"one.two", "a.b.c.d.e", "!!!.e30.x", "e30.bm90IGpzb24.x", "e30.WzFd.x"} {
 		if _, err := DecodeToken(value); !errs.Is(err, errs.Token) {

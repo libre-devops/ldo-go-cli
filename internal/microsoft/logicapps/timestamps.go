@@ -6,6 +6,8 @@ import (
 	"math/big"
 	"strings"
 	"time"
+
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // Timestamps as the Workflow Definition Language reads, shifts and writes them.
@@ -89,7 +91,7 @@ func parseTimestamp(found any) (time.Time, error) {
 	if !ok {
 		return time.Time{}, raise("ValueError", "a timestamp is text, not %s", repr(found))
 	}
-	read, ok := fromISO(strip(text))
+	read, ok := fromISO(util.PythonStrip(text))
 	if !ok {
 		return time.Time{}, raise("ValueError", "not an ISO 8601 timestamp: %s", repr(found))
 	}

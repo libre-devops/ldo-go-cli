@@ -130,9 +130,11 @@ func incidentsClient(rt *Runtime, name string) (*incidents.Client, error) {
 	return incidents.New(api)
 }
 
-// incidentsCommand is xdr incidents: top, latest, list, summary, show.
+// incidentsCommand is xdr incidents: top, latest, list, summary and show, which read them,
+// then the commands that change them, which are in cmd_xdr_incident_changes.go.
 func incidentsCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("incidents", "Defender XDR incidents, Sentinel's included: top, latest, list, summary, show.")
+	group := newGroup("incidents", "Defender XDR incidents, Sentinel's included: top, latest, list, summary and show read them; "+
+		"assign, status, classify, close, comment and tag change them, and only with --write.")
 	last := func(span time.Duration) func(time.Time) timewindow.Window {
 		return func(now time.Time) timewindow.Window { return timewindow.Last(span, now) }
 	}
@@ -145,6 +147,7 @@ func incidentsCommand(rt *Runtime) *cobra.Command {
 			"For between days, give --from and --to: ldo-go xdr incidents list --from 2026-09-01 --to 2026-09-24 takes both days whole.",
 			last(24*time.Hour), "all", 0, incidents.Newest),
 		incidentSummary(rt), incidentShow(rt))
+	group.AddCommand(incidentChangeCommands(rt)...)
 	return group
 }
 
@@ -316,7 +319,7 @@ func incidentShow(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			incident, err := client.Incident(rt.Ctx(), args[0])
+			incident, err := client.Incident(rt.Ctx(), args[0], true)
 			if err != nil {
 				return err
 			}

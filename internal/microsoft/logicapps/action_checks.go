@@ -227,7 +227,7 @@ func runsInParallel(action yamltext.Ordered) bool {
 		return false
 	}
 	for _, option := range strings.Split(util.ASCIILower(textOf(action, "operationOptions")), ",") {
-		if strip(option) == "sequential" {
+		if util.PythonStrip(option) == "sequential" {
 			return false
 		}
 	}

@@ -16,6 +16,9 @@
 //   - detection-continuous.json, detection-action-types.json and
 //     detection-exclusions.json: microsoft/detections
 //   - policy-eval.json: microsoft/policy's evaluation
+//   - pivot.json: microsoft/xdr's pivot (recorded in part in the Python repository, and
+//     never here)
+//   - incident-changes.json: microsoft/incidents' changes
 package sharedcases
 
 import (

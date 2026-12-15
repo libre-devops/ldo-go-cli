@@ -7,13 +7,14 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/xdr"
 )
 
-// xdrCommand is the xdr group: machines, findings, hunting and the analyzer, then its own
-// groups, as the Python's help lists them: detections, hunts kept as files, and incidents.
+// xdrCommand is the xdr group: machines, findings, hunting, pivoting and the analyzer, then
+// its own groups, as the Python's help lists them: detections, hunts kept as files, and
+// incidents.
 func xdrCommand(rt *Runtime) *cobra.Command {
 	group := newGroup("xdr", "Defender XDR: incidents (Sentinel's included), and Defender for Endpoint machines, "+
 		"alerts, vulnerabilities and hunting.")
 	group.AddCommand(xdrMachines(rt), xdrStale(rt), xdrAlerts(rt), xdrVulns(rt), xdrIndicators(rt), xdrHunt(rt), xdrTimeline(rt),
-		xdrAnalyzer(rt), detectionsCommand(rt), huntsCommand(rt), incidentsCommand(rt))
+		xdrPivot(rt), xdrAnalyzer(rt), detectionsCommand(rt), huntsCommand(rt), incidentsCommand(rt))
 	return group
 }
 

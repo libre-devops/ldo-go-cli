@@ -73,9 +73,10 @@ func NewRoot(rt *Runtime) *cobra.Command {
 	flags := &rootFlags{}
 	root := &cobra.Command{
 		Use:   brand.Command,
-		Short: brand.DisplayName + ": fast, read-only helpers for Entra ID, Defender XDR, Intune, Azure, Graph, PIM, Logic Apps, ServiceNow, Jira and Confluence, and for Terraform modules. Signs in as you.",
-		Long: brand.DisplayName + ": fast, read-only helpers for Entra ID, Defender XDR, Intune, Azure, Graph, PIM, " +
-			"Logic Apps, ServiceNow, Jira and Confluence, and for Terraform modules. Signs in as you.\n\nDocs: " + brand.Docs("README"),
+		Short: brand.DisplayName + ": fast helpers for Entra ID, Defender XDR, Intune, Azure, Graph, PIM, Logic Apps, ServiceNow, Jira and Confluence, and for Terraform modules. Signs in as you, and reads unless a command is given --write.",
+		Long: brand.DisplayName + ": fast helpers for Entra ID, Defender XDR, Intune, Azure, Graph, PIM, " +
+			"Logic Apps, ServiceNow, Jira and Confluence, and for Terraform modules. Signs in as you, and reads unless a " +
+			"command is given --write.\n\nDocs: " + brand.Docs("README"),
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {

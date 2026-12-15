@@ -131,3 +131,20 @@ func TestXdrTimelineNewestFirstWithItsWarnings(t *testing.T) {
 	h.ok("xdr", "timeline", "web01", "--endpoint", "--from", "2026-08-01")
 	contains(t, h.err.String(), "alerts are left out", "Advanced Hunting keeps 30 days")
 }
+
+func TestXdrTimelineOfThirtyDaysIsNotPastWhatAdvancedHuntingKeeps(t *testing.T) {
+	// A query takes a moment, so the window is checked a moment after it was worked out:
+	// one of exactly the 30 days kept was always a moment too old.
+	var h *harness
+	h = newHarness(t, httpfake.Routes(httpfake.Route{Match: "POST /v1.0/security/runHuntingQuery", Func: func(*http.Request) httpfake.Reply {
+		h.clock.Advance(2 * time.Second)
+		return httpfake.JSON(map[string]any{"results": []any{}})
+	}}))
+	h.ok("xdr", "timeline", "web01", "--since", "30d")
+	contains(t, h.err.String(), "0 event(s) on web01, the last 30d")
+	if strings.Contains(h.err.String(), "Advanced Hunting keeps") {
+		t.Errorf("the last 30 days are not past what is kept:\n%s", h.err)
+	}
+	h.ok("xdr", "timeline", "web01", "--since", "45d")
+	contains(t, h.err.String(), "0 event(s) on web01, the last 45d", "Advanced Hunting keeps 30 days of device events")
+}

@@ -19,12 +19,14 @@ import (
 // Each command covers three areas: Azure resource roles (ARM), Entra roles and PIM for
 // Groups (Graph). An area that cannot be read (no P2 licence, a token without the scope)
 // is reported as a warning and the others still show; the command fails only when every
-// area it was asked for fails.
+// area it was asked for fails. These commands read. The two that activate and deactivate a
+// role are in cmd_pim_changes.go, and join these in pimCommand.
 
 // pimCommand is the pim group.
 func pimCommand(rt *Runtime) *cobra.Command {
 	group := newGroup("pim", "Privileged Identity Management: eligible and active roles, requests, approvals.")
-	group.AddCommand(pimEligible(rt), pimActive(rt), pimRequests(rt), pimApprovals(rt), pimSettings(rt))
+	group.AddCommand(pimEligible(rt), pimActive(rt), pimRequests(rt), pimApprovals(rt), pimSettings(rt),
+		pimActivate(rt), pimDeactivate(rt))
 	return group
 }
 
@@ -407,7 +409,7 @@ func pimApprovals(rt *Runtime) *cobra.Command {
 			if err := rt.Console.Emit(output, requestHeaders, requestRows(rt, kept), requestRecords(kept)); err != nil {
 				return err
 			}
-			rt.Console.Note("%d request(s) waiting for you; approve them in the portal or with your usual tooling (%s only reads)", len(kept), brand.Command)
+			rt.Console.Note("%d request(s) waiting for you; approve them in the portal or with your usual tooling (%s does not approve requests)", len(kept), brand.Command)
 			return nil
 		},
 	}

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/armfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/graphfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
@@ -91,7 +92,7 @@ func TestPIMRequestsApprovalsAndSomeoneElses(t *testing.T) {
 	h := newHarness(t, pimTenant(false)())
 	contains(t, h.ok("pim", "requests", "--azure", "--pending"), "SelfActivate  PendingApproval  Owner  Dev    8h   patching")
 	contains(t, h.ok("pim", "approvals", "--azure"), "PendingApproval")
-	contains(t, h.err.String(), "1 request(s) waiting for you")
+	contains(t, h.err.String(), "1 request(s) waiting for you", "("+brand.Command+" does not approve requests)")
 	h.ok("pim", "eligible", "--user", "ana@corp.example", "--azure")
 	if !strings.Contains(h.transport.Seen()[len(h.transport.Seen())-1].URL.RawQuery, "assignedTo") {
 		t.Error(h.transport.Paths())

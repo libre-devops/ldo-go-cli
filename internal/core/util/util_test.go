@@ -106,6 +106,31 @@ func TestGrouped(t *testing.T) {
 }
 
 // The cases and their answers are Python's own repr, run on each.
+// White space is what Python's str.strip takes off: the information separators too, which
+// Go's own TrimSpace keeps, and not the zero-width space, which neither takes.
+func TestPythonStripTrimsWhatPythonTrims(t *testing.T) {
+	for _, space := range []rune{'\t', '\n', '\v', '\f', '\r', ' ', 0x1c, 0x1d, 0x1e, 0x1f, 0x85, 0xa0, 0x1680, 0x2000, 0x200a,
+		0x2028, 0x2029, 0x202f, 0x205f, 0x3000} {
+		if !PythonSpace(space) {
+			t.Errorf("U+%04X is white space to Python", space)
+		}
+		if got := PythonStrip(string(space) + "a b" + string(space)); got != "a b" {
+			t.Errorf("U+%04X: %q", space, got)
+		}
+	}
+	for _, other := range []rune{'a', '_', 0x00, 0x08, 0x0e, 0x1b, 0x21, 0x84, 0x86, 0x180e, 0x200b, 0x2060, 0xfeff} {
+		if PythonSpace(other) {
+			t.Errorf("U+%04X is not white space to Python", other)
+		}
+	}
+	if got := PythonStrip("\x1f"); got != "" {
+		t.Errorf("an information separator alone is nothing, not %q", got)
+	}
+	if got := PythonStrip(" a\u200b "); got != "a\u200b" {
+		t.Errorf("a zero-width space is kept: %q", got)
+	}
+}
+
 func TestPythonReprQuotesAsPythonDoes(t *testing.T) {
 	for _, test := range []struct{ value, want string }{
 		{"PT5M", "'PT5M'"},

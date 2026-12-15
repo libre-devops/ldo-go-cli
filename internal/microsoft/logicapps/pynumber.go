@@ -119,7 +119,7 @@ func asciiNumber(text string) string {
 		switch {
 		case char < 127:
 			out.WriteRune(char)
-		case isSpace(char):
+		case util.PythonSpace(char):
 			out.WriteByte(' ')
 		case isDigit:
 			out.WriteByte(byte('0' + digit))

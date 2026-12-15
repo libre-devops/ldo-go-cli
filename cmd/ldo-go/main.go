@@ -1,5 +1,6 @@
-// Command ldo-go is the Go port of the Libre DevOps Helpers CLI (ldo): fast, read-only
-// helpers for Microsoft, ServiceNow and Atlassian, signing in as you.
+// Command ldo-go is the Go port of the Libre DevOps Helpers CLI (ldo): fast helpers for
+// Microsoft, ServiceNow and Atlassian, signing in as you. It reads unless a command is
+// given --write.
 package main
 
 import (

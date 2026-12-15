@@ -19,8 +19,10 @@ var (
 )
 
 func jiraCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("jira", "Jira Cloud: issues by JQL, one issue with its description, and projects.")
+	group := newGroup("jira", "Jira Cloud: issues by JQL, one issue with its description, and projects. assign, transition, "+
+		"label and comment change issues, and only with --write.")
 	group.AddCommand(jiraWhoamiCommand(rt), jiraIssuesCommand(rt), jiraIssueCommand(rt), jiraProjectsCommand(rt))
+	group.AddCommand(jiraChangeCommands(rt)...)
 	return group
 }
 

@@ -139,5 +139,5 @@ echo "client_id = \"$app\""
 ```
 
 The same app serves the Python `ldo` and `ldo-go`. Graph insists on a ReadWrite scope even to
-list PIM requests; `ldo-go` only ever reads, apart from the Planner writes you ask for with
-`--write`.
+list PIM requests. `ldo-go` uses it to read, and for the one request `ldo-go pim activate` or
+`deactivate` sends when given `--write`.

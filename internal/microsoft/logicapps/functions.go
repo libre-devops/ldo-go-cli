@@ -4,6 +4,8 @@ import (
 	"math/big"
 	"strings"
 	"time"
+
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // The functions of the language that are modelled, each doing what the Python ldo's does
@@ -141,7 +143,7 @@ func init() {
 		"split":           binary(lambda, "text", "separator", split),
 		"tolower":         textFunction("toLower", func(text string) (any, error) { return lower(text), nil }),
 		"toupper":         textFunction("toUpper", func(text string) (any, error) { return upper(text), nil }),
-		"trim":            textFunction("trim", func(text string) (any, error) { return strip(text), nil }),
+		"trim":            textFunction("trim", func(text string) (any, error) { return util.PythonStrip(text), nil }),
 		"startswith":      binary(lambda, "text", "prefix", startsWith),
 		"endswith":        binary(lambda, "text", "suffix", endsWith),
 		"indexof":         binary(lambda, "text", "part", indexOf),

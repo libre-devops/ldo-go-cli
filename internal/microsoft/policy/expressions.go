@@ -369,7 +369,7 @@ func tokenize(text []rune) ([]token, error) {
 	position := 0
 	for position < len(text) {
 		start := position
-		for start < len(text) && isSpace(text[start]) {
+		for start < len(text) && util.PythonSpace(text[start]) {
 			start++
 		}
 		if start == len(text) {

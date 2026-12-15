@@ -58,6 +58,8 @@ type harness struct {
 	clock     *clockfake.Clock
 	stdin     string
 	env       map[string]string
+	// ended is the error the last run ended with, for a test of which kind it was.
+	ended error
 }
 
 // newHarness is a harness whose HTTP calls go to handler, with the test config.
@@ -112,7 +114,9 @@ func (h *harness) run(args ...string) int {
 	h.rt.StdinIsTerminal = h.stdin == ""
 	// Each run starts afresh, as a new process would.
 	h.rt.loaded, h.rt.file, h.rt.fileErr, h.rt.ms, h.rt.tokens, h.rt.snow = false, nil, nil, nil, nil, snowState{}
-	return Execute(h.rt, args)
+	code, err := execute(h.rt, args)
+	h.ended = err
+	return code
 }
 
 // ok runs a command line that must succeed, and is its stdout.

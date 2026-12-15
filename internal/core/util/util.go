@@ -98,6 +98,26 @@ var (
 	reprDouble = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 )
 
+// PythonSpace reports whether a character is white space to Python's str.isspace, strip and
+// split: the usual ones, the information separators U+001C to U+001F (which unicode.IsSpace
+// leaves out), and Unicode's spaces.
+func PythonSpace(char rune) bool {
+	switch {
+	case char >= 0x09 && char <= 0x0d, char >= 0x1c && char <= 0x20, char == 0x85, char == 0xa0,
+		char == 0x1680, char >= 0x2000 && char <= 0x200a, char == 0x2028, char == 0x2029,
+		char == 0x202f, char == 0x205f, char == 0x3000:
+		return true
+	}
+	return false
+}
+
+// PythonStrip is text without the white space at its ends, as Python's str.strip leaves
+// it. What a person types is trimmed with it, so that a name of nothing but an information
+// separator is nothing here too, as it is to the Python ldo.
+func PythonStrip(text string) string {
+	return strings.TrimFunc(text, PythonSpace)
+}
+
 // PythonRepr is value quoted as Python's repr quotes a string: in single quotes, or in double
 // quotes when it holds a single quote and no double one, with backslashes, the quote and
 // the characters that do not print escaped. A message that shows a value from a service this way reads

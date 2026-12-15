@@ -3,10 +3,11 @@
 //
 // Retries are decided on the HTTP status code (408, 429, 5xx) and on connection errors
 // or timeouts, never on the wording of an error message. The bearer token is only ever
-// sent to the client's own https host, and redirects are not followed. Every POST this
-// tool makes is a read-only query or a token request (or, behind an explicit --write, a
-// task raised), so retrying one is safe. A 401 is retried once with a fresh token, when
-// the token source can drop the one it cached.
+// sent to the client's own https host, and redirects are not followed. Most POSTs this
+// tool makes are read-only queries or token requests, so retrying one is safe. A request
+// that would do a thing twice if it were sent twice (a comment added, a task raised, a role
+// asked for) goes with Call.Once, and is never sent again after a timeout or a 5xx. A 401 is
+// retried once with a fresh token, when the token source can drop the one it cached.
 package httpx
 
 import (
@@ -33,6 +34,10 @@ import (
 type Object = map[string]any
 
 var retryStatuses = map[int]bool{408: true, 429: true, 500: true, 502: true, 503: true, 504: true}
+
+// notTakenStatuses is the one status that says a request was not taken, so that even one
+// which would do a thing twice if it were sent twice can be sent again.
+var notTakenStatuses = map[int]bool{429: true}
 
 // UserAgent is sent with every request.
 func UserAgent() string { return brand.Command + "/" + brand.Version }
@@ -188,6 +193,11 @@ type Call struct {
 	Form url.Values
 	// AllowEmpty accepts a success with no body (some actions answer 204), as {}.
 	AllowEmpty bool
+	// Once is for a request that would do a thing twice if it were sent twice (adding a
+	// comment, creating a task): it is sent again only after a 429 (or a 401, with a new
+	// token), which say it was not taken, and never after a timeout, a dropped connection
+	// or a 5xx, when it may have been.
+	Once bool
 }
 
 // Do sends one request and returns the JSON object it responds with.
@@ -224,6 +234,30 @@ func (c *Client) Get(ctx context.Context, path string, params url.Values) (Objec
 // Post is a POST of body as JSON to path, and the JSON object it responds with.
 func (c *Client) Post(ctx context.Context, path string, body any, params url.Values) (Object, error) {
 	return c.Do(ctx, http.MethodPost, path, Call{Params: params, JSON: body})
+}
+
+// GetList is a GET of path, and the JSON array it responds with, for the few APIs that
+// answer with a bare list.
+func (c *Client) GetList(ctx context.Context, path string, params url.Values) ([]any, error) {
+	address, err := c.URL(path, params)
+	if err != nil {
+		return nil, err
+	}
+	body, status, err := c.send(ctx, http.MethodGet, address, Call{})
+	if err != nil {
+		return nil, err
+	}
+	var decoded any
+	if err := json.Unmarshal(body, &decoded); err != nil {
+		apiErr := errs.APIf("%s: GET %s did not return JSON", c.opts.Name, pathOf(address))
+		apiErr.Status = status
+		return nil, apiErr
+	}
+	list, ok := decoded.([]any)
+	if !ok {
+		return nil, errs.APIf("%s: GET %s did not return a JSON array", c.opts.Name, pathOf(address))
+	}
+	return list, nil
 }
 
 // GetText is a GET of path, and its body as text, for the few APIs that answer in text.
@@ -299,6 +333,10 @@ func (c *Client) send(ctx context.Context, method, address string, call Call) ([
 		return nil, 0, err
 	}
 	refreshed := false
+	retried := retryStatuses
+	if call.Once {
+		retried = notTakenStatuses
+	}
 	for attempt := 1; ; attempt++ {
 		attemptCtx, cancel := context.WithTimeout(ctx, c.opts.Timeout)
 		request, err := c.newRequest(attemptCtx, method, address, payload, contentType, call.Headers)
@@ -314,6 +352,9 @@ func (c *Client) send(ctx context.Context, method, address string, call Call) ([
 			}
 			if !retryable(err) {
 				return nil, 0, errs.APIf("%s: %s %s failed: %v", c.opts.Name, method, pathOf(address), err)
+			}
+			if call.Once {
+				return nil, 0, unsure(c.opts.Name, method, address, err)
 			}
 			if attempt >= c.opts.MaxAttempts {
 				return nil, 0, errs.APIf("%s: %s %s failed after %d attempts: %v",
@@ -340,7 +381,7 @@ func (c *Client) send(ctx context.Context, method, address string, call Call) ([
 			c.opts.Token.Refresh()
 			continue
 		}
-		if retryStatuses[status] && attempt < c.opts.MaxAttempts {
+		if retried[status] && attempt < c.opts.MaxAttempts {
 			c.wait(attempt, RetryAfter(response.Header.Get("Retry-After"), c.opts.Now()), fmt.Sprintf("HTTP %d", status))
 			continue
 		}
@@ -387,6 +428,13 @@ func encodeBody(call Call) ([]byte, string, error) {
 		return []byte(call.Form.Encode()), "application/x-www-form-urlencoded", nil
 	}
 	return nil, "", nil
+}
+
+// unsure is the error for a request sent once that got no answer: it is not sent again,
+// because it may have been taken.
+func unsure(name, method, address string, err error) *errs.Error {
+	return errs.APIf("%s: %s %s failed: %v", name, method, pathOf(address), err).
+		WithHint("it was not sent again, in case it was taken: look before repeating it")
 }
 
 func retryable(err error) bool {

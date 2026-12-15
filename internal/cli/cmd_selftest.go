@@ -93,6 +93,8 @@ func selfTestCases() []selfTestCase {
 		{args: words("xdr alerts --device {device} --include-resolved"), needs: device},
 		{args: words("xdr vulns {device}"), needs: device},
 		{args: words("xdr timeline {device} --since 1h --endpoint"), needs: device},
+		// 203.0.113.7 is an address kept for documentation: the query runs, and finds nothing.
+		{args: words("xdr pivot ip 203.0.113.7 --since 1d --endpoint")}, {args: words("xdr pivot ip 203.0.113.7 --since 1d")},
 		{args: words("xdr timeline {device} --since 1h --type process,network"), needs: device},
 		{args: words("xdr vulns {device} --sort severity:desc --sort cvss:desc"), needs: device},
 		{args: words("devices check {device}"), needs: device}, {args: words("devices show {device}"), needs: device},

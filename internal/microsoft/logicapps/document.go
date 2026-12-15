@@ -27,6 +27,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
@@ -223,7 +224,7 @@ func Load(path string) (Document, error) {
 // by whatever writes it; NaN and the infinities, which JSON has no number for, are
 // float64.
 func Parse(source, from, defaultName string) (Document, error) {
-	if strip(source) == "" {
+	if util.PythonStrip(source) == "" {
 		return Document{}, errs.Inputf("Logic App definition %s is empty", from)
 	}
 	parsed, err := jsontext.Loads(TokenSafeJSON(source))

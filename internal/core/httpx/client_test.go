@@ -136,6 +136,88 @@ func TestConnectionErrorsAreRetried(t *testing.T) {
 	}
 }
 
+func TestARequestSentOnceIsNotSentAgainAfterAnError(t *testing.T) {
+	for _, status := range []int{408, 500, 502, 503, 504} {
+		c, transport, slept := client(t, func(*http.Request) httpfake.Reply {
+			return httpfake.GraphError(status, "Busy", "busy")
+		}, Options{})
+		_, err := c.Do(context.Background(), http.MethodPost, "/comments", Call{JSON: map[string]any{"comment": "x"}, Once: true})
+		if found := errs.As(err); found == nil || found.Status != status {
+			t.Fatalf("%d: error %v", status, err)
+		}
+		if len(transport.Seen()) != 1 || len(*slept) != 0 {
+			t.Fatalf("%d: sent %d times, waits %v", status, len(transport.Seen()), *slept)
+		}
+	}
+}
+
+func TestARequestSentOnceIsNotSentAgainWithNoAnswer(t *testing.T) {
+	c, transport, slept := client(t, func(*http.Request) httpfake.Reply {
+		return httpfake.Reply{Err: &netError{}}
+	}, Options{})
+	_, err := c.Do(context.Background(), http.MethodPost, "/comments", Call{JSON: map[string]any{"comment": "x"}, Once: true})
+	if !errs.Is(err, errs.API) || !strings.Contains(err.Error(), "Graph: POST /comments failed: ") {
+		t.Fatalf("error %v", err)
+	}
+	if errs.HintOf(err) != "it was not sent again, in case it was taken: look before repeating it" {
+		t.Fatalf("hint %q", errs.HintOf(err))
+	}
+	if len(transport.Seen()) != 1 || len(*slept) != 0 {
+		t.Fatalf("sent %d times, waits %v", len(transport.Seen()), *slept)
+	}
+}
+
+func TestARequestSentOnceIsSentAgainWhenItWasNotTaken(t *testing.T) {
+	calls := 0
+	c, transport, slept := client(t, func(*http.Request) httpfake.Reply {
+		calls++
+		if calls == 1 {
+			reply := httpfake.GraphError(429, "TooManyRequests", "slow down")
+			reply.Headers = map[string]string{"Retry-After": "2"}
+			return reply
+		}
+		return httpfake.JSON(map[string]any{"ok": true})
+	}, Options{})
+	sent, err := c.Do(context.Background(), http.MethodPost, "/comments", Call{JSON: map[string]any{"comment": "x"}, Once: true})
+	if err != nil || sent["ok"] != true {
+		t.Fatalf("sent %v, error %v", sent, err)
+	}
+	if len(transport.Seen()) != 2 || len(*slept) != 1 || (*slept)[0] != 2*time.Second {
+		t.Fatalf("sent %d times, waits %v", len(transport.Seen()), *slept)
+	}
+}
+
+func TestARequestSentOnceStillGivesUpOn429s(t *testing.T) {
+	c, transport, _ := client(t, func(*http.Request) httpfake.Reply {
+		return httpfake.GraphError(429, "TooManyRequests", "slow down")
+	}, Options{MaxAttempts: 3})
+	_, err := c.Do(context.Background(), http.MethodPost, "/comments", Call{JSON: map[string]any{"comment": "x"}, Once: true})
+	if found := errs.As(err); found == nil || found.Status != 429 {
+		t.Fatalf("error %v", err)
+	}
+	if len(transport.Seen()) != 3 {
+		t.Fatalf("sent %d times", len(transport.Seen()))
+	}
+}
+
+func TestARequestSentOnceIsSentAgainWithANewTokenAfterA401(t *testing.T) {
+	issued := &tokens{}
+	calls := 0
+	c, transport, _ := client(t, func(*http.Request) httpfake.Reply {
+		calls++
+		if calls == 1 {
+			return httpfake.GraphError(401, "InvalidAuthenticationToken", "expired")
+		}
+		return httpfake.JSON(map[string]any{"ok": true})
+	}, Options{Token: issued.source()})
+	if _, err := c.Do(context.Background(), http.MethodPost, "/comments", Call{JSON: map[string]any{"comment": "x"}, Once: true}); err != nil {
+		t.Fatal(err)
+	}
+	if len(transport.Seen()) != 2 || issued.refreshed != 1 {
+		t.Fatalf("sent %d times, refreshed %d", len(transport.Seen()), issued.refreshed)
+	}
+}
+
 type netError struct{}
 
 func (*netError) Error() string   { return "connection reset by peer" }
@@ -185,6 +267,77 @@ func TestErrorBodiesOfEveryShapeAreRead(t *testing.T) {
 				t.Fatalf("got %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestAtlassiansErrorBodiesAreRead(t *testing.T) {
+	cases := []struct {
+		name string
+		body any
+		want string
+	}{
+		{"jira", map[string]any{"errorMessages": []any{"Issue does not exist", "or is hidden"}}, "Issue does not exist; or is hidden"},
+		{"confluence", map[string]any{"errors": []any{map[string]any{"status": 404, "title": "Not Found", "detail": "no such page"}}},
+			"Not Found: no such page"},
+		{"a field", map[string]any{"errors": map[string]any{"summary": "required"}}, "summary: required"},
+		{"a field and nothing else", map[string]any{"errorMessages": []any{}, "errors": map[string]any{"assignee": "cannot be assigned", "odd": 7}},
+			"assignee: cannot be assigned"},
+		{"a message and a field", map[string]any{"errorMessages": []any{"No"}, "errors": map[string]any{"reason": "Reason is required."}},
+			"No; reason: Reason is required."},
+		{"nothing said", map[string]any{"errorMessages": []any{}, "errors": map[string]any{}}, "Not Found"},
+		{"nothing readable", map[string]any{"errorMessages": []any{7}, "errors": []any{}}, "Not Found"},
+		// A map has no order, and Jira's fields are said in the order it sent them.
+		{"fields in the order sent", []byte(`{"errors": {"summary": "required", "assignee": "cannot be assigned", "summary": "is required"}}`),
+			"summary: is required; assignee: cannot be assigned"},
+		{"messages that are not a list", map[string]any{"errorMessages": "No", "errors": map[string]any{"summary": "required"}}, "summary: required"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _, _ := client(t, func(*http.Request) httpfake.Reply { return httpfake.Status(404, tc.body) }, Options{})
+			_, err := c.Get(context.Background(), "/x", nil)
+			if err == nil || err.Error() != "Graph: HTTP 404: "+tc.want {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestABareJSONArrayIsReadAsAList(t *testing.T) {
+	c, transport, _ := client(t, func(*http.Request) httpfake.Reply {
+		return httpfake.JSON([]any{map[string]any{"accountId": "acc1"}, "odd"})
+	}, Options{})
+	found, err := c.GetList(context.Background(), "/people", url.Values{"query": {"ana b"}})
+	if err != nil || len(found) != 2 || found[1] != "odd" {
+		t.Fatalf("found %v, error %v", found, err)
+	}
+	if first, ok := found[0].(map[string]any); !ok || first["accountId"] != "acc1" {
+		t.Fatalf("found %v", found)
+	}
+	seen := transport.Seen()[0]
+	if seen.Method != http.MethodGet || !strings.HasSuffix(seen.URL.String(), "/people?query=ana%20b") {
+		t.Fatalf("sent %s %s", seen.Method, seen.URL)
+	}
+}
+
+func TestAListThatIsNotOneIsAnError(t *testing.T) {
+	answering := func(reply httpfake.Reply) *Client {
+		c, _, _ := client(t, func(*http.Request) httpfake.Reply { return reply }, Options{})
+		return c
+	}
+	_, err := answering(httpfake.JSON(map[string]any{"values": []any{}})).GetList(context.Background(), "/people", nil)
+	if !errs.Is(err, errs.API) || err.Error() != "Graph: GET /people did not return a JSON array" {
+		t.Fatalf("error %v", err)
+	}
+	_, err = answering(httpfake.JSON(httpfake.Text{Content: "not json"})).GetList(context.Background(), "/people", nil)
+	if found := errs.As(err); found == nil || found.Message != "Graph: GET /people did not return JSON" || found.Status != 200 {
+		t.Fatalf("error %v", err)
+	}
+	_, err = answering(httpfake.Status(404, map[string]any{"errorMessages": []any{"No project"}})).GetList(context.Background(), "/people", nil)
+	if found := errs.As(err); found == nil || found.Status != 404 || !strings.Contains(found.Message, "No project") {
+		t.Fatalf("error %v", err)
+	}
+	if _, err := answering(httpfake.JSON([]any{})).GetList(context.Background(), "https://evil.example.test/people", nil); !errs.Is(err, errs.API) {
+		t.Fatalf("a list was asked of another host: %v", err)
 	}
 }
 

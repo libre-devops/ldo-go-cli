@@ -34,9 +34,11 @@ Security issues are the exception: report those privately, as described in
      client, and renders: no logic.
 2. Library packages return `errs` errors with a hint saying what to do, and never exit or
    print. Only `internal/cli` turns errors into messages and exit codes.
-3. Everything reads. A new command that writes to a tenant or an instance needs discussion
-   in an issue first. Secrets come from the environment, never the config file or the
-   command line.
+3. Everything reads, apart from `az use`, `terraform sort` and `docs`, `logicapp export`, and
+   the few commands that change a tenant or a site, which only say what they would change
+   until they are given `--write` (the README names them). A new command that writes to a
+   tenant or an instance needs discussion in an issue first. Secrets come from the
+   environment, never the config file or the command line.
 4. Never log or print an access token. `auth.AccessToken`, and every credential type, keep
    the secret out of `String` and `GoString`; keep it that way.
 5. Data goes to stdout, and notes, warnings and errors go to stderr, through

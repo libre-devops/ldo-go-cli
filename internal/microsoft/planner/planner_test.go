@@ -2,6 +2,7 @@ package planner
 
 import (
 	"context"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -40,5 +41,20 @@ func TestPlansByNameAndTheirMistakes(t *testing.T) {
 	}
 	if cut(strings.Repeat("é", 300)) != strings.Repeat("é", TitleLimit) {
 		t.Error("a title is cut by characters")
+	}
+}
+
+func TestATaskIsRaisedOnceWhateverTheAnswer(t *testing.T) {
+	httpClient, transport := httpfake.Client(func(*http.Request) httpfake.Reply {
+		return httpfake.GraphError(503, "ServiceUnavailable", "busy")
+	})
+	client, _ := New(microsoft.API{Tokens: &tokenfake.Provider{}, TenantID: "t", Cloud: microsoft.Public, HTTPClient: httpClient})
+	_, err := client.CreateTask(context.Background(), "plan0000000000000000000001", "bucket00000000000000000001", "Patch the hosts", "")
+	if found := errs.As(err); found == nil || found.Status != 503 {
+		t.Fatalf("error %v", err)
+	}
+	// A task made twice is two tasks: a 503 may mean it was made.
+	if len(transport.Seen()) != 1 {
+		t.Fatalf("sent %d times", len(transport.Seen()))
 	}
 }

@@ -35,6 +35,10 @@ import (
 // Retention is how far back Advanced Hunting keeps device events.
 const Retention = 30 * 24 * time.Hour
 
+// retentionSlack is how much further back than that a window may start and still count as
+// inside it.
+const retentionSlack = 5 * time.Minute
+
 // MaxEvents is the most rows one hunting query returns; DefaultLimit the events asked for.
 const (
 	MaxEvents    = 100000
@@ -192,9 +196,10 @@ func ReadTimeline(device string, result render.QueryResult, limit int) Timeline 
 }
 
 // OutsideRetention reports whether the window reaches back past what Advanced Hunting
-// keeps (or has no start).
+// keeps (or has no start). A window is worked out a moment before it is checked, so one of
+// exactly the time kept (--since 30d) is given retentionSlack and is not past it.
 func OutsideRetention(window timewindow.Window, now time.Time) bool {
-	return window.Start.IsZero() || window.Start.Before(now.Add(-Retention))
+	return window.Start.IsZero() || window.Start.Before(now.Add(-Retention-retentionSlack))
 }
 
 // deviceNames are the names to match, lower case: an FQDN and its host name, or a host

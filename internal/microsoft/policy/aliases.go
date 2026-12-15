@@ -11,6 +11,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 )
 
@@ -227,7 +228,7 @@ func FromProvider(provider any, wanted []string) []*ResourceType {
 func providerType(name string, entry object) *ResourceType {
 	capabilities := []string{}
 	for _, part := range strings.Split(textOf(entry, "capabilities"), ",") {
-		if trimmed := strip(part); trimmed != "" {
+		if trimmed := util.PythonStrip(part); trimmed != "" {
 			capabilities = append(capabilities, trimmed)
 		}
 	}

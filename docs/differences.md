@@ -37,7 +37,9 @@ thousands of generated inputs each, and the cases both tools share
   `json_output.json` does. Where a file is written back (a Logic App export), the order is
   kept.
 - **Times.** A timestamp ends in `Z` (`2026-09-24T12:00:00Z`), where Python's `isoformat()`
-  writes `+00:00`. Both are RFC 3339 in UTC.
+  writes `+00:00`. Both are RFC 3339 in UTC. It is written to the second, so a fraction of
+  a second the service sent is dropped, where the Python keeps it
+  (`2026-09-24T12:00:00.123456+00:00`): `xdr pivot`'s `first_seen` and `last_seen` show it.
 - **Characters outside ASCII** are written as they are (`Zürich`), where the Python `ldo`
   writes them as `\u00fc` escapes when its output is piped. Both are the same JSON.
 
@@ -136,6 +138,33 @@ thousands of generated inputs each, and the cases both tools share
   (`2026-01-31` or `20260131`), a time to the microsecond (a longer fraction is cut), and
   `Z` or an offset. The rarer forms Python's `fromisoformat` also takes, such as a week date
   (`2026-W05-6`), fail the evaluation.
+
+## Commands that write
+
+`xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag`, `jira assign`,
+`transition`, `label` and `comment`, and `pim activate` and `deactivate` plan, refuse, send
+and report as the Python's do: the same table, notes, warnings, exit codes and requests, and
+the incident commands pass the cases both tools share. What differs:
+
+- **An option a command needs.** One left out is refused as `invalid value for --to: --to is
+  required`, where Typer says `Missing option '--to'`, and `give one of --to, --me or
+  --nobody` comes without Typer's `Invalid value:` before it. Both exit 2. These are checked
+  by the command, after `-o`, `--sort` and `--max-changes`, so with two mistakes at once the
+  one named can differ.
+- **How a request is written.** A JSON body is compact, and Jira's query parameters go in
+  alphabetical order; the names and values are the Python's.
+- **Odd input.** An incident id of more than 4,300 digits stops the Python with a traceback
+  and is sent by `ldo-go`. A Jira key with a letter Go and Python put into upper case
+  differently (`opß-1`) is asked for as `OPSS-1` by the Python and refused as no key here.
+  Jira's `errorMessages` as anything but a list is passed over, and the errors it names by
+  field are still shown.
+- **PIM.** The object id of whoever is signed in is read from a token for the resource the
+  Resource Manager client itself uses, where the Python asks for the same address without
+  its last `/`: the same sign-in either way. Three messages quote what was given in double
+  quotes where the Python uses single ones (`cannot read the duration "soon"`, `not an
+  object id: "..."`, and the reason a scope is no Azure scope), and `--for` in another
+  script's digits (`²h`) is refused as a duration that cannot be read, where the Python says
+  it has no unit.
 
 ## Logs
 

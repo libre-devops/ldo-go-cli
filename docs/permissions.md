@@ -16,6 +16,7 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `xdr` machines, alerts, vulns, indicators, `--defender`, `--tag`, `--device-group` | Defender | the read permissions, or a Defender role | yes, through your Defender role |
 | `xdr hunt`, `graph hunt`, `devices av-signature` | Graph | `ThreatHunting.Read.All`, and a Defender XDR role | no; `--endpoint` does, for the device tables |
 | `xdr incidents ...` | Graph | `SecurityIncident.Read.All`, and a role such as Security Reader | no |
+| `xdr incidents assign`, `status`, `classify`, `close`, `comment`, `tag` with `--write` | Graph | `SecurityIncident.ReadWrite.All`, and a role such as Security Operator | no |
 | `xdr detections ...` | Graph (beta) | `CustomDetection.Read.All`, and a Defender XDR role | only when an admin consents it for the Azure CLI's app |
 | `graph get ...` | Graph | whatever the path reads | directory, users, groups, devices, apps: yes |
 | `azure ...`, `azure automation ...`, `logicapp export` | ARM | Reader | yes |
@@ -23,6 +24,7 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `planner plans`, `buckets`, `tasks` | Graph | `Tasks.Read`, or `Group.Read.All` for group plans | yes, for group plans |
 | `planner add-news --write`, `add-rollup --write` | Graph | `Tasks.ReadWrite` (and `ServiceMessage.Read.All`) | no |
 | `jira ...`, `confluence ...` | Atlassian | an API token, reading what its account may in Jira's and Confluence's own permissions | yes |
+| `jira assign`, `transition`, `label`, `comment` with `--write` | Atlassian | the same token, and the project's own permission for the change: Assign Issues, Transition Issues, Edit Issues or Add Comments | yes |
 | `xdr analyzer`, `xdr detections check` and `test`, `xdr hunts test`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
 | `logicapp validate` | ARM | `Microsoft.Logic/locations/workflows/validate/action` (Logic App Contributor) | yes |
 | `keyvault expiry` | Key Vault | Key Vault Reader, and a firewall that lets you in | yes |
@@ -30,6 +32,7 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `pim ... --azure` | ARM | Reader at the scope; Entra ID P2 | yes |
 | `pim ... --entra` | Graph | `RoleEligibilitySchedule.Read.Directory`, `RoleAssignmentSchedule.ReadWrite.Directory`, `RoleManagementPolicy.Read.Directory` | no |
 | `pim ... --groups` | Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `RoleManagementPolicy.Read.AzureADGroup` | no |
+| `pim activate`, `deactivate` with `--write` | ARM or Graph | being eligible for the role, and what the row above for its area lists: nothing more | Azure roles: yes; Entra roles and groups: no |
 
 For a "no", sign in through [your own app registration](authentication.md#your-own-app-registration)
 with an `interactive` or `device-code` profile, or use an automation identity granted the

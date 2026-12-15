@@ -178,15 +178,15 @@ func addressSpan(found any) (span, error) {
 	if err != nil {
 		return span{}, err
 	}
-	written := strip(text)
+	written := util.PythonStrip(text)
 	if written == "" {
 		return span{}, failure("ipRangeContains() was given an empty range")
 	}
 	unreadable := failure("ipRangeContains() cannot read %s as an address range", util.PythonRepr(written))
 	var read span
 	if start, stop, ranged := strings.Cut(written, "-"); ranged {
-		first, firstErr := netip.ParseAddr(strip(start))
-		last, lastErr := netip.ParseAddr(strip(stop))
+		first, firstErr := netip.ParseAddr(util.PythonStrip(start))
+		last, lastErr := netip.ParseAddr(util.PythonStrip(stop))
 		if firstErr != nil || lastErr != nil {
 			return span{}, unreadable
 		}
@@ -255,7 +255,7 @@ func ParseTime(found any) (time.Time, error) {
 	if !ok {
 		return time.Time{}, failure("%s is not a date and time", kind(found))
 	}
-	moment, ok := isoTime(longerFrac.ReplaceAllString(strip(text), "$1"))
+	moment, ok := isoTime(longerFrac.ReplaceAllString(util.PythonStrip(text), "$1"))
 	if !ok {
 		return time.Time{}, failure("%s is not an ISO 8601 date and time", util.PythonRepr(text))
 	}

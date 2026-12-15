@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 )
 
 // FromResponse is an API error for a failed response, from the service's error body when
@@ -19,7 +21,7 @@ import (
 func FromResponse(name string, response *http.Response, body []byte, hints map[string]string) *errs.Error {
 	var decoded any
 	_ = json.Unmarshal(body, &decoded)
-	code, message, requestID := errorFields(decoded)
+	code, message, requestID := errorFields(decoded, body)
 	if requestID == "" {
 		requestID = response.Header.Get("request-id")
 	}
@@ -69,10 +71,11 @@ func FromResponse(name string, response *http.Response, body []byte, hints map[s
 // errorFields is the (code, message, request id) of an error body, in the shapes
 // services send: Graph, Defender, ARM and Key Vault send {"error": {"code", "message"}};
 // the Entra token endpoint {"error": "<code>", "error_description": "..."}; Jira
-// {"errorMessages": [...]}, and Confluence {"errors": [{"title", "detail"}]}. Kusto and
-// Log Analytics nest the specific reason in "innererror", which is taken instead
-// (kustoFields).
-func errorFields(body any) (code, message, requestID string) {
+// {"errorMessages": [...], "errors": {"<field>": "..."}}, and Confluence
+// {"errors": [{"title", "detail"}]}. Kusto and Log Analytics nest the specific reason in
+// "innererror", which is taken instead (kustoFields). raw is the body as it was sent, for
+// the order of what Jira says of each field.
+func errorFields(body any, raw []byte) (code, message, requestID string) {
 	object, ok := body.(map[string]any)
 	if !ok {
 		return "", "", ""
@@ -95,7 +98,7 @@ func errorFields(body any) (code, message, requestID string) {
 		first, _, _ := strings.Cut(strings.TrimSpace(description), "\n")
 		return value, strings.TrimSpace(first), ""
 	}
-	return "", atlassianMessage(object), ""
+	return "", atlassianMessage(object, raw), ""
 }
 
 var (
@@ -141,13 +144,27 @@ func kustoFields(failure map[string]any) (code, message string) {
 	return code, message
 }
 
-func atlassianMessage(body map[string]any) string {
-	if messages, ok := body["errorMessages"].([]any); ok && len(messages) > 0 {
-		var parts []string
-		for _, message := range messages {
-			parts = append(parts, fmt.Sprint(message))
+// atlassianMessage is what Jira or Confluence said was wrong: Jira's general messages,
+// then what it says of each field, under the field's name and in the order it was sent;
+// else the title and detail of Confluence's first error. Empty when nothing was said.
+func atlassianMessage(body map[string]any, raw []byte) string {
+	var said []string
+	messages, _ := body["errorMessages"].([]any)
+	for _, message := range messages {
+		if text, isText := message.(string); isText {
+			said = append(said, text)
 		}
-		return strings.Join(parts, "; ")
+	}
+	if reasons, ok := body["errors"].(map[string]any); ok {
+		// Jira says what is wrong with a field under the field's name.
+		for _, name := range keysAsSent(raw, "errors") {
+			if why, isText := reasons[name].(string); isText {
+				said = append(said, name+": "+why)
+			}
+		}
+	}
+	if len(said) > 0 {
+		return strings.Join(said, "; ")
 	}
 	if errors, ok := body["errors"].([]any); ok && len(errors) > 0 {
 		if first, isObject := errors[0].(map[string]any); isObject {
@@ -161,6 +178,28 @@ func atlassianMessage(body map[string]any) string {
 		}
 	}
 	return ""
+}
+
+// keysAsSent is the keys of the object under name in a JSON object's text, each once, in
+// the order they were written: a decoded map has no order, and the one a service chose is
+// the one a person reads.
+func keysAsSent(raw []byte, name string) []string {
+	decoded, _ := yamltext.Decode(raw, true)
+	object, _ := decoded.(yamltext.Ordered)
+	var inner yamltext.Ordered
+	for _, pair := range object {
+		if pair.Key == name {
+			// A name written twice holds what was written last, as the decoded map does.
+			inner, _ = pair.Value.(yamltext.Ordered)
+		}
+	}
+	var keys []string
+	for _, pair := range inner {
+		if !slices.Contains(keys, pair.Key) {
+			keys = append(keys, pair.Key)
+		}
+	}
+	return keys
 }
 
 // Readable is one readable line from a service error message.

@@ -91,6 +91,10 @@ func (d DecodedToken) Principal() string {
 	return ""
 }
 
+// ObjectID is the directory object the token is for (oid): a user's or an app's own id in
+// the tenant, or empty.
+func (d DecodedToken) ObjectID() string { return d.text("oid") }
+
 // AppID is the client application that asked for the token.
 func (d DecodedToken) AppID() string {
 	if value := d.text("appid"); value != "" {

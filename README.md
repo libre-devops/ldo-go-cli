@@ -22,9 +22,11 @@ platform work.
 
 ---
 
-`ldo-go` is a fast, read-only command line for Microsoft (Entra ID, Defender XDR, Intune,
-Azure, Graph, PIM, Logic Apps), ServiceNow, Jira and Confluence, with helpers for Terraform
-modules. It signs in as you, and can read only what you can.
+`ldo-go` is a fast command line for Microsoft (Entra ID, Defender XDR, Intune, Azure, Graph,
+PIM, Logic Apps), ServiceNow, Jira and Confluence, with helpers for Terraform modules. It
+signs in as you, and can read only what you can. It reads unless told otherwise: the few
+commands that change a tenant or a site only say what they would do until they are given
+`--write`.
 
 It is the Go port of [`ldo`](https://github.com/libre-devops/ldo-cli), the Python
 original, and an experiment in how far a port gets: the Python `ldo` is the reference. The
@@ -46,20 +48,20 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go devices` | check a list of devices across Entra, Defender and Intune, watch until they are all there, show one, read Defender Antivirus versions | [devices](docs/devices.md) |
 | `ldo-go entra` | devices and whether they are in a group, users, groups, roles, sign-ins, app credentials, Conditional Access; tokens | [entra](docs/entra.md) |
 | `ldo-go intune` | managed devices: compliance, last sync, owner | [entra](docs/entra.md) |
-| `ldo-go xdr` | Defender machines, alerts, vulnerabilities, indicators, Advanced Hunting, a device's timeline, custom detection rules (their export to YAML, checking continuous rules against Defender's limits, and testing them offline in the Kusto emulator), hunting queries kept as files (tested offline the same way), MDE Client Analyzer results | [defender](docs/defender.md) |
-| `ldo-go xdr incidents` | the Defender XDR queue, Sentinel's included: top, latest, between days, summary | [defender](docs/defender.md#incidents-sentinels-included) |
+| `ldo-go xdr` | Defender machines, alerts, vulnerabilities, indicators, Advanced Hunting, a device's timeline, where an address, a hash or a user has been seen, custom detection rules (their export to YAML, checking continuous rules against Defender's limits, and testing them offline in the Kusto emulator), hunting queries kept as files (tested offline the same way), MDE Client Analyzer results | [defender](docs/defender.md) |
+| `ldo-go xdr incidents` | the Defender XDR queue, Sentinel's included: top, latest, between days, summary; and with `--write`, assign, classify, close, comment on and tag incidents | [defender](docs/defender.md#incidents-sentinels-included) |
 | `ldo-go graph` | any Graph GET, objects by name, `whoami`, a Graph token, hunting | [graph](docs/graph.md) |
 | `ldo-go azure` | subscriptions, Resource Graph, role assignments, Defender for Cloud, splitting resource ids into their parts | [azure](docs/azure.md) |
 | `ldo-go azure policy` | Azure Policy offline: fetch aliases, evaluate a definition against resources (what Azure would deny, audit or change, and why), and test definitions case by case | [azure policy](docs/azure-policy.md) |
 | `ldo-go azure automation` | Automation accounts: runbook jobs, and each job's logs and output | [azure](docs/azure.md#automation) |
 | `ldo-go keyvault` | secrets, certificates and keys close to expiry | [azure](docs/azure.md#key-vault) |
 | `ldo-go logs` | KQL against a Log Analytics or Sentinel workspace, and which tables are receiving data | [azure](docs/azure.md#log-analytics) |
-| `ldo-go pim` | eligible, active and standing access, requests, approvals, activation settings | [pim](docs/pim.md) |
+| `ldo-go pim` | eligible, active and standing access, requests, approvals, activation settings; and with `--write`, activate and deactivate your own roles | [pim](docs/pim.md) |
 | `ldo-go logicapp` | offline checks and runs, export and validation for Consumption Logic Apps and Sentinel playbooks | [logic apps](docs/logic-apps.md) |
 | `ldo-go snow` | ServiceNow: sign in, whoami, the instance, applications, a token | [servicenow](docs/servicenow.md) |
 | `ldo-go news` | Microsoft 365 Message Center: posts by date, service and category, one post as Markdown | [message center](docs/message-center.md) |
 | `ldo-go planner` | Microsoft Planner: plans, buckets, tasks, and a task for each Message Center post, or one a month summing them up | [message center](docs/message-center.md#raising-tasks) |
-| `ldo-go jira` | Jira Cloud: issues by JQL or project, one issue with its description as Markdown, projects | [atlassian](docs/atlassian.md) |
+| `ldo-go jira` | Jira Cloud: issues by JQL or project, one issue with its description as Markdown, projects; assign, transition, label and comment on issues, with `--write` | [atlassian](docs/atlassian.md) |
 | `ldo-go confluence` | Confluence Cloud: spaces, pages, one page as Markdown, CQL search | [atlassian](docs/atlassian.md) |
 | `ldo-go terraform` | a Terraform module's variables and outputs in name order, and its README from HEADER.md and terraform-docs | [terraform](docs/terraform.md) |
 | `ldo-go az` | switch the Azure CLI between profiles | [signing in](docs/authentication.md) |

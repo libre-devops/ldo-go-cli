@@ -2,6 +2,10 @@ package pim
 
 import (
 	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"net/http"
 	"net/url"
 	"sort"
 	"strings"
@@ -19,7 +23,8 @@ import (
 // Entra ID P2 or ID Governance. "Mine" views are asked at the root scope with ARM's own
 // filters (asTarget(), asRequestor(), asApprover()); a named principal is asked per
 // subscription with assignedTo(), which includes roles held through a group and those
-// inherited from above.
+// inherited from above. Everything here reads but Change, which sends the one request that
+// activates or deactivates a role of the signed-in user's own.
 
 // The API versions PIM for Azure resources is read at.
 const (
@@ -120,6 +125,83 @@ func (c *AzureClient) Settings(ctx context.Context, role, scope string) (Setting
 	}
 	rules := fields.Objects(fields.Map(items[0]["properties"])["effectiveRules"])
 	return SettingsFromRules("azure", role, checked, rules), nil
+}
+
+// Standings is where each of roles (Azure roles, by name) stands at scope for the
+// signed-in user, in the order given, a role named twice given once.
+//
+// Their eligible and active roles are read once for all of them. With activating their
+// requests are read too, to find one that is waiting, and the settings of each role that
+// an activation would be planned for.
+func (c *AzureClient) Standings(ctx context.Context, roles []string, scope string, activating bool) ([]Standing, error) {
+	checked, err := checkScope(scope)
+	if err != nil {
+		return nil, err
+	}
+	var listed Listed
+	if listed.Eligible, err = c.Eligible(ctx, "", nil); err != nil {
+		return nil, err
+	}
+	if listed.Active, err = c.Active(ctx, "", nil); err != nil {
+		return nil, err
+	}
+	if activating {
+		if listed.Requests, err = c.Requests(ctx, false, "", nil); err != nil {
+			return nil, err
+		}
+	}
+	seen := map[string]bool{}
+	var found []Standing
+	for _, role := range roles {
+		one, err := AzureStanding(util.PythonStrip(role), checked, listed)
+		if err != nil {
+			return nil, err
+		}
+		key := strings.ToLower(one.RoleID)
+		if seen[key] {
+			continue
+		}
+		if activating && NeedsSettings(one) {
+			settings, err := c.Settings(ctx, one.Role, one.Place)
+			if err != nil {
+				return nil, err
+			}
+			one.Settings = &settings
+		}
+		seen[key] = true
+		found = append(found, one)
+	}
+	return found, nil
+}
+
+// Change sends the request planned holds (see PlanChange) for an Azure role, and gives
+// the status it came back with: Provisioned for one that took effect, PendingApproval for
+// one that waits. It is sent once, under a name made for it: after a timeout it is not
+// sent again, in case it was taken.
+func (c *AzureClient) Change(ctx context.Context, planned Plan) (string, error) {
+	if planned.Standing.Area != "azure" {
+		return "", errors.New("only an Azure role's request goes through Resource Manager")
+	}
+	scope, err := checkScope(planned.Standing.Place)
+	if err != nil {
+		return "", err
+	}
+	answer, err := c.API.Do(ctx, http.MethodPut, scope+"/"+authorization+"/roleAssignmentScheduleRequests/"+newUUID(), httpx.Call{
+		Params: url.Values{"api-version": {PIMAPI}}, JSON: requestBody(planned), AllowEmpty: true, Once: true})
+	if err != nil {
+		return "", explain(err)
+	}
+	return fields.Text(fields.Map(answer["properties"]), "status"), nil
+}
+
+// newUUID is a random (version 4) UUID, for a request's name.
+func newUUID() string {
+	var raw [16]byte
+	// crypto/rand.Read never fails: it panics rather than hand back weak bytes.
+	_, _ = rand.Read(raw[:])
+	raw[6] = raw[6]&0x0f | 0x40
+	raw[8] = raw[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", raw[0:4], raw[4:6], raw[6:8], raw[8:10], raw[10:16])
 }
 
 func (c *AzureClient) instances(ctx context.Context, collection, state, principalID string, scopes []string) ([]Assignment, error) {

@@ -4,33 +4,17 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // Text as Python's str works on it, where Go's strings package would differ: what counts
 // as white space, upper and lower case past the one-to-one, and places counted in
 // characters.
 
-// isSpace reports whether a character is white space to Python's str.isspace, strip and
-// split: the usual ones, the information separators U+001C to U+001F, and Unicode's
-// spaces.
-func isSpace(char rune) bool {
-	switch {
-	case char >= 0x09 && char <= 0x0d, char >= 0x1c && char <= 0x20, char == 0x85, char == 0xa0,
-		char == 0x1680, char >= 0x2000 && char <= 0x200a, char == 0x2028, char == 0x2029,
-		char == 0x202f, char == 0x205f, char == 0x3000:
-		return true
-	}
-	return false
-}
-
-// strip is text.strip(): text without the white space at its ends.
-func strip(text string) string {
-	return strings.TrimFunc(text, isSpace)
-}
-
 // splitSpaces is text.split(): its words, split on runs of white space.
 func splitSpaces(text string) []string {
-	return strings.FieldsFunc(text, isSpace)
+	return strings.FieldsFunc(text, util.PythonSpace)
 }
 
 // runeCount is len(text): how many characters it has.

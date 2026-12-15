@@ -201,6 +201,7 @@ func logicappValidate(rt *Runtime) *cobra.Command {
 	command.Flags().StringVar(&location, "location", "", "Region, e.g. uksouth. Default: the resource group's.")
 	command.Flags().StringVar(&name, "name", "", "Workflow name for the call. Default: from the file.")
 	command.Flags().StringVarP(&subscription, "subscription", "s", "", "Subscription id. Default: the profile's, or its only one.")
-	common.AddOutput(command, false)
+	// One row, but --sort and --unique all the same: the Python ldo's validate takes them.
+	common.AddOutput(command, true)
 	return command
 }

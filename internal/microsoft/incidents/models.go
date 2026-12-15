@@ -124,6 +124,12 @@ type Incident struct {
 	Tags           []string
 	Alerts         []Alert
 	Raw            fields.Object
+	// What changing an incident reads: the tags people gave it (Tags has Defender's own
+	// too), why it was resolved, its comments' text, and the incident it was merged into.
+	CustomTags       []string
+	ResolvingComment string
+	Comments         []string
+	RedirectedTo     string
 }
 
 // Open reports whether the incident is still open (active, in progress, or awaiting
@@ -172,21 +178,32 @@ func (i Incident) Users() []string {
 
 // IncidentFrom is an incident as Graph returns it, with its alerts when expanded.
 func IncidentFrom(record fields.Object) Incident {
-	var tags []string
-	for _, key := range []string{"customTags", "systemTags"} {
-		for _, tag := range fields.Items(record[key]) {
-			tags = append(tags, fields.String(tag))
-		}
-	}
+	custom := tagsOf(record, "customTags")
 	var alerts []Alert
 	for _, alert := range fields.Objects(record["alerts"]) {
 		alerts = append(alerts, AlertFrom(alert))
+	}
+	var comments []string
+	for _, comment := range fields.Objects(record["comments"]) {
+		comments = append(comments, fields.Text(comment, "comment"))
 	}
 	return Incident{
 		ID: fields.Text(record, "id"), Title: fields.Text(record, "displayName"), Severity: fields.Text(record, "severity"),
 		Status: fields.Text(record, "status"), Created: fields.When(record, "createdDateTime"),
 		Updated: fields.When(record, "lastUpdateDateTime"), AssignedTo: fields.Text(record, "assignedTo"),
 		Classification: fields.Text(record, "classification"), Determination: fields.Text(record, "determination"),
-		WebURL: fields.Text(record, "incidentWebUrl"), Tags: tags, Alerts: alerts, Raw: record,
+		WebURL: fields.Text(record, "incidentWebUrl"), Tags: append(slices.Clone(custom), tagsOf(record, "systemTags")...),
+		Alerts: alerts, Raw: record,
+		CustomTags: custom, ResolvingComment: fields.Text(record, "resolvingComment"), Comments: comments,
+		RedirectedTo: fields.Text(record, "redirectIncidentId"),
 	}
+}
+
+// tagsOf is the tags record holds under key, each as text.
+func tagsOf(record fields.Object, key string) []string {
+	var tags []string
+	for _, tag := range fields.Items(record[key]) {
+		tags = append(tags, fields.String(tag))
+	}
+	return tags
 }

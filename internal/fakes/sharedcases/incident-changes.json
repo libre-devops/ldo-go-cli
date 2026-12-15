@@ -1,0 +1,1896 @@
+{
+  "about": "Changing incidents: the Python package's microsoft.incidents.changes (xdr incidents assign, status, classify, close, comment and tag) and the PowerShell module's Set-LdoDefenderIncident, which must agree exactly. limit is the most incidents one run changes unless told, statuses the ones that can be given, and determinations those each classification takes, all in Graph's values. base is an incident as Graph returns it. Each case gives the properties of an incident that differ from base, and what is asked: assigned_to (empty for nobody), status, classification, determination, resolving_comment, add_tags, remove_tags and comment, each left out when it is not asked about. It expects the changes (each a field with the value before and after), the body of the PATCH that makes them (empty when there is nothing to send, its properties in this order), the comment to add (null for none) and the problem that stops the incident being changed at all (empty for none); or the error and its hint (null when it has none), with nothing planned. Each run gives incidents (each base with what differs, its id among it), what is asked, whether to write, the limit when it is not the usual one, and the ids of incidents whose changes the service refuses. It expects each incident's result in order, the requests sent (the method, the incident and the body) and whether a failure stopped it; or the error and its hint, with nothing sent.",
+  "version": 1,
+  "limit": 20,
+  "statuses": [
+    "active",
+    "inProgress",
+    "resolved"
+  ],
+  "determinations": {
+    "truePositive": [
+      "multiStagedAttack",
+      "maliciousUserActivity",
+      "compromisedAccount",
+      "malware",
+      "phishing",
+      "unwantedSoftware",
+      "other"
+    ],
+    "informationalExpectedActivity": [
+      "securityTesting",
+      "lineOfBusinessApplication",
+      "confirmedActivity",
+      "other"
+    ],
+    "falsePositive": [
+      "notMalicious",
+      "notEnoughDataToValidate",
+      "other"
+    ]
+  },
+  "base": {
+    "id": "1",
+    "displayName": "Incident 1",
+    "status": "active",
+    "assignedTo": null,
+    "classification": "unknown",
+    "determination": "unknown",
+    "customTags": [],
+    "systemTags": []
+  },
+  "cases": [
+    {
+      "name": "an owner is given to an incident without one",
+      "incident": {},
+      "asked": {
+        "assigned_to": "ana@example.com"
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": null,
+          "to": "ana@example.com"
+        }
+      ],
+      "body": {
+        "assignedTo": "ana@example.com"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an owner there already is left alone whatever the case of its letters",
+      "incident": {
+        "assignedTo": "Ana@Example.com"
+      },
+      "asked": {
+        "assigned_to": "ana@example.com"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an owner is replaced",
+      "incident": {
+        "assignedTo": "sam@example.com"
+      },
+      "asked": {
+        "assigned_to": "ana@example.com"
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": "sam@example.com",
+          "to": "ana@example.com"
+        }
+      ],
+      "body": {
+        "assignedTo": "ana@example.com"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an owner is trimmed",
+      "incident": {},
+      "asked": {
+        "assigned_to": "  ana@example.com "
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": null,
+          "to": "ana@example.com"
+        }
+      ],
+      "body": {
+        "assignedTo": "ana@example.com"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "letters beyond A to Z are compared as they are written",
+      "incident": {
+        "assignedTo": "\u00c4na@example.com"
+      },
+      "asked": {
+        "assigned_to": "\u00e4na@example.com"
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": "\u00c4na@example.com",
+          "to": "\u00e4na@example.com"
+        }
+      ],
+      "body": {
+        "assignedTo": "\u00e4na@example.com"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an owner is taken away",
+      "incident": {
+        "assignedTo": "ana@example.com"
+      },
+      "asked": {
+        "assigned_to": ""
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": "ana@example.com",
+          "to": null
+        }
+      ],
+      "body": {
+        "assignedTo": null
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "nobody is taken from an incident nobody has",
+      "incident": {},
+      "asked": {
+        "assigned_to": ""
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an owner of spaces is nobody",
+      "incident": {
+        "assignedTo": "ana@example.com"
+      },
+      "asked": {
+        "assigned_to": "   "
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": "ana@example.com",
+          "to": null
+        }
+      ],
+      "body": {
+        "assignedTo": null
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a status is given",
+      "incident": {},
+      "asked": {
+        "status": "inProgress"
+      },
+      "changes": [
+        {
+          "field": "status",
+          "from": "active",
+          "to": "inProgress"
+        }
+      ],
+      "body": {
+        "status": "inProgress"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a status there already is left alone",
+      "incident": {
+        "status": "inProgress"
+      },
+      "asked": {
+        "status": "inProgress"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a resolved incident is reopened",
+      "incident": {
+        "status": "resolved"
+      },
+      "asked": {
+        "status": "active"
+      },
+      "changes": [
+        {
+          "field": "status",
+          "from": "resolved",
+          "to": "active"
+        }
+      ],
+      "body": {
+        "status": "active"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification and its determination are given",
+      "incident": {},
+      "asked": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "changes": [
+        {
+          "field": "classification",
+          "from": "unknown",
+          "to": "truePositive"
+        },
+        {
+          "field": "determination",
+          "from": "unknown",
+          "to": "phishing"
+        }
+      ],
+      "body": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a determination that differs is sent with its classification",
+      "incident": {
+        "classification": "truePositive",
+        "determination": "malware"
+      },
+      "asked": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "changes": [
+        {
+          "field": "determination",
+          "from": "malware",
+          "to": "phishing"
+        }
+      ],
+      "body": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification that differs is sent with its determination",
+      "incident": {
+        "classification": "falsePositive",
+        "determination": "other"
+      },
+      "asked": {
+        "classification": "truePositive",
+        "determination": "other"
+      },
+      "changes": [
+        {
+          "field": "classification",
+          "from": "falsePositive",
+          "to": "truePositive"
+        }
+      ],
+      "body": {
+        "classification": "truePositive",
+        "determination": "other"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification there already is left alone",
+      "incident": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "asked": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification is taken away with its determination",
+      "incident": {
+        "classification": "falsePositive",
+        "determination": "other"
+      },
+      "asked": {
+        "classification": "unknown"
+      },
+      "changes": [
+        {
+          "field": "classification",
+          "from": "falsePositive",
+          "to": "unknown"
+        },
+        {
+          "field": "determination",
+          "from": "other",
+          "to": "unknown"
+        }
+      ],
+      "body": {
+        "classification": "unknown",
+        "determination": "unknown"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an incident with no classification has none to take away",
+      "incident": {},
+      "asked": {
+        "classification": "unknown"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification Graph gives as null is one not set",
+      "incident": {
+        "classification": null,
+        "determination": null
+      },
+      "asked": {
+        "classification": "unknown"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a classification Graph gives as null is given one",
+      "incident": {
+        "classification": null,
+        "determination": null
+      },
+      "asked": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "changes": [
+        {
+          "field": "classification",
+          "from": "unknown",
+          "to": "truePositive"
+        },
+        {
+          "field": "determination",
+          "from": "unknown",
+          "to": "phishing"
+        }
+      ],
+      "body": {
+        "classification": "truePositive",
+        "determination": "phishing"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "closing gives the status, what it was and why",
+      "incident": {},
+      "asked": {
+        "status": "resolved",
+        "classification": "informationalExpectedActivity",
+        "determination": "securityTesting",
+        "resolving_comment": "the red team, as planned"
+      },
+      "changes": [
+        {
+          "field": "status",
+          "from": "active",
+          "to": "resolved"
+        },
+        {
+          "field": "classification",
+          "from": "unknown",
+          "to": "informationalExpectedActivity"
+        },
+        {
+          "field": "determination",
+          "from": "unknown",
+          "to": "securityTesting"
+        },
+        {
+          "field": "resolving_comment",
+          "from": null,
+          "to": "the red team, as planned"
+        }
+      ],
+      "body": {
+        "status": "resolved",
+        "classification": "informationalExpectedActivity",
+        "determination": "securityTesting",
+        "resolvingComment": "the red team, as planned"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "an incident closed as asked is left alone",
+      "incident": {
+        "status": "resolved",
+        "classification": "informationalExpectedActivity",
+        "determination": "securityTesting",
+        "resolvingComment": " the red team, as planned "
+      },
+      "asked": {
+        "status": "resolved",
+        "classification": "informationalExpectedActivity",
+        "determination": "securityTesting",
+        "resolving_comment": "the red team, as planned"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a reason that differs replaces the one there",
+      "incident": {
+        "status": "resolved",
+        "resolvingComment": "the red team, as planned"
+      },
+      "asked": {
+        "status": "resolved",
+        "resolving_comment": "a drill"
+      },
+      "changes": [
+        {
+          "field": "resolving_comment",
+          "from": "the red team, as planned",
+          "to": "a drill"
+        }
+      ],
+      "body": {
+        "resolvingComment": "a drill"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "closing with no reason leaves the reason there",
+      "incident": {
+        "resolvingComment": "an older note"
+      },
+      "asked": {
+        "status": "resolved",
+        "classification": "falsePositive",
+        "determination": "notMalicious"
+      },
+      "changes": [
+        {
+          "field": "status",
+          "from": "active",
+          "to": "resolved"
+        },
+        {
+          "field": "classification",
+          "from": "unknown",
+          "to": "falsePositive"
+        },
+        {
+          "field": "determination",
+          "from": "unknown",
+          "to": "notMalicious"
+        }
+      ],
+      "body": {
+        "status": "resolved",
+        "classification": "falsePositive",
+        "determination": "notMalicious"
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "tags are added and removed among those people gave",
+      "incident": {
+        "customTags": [
+          "pci",
+          "old"
+        ],
+        "systemTags": [
+          "Ransomware"
+        ]
+      },
+      "asked": {
+        "add_tags": [
+          "vip",
+          "pci"
+        ],
+        "remove_tags": [
+          "old",
+          "gone"
+        ]
+      },
+      "changes": [
+        {
+          "field": "tags",
+          "from": [
+            "pci",
+            "old"
+          ],
+          "to": [
+            "pci",
+            "vip"
+          ]
+        }
+      ],
+      "body": {
+        "customTags": [
+          "pci",
+          "vip"
+        ]
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "tags as asked already are left alone",
+      "incident": {
+        "customTags": [
+          "pci"
+        ]
+      },
+      "asked": {
+        "add_tags": [
+          "pci"
+        ],
+        "remove_tags": [
+          "vip"
+        ]
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a tag of Defender's own is not one to remove",
+      "incident": {
+        "customTags": [
+          "pci"
+        ],
+        "systemTags": [
+          "Ransomware"
+        ]
+      },
+      "asked": {
+        "remove_tags": [
+          "Ransomware"
+        ]
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a tag is matched as it is written",
+      "incident": {
+        "customTags": [
+          "pci"
+        ]
+      },
+      "asked": {
+        "add_tags": [
+          "PCI"
+        ]
+      },
+      "changes": [
+        {
+          "field": "tags",
+          "from": [
+            "pci"
+          ],
+          "to": [
+            "pci",
+            "PCI"
+          ]
+        }
+      ],
+      "body": {
+        "customTags": [
+          "pci",
+          "PCI"
+        ]
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a tag to remove is matched as it is written",
+      "incident": {
+        "customTags": [
+          "pci"
+        ]
+      },
+      "asked": {
+        "remove_tags": [
+          "PCI"
+        ]
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a tag replaced by one that differs only in its capitals is a change",
+      "incident": {
+        "customTags": [
+          "pci"
+        ]
+      },
+      "asked": {
+        "add_tags": [
+          "PCI"
+        ],
+        "remove_tags": [
+          "pci"
+        ]
+      },
+      "changes": [
+        {
+          "field": "tags",
+          "from": [
+            "pci"
+          ],
+          "to": [
+            "PCI"
+          ]
+        }
+      ],
+      "body": {
+        "customTags": [
+          "PCI"
+        ]
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "tags asked for twice are given once, trimmed",
+      "incident": {},
+      "asked": {
+        "add_tags": [
+          " vip ",
+          "vip",
+          "pci"
+        ]
+      },
+      "changes": [
+        {
+          "field": "tags",
+          "from": [],
+          "to": [
+            "vip",
+            "pci"
+          ]
+        }
+      ],
+      "body": {
+        "customTags": [
+          "vip",
+          "pci"
+        ]
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "the last tag taken away leaves none",
+      "incident": {
+        "customTags": [
+          "old"
+        ]
+      },
+      "asked": {
+        "remove_tags": [
+          "old"
+        ]
+      },
+      "changes": [
+        {
+          "field": "tags",
+          "from": [
+            "old"
+          ],
+          "to": []
+        }
+      ],
+      "body": {
+        "customTags": []
+      },
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a comment is added",
+      "incident": {},
+      "asked": {
+        "comment": "seen it"
+      },
+      "changes": [
+        {
+          "field": "comment",
+          "from": null,
+          "to": "seen it"
+        }
+      ],
+      "body": {},
+      "comment": "seen it",
+      "problem": ""
+    },
+    {
+      "name": "a comment is trimmed",
+      "incident": {},
+      "asked": {
+        "comment": "  seen it\n"
+      },
+      "changes": [
+        {
+          "field": "comment",
+          "from": null,
+          "to": "seen it"
+        }
+      ],
+      "body": {},
+      "comment": "seen it",
+      "problem": ""
+    },
+    {
+      "name": "a comment said already is not said again",
+      "incident": {
+        "comments": [
+          {
+            "comment": "first"
+          },
+          {
+            "comment": " seen it\n"
+          }
+        ]
+      },
+      "asked": {
+        "comment": "seen it"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": ""
+    },
+    {
+      "name": "a comment that differs is added",
+      "incident": {
+        "comments": [
+          {
+            "comment": "seen it"
+          }
+        ]
+      },
+      "asked": {
+        "comment": "Seen it"
+      },
+      "changes": [
+        {
+          "field": "comment",
+          "from": null,
+          "to": "Seen it"
+        }
+      ],
+      "body": {},
+      "comment": "Seen it",
+      "problem": ""
+    },
+    {
+      "name": "a comment of several lines is one comment",
+      "incident": {},
+      "asked": {
+        "comment": "first line\nsecond line"
+      },
+      "changes": [
+        {
+          "field": "comment",
+          "from": null,
+          "to": "first line\nsecond line"
+        }
+      ],
+      "body": {},
+      "comment": "first line\nsecond line",
+      "problem": ""
+    },
+    {
+      "name": "a comment with nothing in it is not one said already",
+      "incident": {
+        "comments": [
+          {
+            "comment": null
+          },
+          {
+            "createdByDisplayName": "Ana"
+          }
+        ]
+      },
+      "asked": {
+        "comment": "seen it"
+      },
+      "changes": [
+        {
+          "field": "comment",
+          "from": null,
+          "to": "seen it"
+        }
+      ],
+      "body": {},
+      "comment": "seen it",
+      "problem": ""
+    },
+    {
+      "name": "several things asked at once are one change and a comment",
+      "incident": {
+        "customTags": [
+          "old"
+        ]
+      },
+      "asked": {
+        "assigned_to": "ana@example.com",
+        "status": "inProgress",
+        "classification": "truePositive",
+        "determination": "malware",
+        "add_tags": [
+          "vip"
+        ],
+        "comment": "mine"
+      },
+      "changes": [
+        {
+          "field": "assigned_to",
+          "from": null,
+          "to": "ana@example.com"
+        },
+        {
+          "field": "status",
+          "from": "active",
+          "to": "inProgress"
+        },
+        {
+          "field": "classification",
+          "from": "unknown",
+          "to": "truePositive"
+        },
+        {
+          "field": "determination",
+          "from": "unknown",
+          "to": "malware"
+        },
+        {
+          "field": "tags",
+          "from": [
+            "old"
+          ],
+          "to": [
+            "old",
+            "vip"
+          ]
+        },
+        {
+          "field": "comment",
+          "from": null,
+          "to": "mine"
+        }
+      ],
+      "body": {
+        "assignedTo": "ana@example.com",
+        "status": "inProgress",
+        "classification": "truePositive",
+        "determination": "malware",
+        "customTags": [
+          "old",
+          "vip"
+        ]
+      },
+      "comment": "mine",
+      "problem": ""
+    },
+    {
+      "name": "an incident merged into another is not changed",
+      "incident": {
+        "status": "redirected",
+        "redirectIncidentId": "7"
+      },
+      "asked": {
+        "assigned_to": "ana@example.com",
+        "comment": "mine"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": "merged into 7"
+    },
+    {
+      "name": "an incident merged into one Graph does not name is not changed",
+      "incident": {
+        "status": "redirected"
+      },
+      "asked": {
+        "comment": "mine"
+      },
+      "changes": [],
+      "body": {},
+      "comment": null,
+      "problem": "merged into another incident"
+    },
+    {
+      "name": "nothing asked is refused",
+      "incident": {},
+      "asked": {},
+      "error": "nothing to change",
+      "hint": null
+    },
+    {
+      "name": "nothing asked is refused of a merged incident too",
+      "incident": {
+        "status": "redirected"
+      },
+      "asked": {},
+      "error": "nothing to change",
+      "hint": null
+    },
+    {
+      "name": "an owner of two lines is refused",
+      "incident": {},
+      "asked": {
+        "assigned_to": "ana\nbob"
+      },
+      "error": "an owner is one line of text",
+      "hint": null
+    },
+    {
+      "name": "an empty comment is refused",
+      "incident": {},
+      "asked": {
+        "comment": "  "
+      },
+      "error": "a comment cannot be empty",
+      "hint": null
+    },
+    {
+      "name": "an empty reason is refused",
+      "incident": {},
+      "asked": {
+        "status": "resolved",
+        "resolving_comment": ""
+      },
+      "error": "the reason an incident was resolved cannot be empty",
+      "hint": null
+    },
+    {
+      "name": "an empty tag is refused",
+      "incident": {},
+      "asked": {
+        "add_tags": [
+          "vip",
+          " "
+        ]
+      },
+      "error": "a tag cannot be empty",
+      "hint": null
+    },
+    {
+      "name": "a tag with a tab in it is refused",
+      "incident": {},
+      "asked": {
+        "remove_tags": [
+          "a\tb"
+        ]
+      },
+      "error": "a tag is one line of text",
+      "hint": null
+    },
+    {
+      "name": "the status of a merged incident cannot be given",
+      "incident": {},
+      "asked": {
+        "status": "redirected"
+      },
+      "error": "an incident cannot be given the status 'redirected'",
+      "hint": null
+    },
+    {
+      "name": "the status Defender Experts give cannot be given",
+      "incident": {},
+      "asked": {
+        "status": "awaitingAction"
+      },
+      "error": "an incident cannot be given the status 'awaitingAction'",
+      "hint": null
+    },
+    {
+      "name": "a status is one of Graph's, letter for letter",
+      "incident": {},
+      "asked": {
+        "status": "InProgress"
+      },
+      "error": "an incident cannot be given the status 'InProgress'",
+      "hint": null
+    },
+    {
+      "name": "a determination needs its classification",
+      "incident": {},
+      "asked": {
+        "determination": "malware"
+      },
+      "error": "a determination needs its classification",
+      "hint": null
+    },
+    {
+      "name": "an unknown classification is refused",
+      "incident": {},
+      "asked": {
+        "classification": "benign",
+        "determination": "other"
+      },
+      "error": "unknown classification 'benign'",
+      "hint": null
+    },
+    {
+      "name": "a classification is one of Graph's, letter for letter",
+      "incident": {},
+      "asked": {
+        "classification": "TruePositive",
+        "determination": "phishing"
+      },
+      "error": "unknown classification 'TruePositive'",
+      "hint": null
+    },
+    {
+      "name": "a determination is one of Graph's, letter for letter",
+      "incident": {},
+      "asked": {
+        "classification": "truePositive",
+        "determination": "Phishing"
+      },
+      "error": "'Phishing' is not a determination of truePositive",
+      "hint": "it takes one of multiStagedAttack, maliciousUserActivity, compromisedAccount, malware, phishing, unwantedSoftware, other"
+    },
+    {
+      "name": "a classification needs its determination",
+      "incident": {},
+      "asked": {
+        "classification": "truePositive"
+      },
+      "error": "truePositive needs its determination",
+      "hint": "it takes one of multiStagedAttack, maliciousUserActivity, compromisedAccount, malware, phishing, unwantedSoftware, other"
+    },
+    {
+      "name": "a determination of another classification is refused",
+      "incident": {},
+      "asked": {
+        "classification": "falsePositive",
+        "determination": "malware"
+      },
+      "error": "'malware' is not a determination of falsePositive",
+      "hint": "it takes one of notMalicious, notEnoughDataToValidate, other"
+    },
+    {
+      "name": "no classification takes no determination",
+      "incident": {},
+      "asked": {
+        "classification": "unknown",
+        "determination": "other"
+      },
+      "error": "an incident with no classification has no determination",
+      "hint": null
+    },
+    {
+      "name": "a reason is only for an incident being resolved",
+      "incident": {},
+      "asked": {
+        "status": "active",
+        "resolving_comment": "done"
+      },
+      "error": "only an incident being resolved takes the reason it was resolved",
+      "hint": null
+    },
+    {
+      "name": "a reason alone is refused",
+      "incident": {},
+      "asked": {
+        "resolving_comment": "done"
+      },
+      "error": "only an incident being resolved takes the reason it was resolved",
+      "hint": null
+    },
+    {
+      "name": "a tag cannot be both added and removed",
+      "incident": {},
+      "asked": {
+        "add_tags": [
+          "pci",
+          "vip"
+        ],
+        "remove_tags": [
+          "vip"
+        ]
+      },
+      "error": "a tag cannot be both added and removed: vip",
+      "hint": null
+    },
+    {
+      "name": "a tag asked for twice is named once when it is refused",
+      "incident": {},
+      "asked": {
+        "add_tags": [
+          "vip",
+          " vip",
+          "pci"
+        ],
+        "remove_tags": [
+          "vip",
+          "vip"
+        ]
+      },
+      "error": "a tag cannot be both added and removed: vip",
+      "hint": null
+    }
+  ],
+  "runs": [
+    {
+      "name": "without write nothing is sent",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2",
+          "status": "inProgress"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": false,
+      "results": [
+        {
+          "id": "1",
+          "result": "to change"
+        },
+        {
+          "id": "2",
+          "result": "as asked already"
+        }
+      ],
+      "sent": [],
+      "stopped": false
+    },
+    {
+      "name": "write changes only what differs",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2",
+          "status": "inProgress"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "results": [
+        {
+          "id": "1",
+          "result": "changed"
+        },
+        {
+          "id": "2",
+          "result": "as asked already"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "1",
+          "body": {
+            "status": "inProgress"
+          }
+        }
+      ],
+      "stopped": false
+    },
+    {
+      "name": "one incident is one change, then its comment",
+      "incidents": [
+        {
+          "id": "5"
+        }
+      ],
+      "asked": {
+        "status": "inProgress",
+        "assigned_to": "ana@example.com",
+        "comment": "mine"
+      },
+      "write": true,
+      "results": [
+        {
+          "id": "5",
+          "result": "changed"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "5",
+          "body": {
+            "assignedTo": "ana@example.com",
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "POST",
+          "id": "5",
+          "body": {
+            "@odata.type": "microsoft.graph.security.alertComment",
+            "comment": "mine"
+          }
+        }
+      ],
+      "stopped": false
+    },
+    {
+      "name": "a comment alone is only the comment",
+      "incidents": [
+        {
+          "id": "5"
+        },
+        {
+          "id": "6",
+          "comments": [
+            {
+              "comment": "mine"
+            }
+          ]
+        }
+      ],
+      "asked": {
+        "comment": "mine"
+      },
+      "write": true,
+      "results": [
+        {
+          "id": "5",
+          "result": "changed"
+        },
+        {
+          "id": "6",
+          "result": "as asked already"
+        }
+      ],
+      "sent": [
+        {
+          "method": "POST",
+          "id": "5",
+          "body": {
+            "@odata.type": "microsoft.graph.security.alertComment",
+            "comment": "mine"
+          }
+        }
+      ],
+      "stopped": false
+    },
+    {
+      "name": "more changes than the limit are refused before any is made",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3",
+          "status": "inProgress"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "limit": 1,
+      "error": "2 incidents would change, and the most in one run is 1",
+      "hint": "run it without writing to see them, then raise the limit",
+      "sent": []
+    },
+    {
+      "name": "incidents as asked already do not count towards the limit",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3",
+          "status": "inProgress"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "limit": 2,
+      "results": [
+        {
+          "id": "1",
+          "result": "changed"
+        },
+        {
+          "id": "2",
+          "result": "changed"
+        },
+        {
+          "id": "3",
+          "result": "as asked already"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "1",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "2",
+          "body": {
+            "status": "inProgress"
+          }
+        }
+      ],
+      "stopped": false
+    },
+    {
+      "name": "without write the limit refuses nothing",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": false,
+      "limit": 1,
+      "results": [
+        {
+          "id": "1",
+          "result": "to change"
+        },
+        {
+          "id": "2",
+          "result": "to change"
+        }
+      ],
+      "sent": [],
+      "stopped": false
+    },
+    {
+      "name": "the limit is twenty unless told",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5"
+        },
+        {
+          "id": "6"
+        },
+        {
+          "id": "7"
+        },
+        {
+          "id": "8"
+        },
+        {
+          "id": "9"
+        },
+        {
+          "id": "10"
+        },
+        {
+          "id": "11"
+        },
+        {
+          "id": "12"
+        },
+        {
+          "id": "13"
+        },
+        {
+          "id": "14"
+        },
+        {
+          "id": "15"
+        },
+        {
+          "id": "16"
+        },
+        {
+          "id": "17"
+        },
+        {
+          "id": "18"
+        },
+        {
+          "id": "19"
+        },
+        {
+          "id": "20"
+        },
+        {
+          "id": "21"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "error": "21 incidents would change, and the most in one run is 20",
+      "hint": "run it without writing to see them, then raise the limit",
+      "sent": []
+    },
+    {
+      "name": "twenty incidents are changed in one run",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4"
+        },
+        {
+          "id": "5"
+        },
+        {
+          "id": "6"
+        },
+        {
+          "id": "7"
+        },
+        {
+          "id": "8"
+        },
+        {
+          "id": "9"
+        },
+        {
+          "id": "10"
+        },
+        {
+          "id": "11"
+        },
+        {
+          "id": "12"
+        },
+        {
+          "id": "13"
+        },
+        {
+          "id": "14"
+        },
+        {
+          "id": "15"
+        },
+        {
+          "id": "16"
+        },
+        {
+          "id": "17"
+        },
+        {
+          "id": "18"
+        },
+        {
+          "id": "19"
+        },
+        {
+          "id": "20"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "results": [
+        {
+          "id": "1",
+          "result": "changed"
+        },
+        {
+          "id": "2",
+          "result": "changed"
+        },
+        {
+          "id": "3",
+          "result": "changed"
+        },
+        {
+          "id": "4",
+          "result": "changed"
+        },
+        {
+          "id": "5",
+          "result": "changed"
+        },
+        {
+          "id": "6",
+          "result": "changed"
+        },
+        {
+          "id": "7",
+          "result": "changed"
+        },
+        {
+          "id": "8",
+          "result": "changed"
+        },
+        {
+          "id": "9",
+          "result": "changed"
+        },
+        {
+          "id": "10",
+          "result": "changed"
+        },
+        {
+          "id": "11",
+          "result": "changed"
+        },
+        {
+          "id": "12",
+          "result": "changed"
+        },
+        {
+          "id": "13",
+          "result": "changed"
+        },
+        {
+          "id": "14",
+          "result": "changed"
+        },
+        {
+          "id": "15",
+          "result": "changed"
+        },
+        {
+          "id": "16",
+          "result": "changed"
+        },
+        {
+          "id": "17",
+          "result": "changed"
+        },
+        {
+          "id": "18",
+          "result": "changed"
+        },
+        {
+          "id": "19",
+          "result": "changed"
+        },
+        {
+          "id": "20",
+          "result": "changed"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "1",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "2",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "3",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "4",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "5",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "6",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "7",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "8",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "9",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "10",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "11",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "12",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "13",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "14",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "15",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "16",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "17",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "18",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "19",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "20",
+          "body": {
+            "status": "inProgress"
+          }
+        }
+      ],
+      "stopped": false
+    },
+    {
+      "name": "a failure stops the changes and the rest are not attempted",
+      "incidents": [
+        {
+          "id": "1"
+        },
+        {
+          "id": "2"
+        },
+        {
+          "id": "3"
+        },
+        {
+          "id": "4",
+          "status": "inProgress"
+        }
+      ],
+      "asked": {
+        "status": "inProgress"
+      },
+      "write": true,
+      "refuse": [
+        "2"
+      ],
+      "results": [
+        {
+          "id": "1",
+          "result": "changed"
+        },
+        {
+          "id": "2",
+          "result": "failed"
+        },
+        {
+          "id": "3",
+          "result": "not attempted"
+        },
+        {
+          "id": "4",
+          "result": "as asked already"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "1",
+          "body": {
+            "status": "inProgress"
+          }
+        },
+        {
+          "method": "PATCH",
+          "id": "2",
+          "body": {
+            "status": "inProgress"
+          }
+        }
+      ],
+      "stopped": true
+    },
+    {
+      "name": "a merged incident is left alone and the rest are changed",
+      "incidents": [
+        {
+          "id": "1",
+          "status": "redirected",
+          "redirectIncidentId": "9"
+        },
+        {
+          "id": "2"
+        }
+      ],
+      "asked": {
+        "assigned_to": "ana@example.com"
+      },
+      "write": true,
+      "results": [
+        {
+          "id": "1",
+          "result": "merged into 9"
+        },
+        {
+          "id": "2",
+          "result": "changed"
+        }
+      ],
+      "sent": [
+        {
+          "method": "PATCH",
+          "id": "2",
+          "body": {
+            "assignedTo": "ana@example.com"
+          }
+        }
+      ],
+      "stopped": false
+    }
+  ]
+}

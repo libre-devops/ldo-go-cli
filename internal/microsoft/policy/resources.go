@@ -216,7 +216,7 @@ func builtIn(resource *Resource, name string) (any, bool) {
 
 // TagName is the tag tags['x'], tags[x] or tags.x names, and false for another field.
 func TagName(name string) (string, bool) {
-	written := strip(name)
+	written := util.PythonStrip(name)
 	if found := quotedTag.FindStringSubmatch(written); found != nil {
 		return strings.ReplaceAll(found[1], "''", "'"), true
 	}

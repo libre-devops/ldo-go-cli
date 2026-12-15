@@ -6,6 +6,86 @@ is noted here too.
 
 ## Unreleased
 
+### Added
+
+- `ldo-go xdr pivot KIND INDICATOR...`: where an address, a file's hash or a user has been
+  seen, as the Python `ldo` has it. One Advanced Hunting query looks for the indicators in
+  every table with a column for that kind (`ip`, `hash` or `user`), chosen by name from the
+  tables built into `ldo-go`, and lists each table and column they were seen in, with how
+  many events and the first and last. It takes several indicators, stdin or a file (up to
+  1000), so a list is swept with one query. An IPv4 address is also looked for as IPv6
+  writes it. A table or column the tenant does not have is skipped and named, so "not seen"
+  is never said of somewhere that was not searched. The default window is the last 7 days;
+  `--table` narrows it, `--endpoint` searches the device tables with the Azure CLI's
+  sign-in, and `--show-query` prints the KQL. See docs/defender.md.
+- `ldo-go xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag`: triage
+  from the command line. Each takes several incidents (arguments, stdin or a file), reads
+  them, and says what it would change about each; nothing is changed without `--write`,
+  and without it the command exits 3 when there is something to change. An incident already
+  as asked is left alone, so a command run twice changes nothing the second time. `assign`
+  gives an owner (`--to`, `--me` or `--nobody`); `status` sets active or in progress;
+  `classify` records a classification with its determination, as the portal pairs them;
+  `close` resolves with both and a reason; `comment` adds a comment once; `tag` adds and
+  removes the tags people give. One run changes 20 incidents at most unless `--max-changes`
+  raises it, a failure stops the run and says how far it got, and an incident merged into
+  another is left alone. They need `SecurityIncident.ReadWrite.All` and a role such as
+  Security Operator, so a profile with your own app registration. See docs/defender.md.
+- `ldo-go jira assign`, `transition`, `label` and `comment`: change Jira issues from the
+  command line, by the same rules as the incident commands. Each takes several issues
+  (arguments, stdin or a file), reads them, and says what it would change about each;
+  nothing is changed without `--write`, and without it the command exits 3 when there is
+  something to change. An issue already as asked is left alone, every issue is read before
+  any is changed, one run changes 20 at most unless `--max-changes` raises it, and a failure
+  stops the run and says how far it got. `assign` gives issues to someone found by name or
+  email among those the project can give issues to (`--to`), to you (`--me`) or to nobody
+  (`--nobody`); `transition` moves them to a status by the transition their workflow has
+  for it, with `--via` to choose between several, and refuses one whose screen needs a
+  field; `label` adds and removes labels; `comment` adds plain text once. They need nothing
+  past the API token and the project's own permission for the change. See docs/atlassian.md.
+- `ldo-go pim activate` and `ldo-go pim deactivate`: activate a role you are eligible for
+  through PIM, and end one you activated before its time is up. An Entra role is named by
+  its name, an Azure role by its name with `--scope`, a group with `--group` (and `--owner`
+  for its ownership), and one run takes several. They act for whoever is signed in and
+  nobody else, and send nothing without `--write`: a dry run says what would be asked for
+  and exits 3. How each role stands, and what its settings ask, is read before anything is
+  sent. A role active already is left alone, and so is one whose request is waiting for
+  approval; a role you are not eligible for, a duration longer than the role allows
+  (`--for`, by default the longest), or no `--ticket` for a role that wants one stops the
+  run with nothing sent. `--reason` is always needed to activate. A role that needs approval
+  is asked for and then shows `waiting for approval`, with exit 3. `deactivate` leaves alone
+  a role assigned outright and one activated less than five minutes ago, which Microsoft
+  refuses. One run sends 20 requests at most (`--max-changes`), and each request is sent
+  once, never again after a timeout. Microsoft checks MFA and any Conditional Access
+  authentication context itself: a request refused for want of one is explained, not
+  answered. No new permissions: the scopes the reading `pim` commands need cover it.
+  Microsoft's reference shows the request that deactivates a role by name only, so that
+  request is the least proven part. See docs/pim.md.
+- `ldo-go logicapp validate` takes `--sort` and `--unique`, as the Python `ldo`'s does.
+
+### Changed
+
+- `ldo-go` no longer calls itself read-only: its help, the README, the security policy and
+  the contributing guide say that it reads unless a command is given `--write`, and the
+  security policy now covers the commands that write. One changing anything without
+  `--write`, or more than `--max-changes` in one run, is in scope.
+- A request that would do a thing twice if it were sent twice (an incident's or an issue's
+  comment, a Planner task, a PIM request) is sent once: it is no longer sent again after a
+  timeout, a dropped connection or a 5xx answer, only after a 429 or a 401, which mean it
+  was not taken. The error says it was not sent again, so look before repeating it.
+- The note after `ldo-go pim approvals` says that `ldo-go` does not approve requests, where
+  it said that `ldo-go` only reads.
+
+### Fixed
+
+- `ldo-go xdr timeline --since 30d` no longer warns that the window is past the 30 days
+  Advanced Hunting keeps: the window is taken a moment before it is checked, and that
+  moment made it look older than 30 days.
+- A Jira error that names a field (`assignee: ...`) now shows it; before, only Jira's
+  general messages were shown, and an error with none read as its HTTP status alone.
+- `ldo-go pim settings` given the name of a role two definitions share now takes the first as
+  Graph lists them, as the Python `ldo` does; before, it took either from one run to the
+  next.
+
 ## 0.14.0
 
 ### Added

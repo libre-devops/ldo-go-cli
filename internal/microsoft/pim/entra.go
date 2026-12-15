@@ -2,6 +2,8 @@ package pim
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"net/url"
 	"sort"
 	"strings"
@@ -20,7 +22,8 @@ import (
 // CLI's does not carry the scopes; a profile with auth = "interactive" or "device-code"
 // does). A named principal is asked with a principalId filter, which an app
 // registration's application permissions can serve. Graph asks for a ReadWrite scope
-// even to list requests; this still only ever reads.
+// even to list requests. Everything here reads but Change, which sends the one request
+// that activates or deactivates a role of the signed-in user's own.
 
 const (
 	rolesPath  = "/v1.0/roleManagement/directory"
@@ -29,9 +32,12 @@ const (
 
 // GraphClient is PIM for Entra roles and PIM for Groups.
 type GraphClient struct {
-	API        *httpx.Client
-	mu         sync.Mutex
-	roleNames  map[string]string
+	API       *httpx.Client
+	mu        sync.Mutex
+	roleNames map[string]string
+	// roleOrder is the role definitions' ids as Graph listed them, so a name two roles
+	// share is always the first of them.
+	roleOrder  []string
 	groupNames map[string]string
 }
 
@@ -123,7 +129,11 @@ func (c *GraphClient) RoleNames(ctx context.Context) (map[string]string, error) 
 	}
 	c.roleNames = map[string]string{}
 	for _, item := range items {
-		c.roleNames[fields.Text(item, "id")] = fields.Text(item, "displayName")
+		id := fields.Text(item, "id")
+		if _, listed := c.roleNames[id]; !listed {
+			c.roleOrder = append(c.roleOrder, id)
+		}
+		c.roleNames[id] = fields.Text(item, "displayName")
 	}
 	return c.roleNames, nil
 }
@@ -205,6 +215,148 @@ func (c *GraphClient) GroupName(ctx context.Context, groupID string) string {
 	return name
 }
 
+// Activating and deactivating.
+
+// RoleStandings is where each of roles (Entra roles, by name or id) stands for the
+// signed-in user, in the order given, a role named twice given once.
+//
+// Their eligible and active roles are read once for all of them. With activating their
+// requests are read too, to find one that is waiting, and the settings of each role that
+// an activation would be planned for. directoryScope says where, for a role that is
+// theirs at more than one directory scope, and is nil when none was named.
+func (c *GraphClient) RoleStandings(ctx context.Context, roles []string, directoryScope *string, activating bool) ([]Standing, error) {
+	var listed Listed
+	var err error
+	if listed.Eligible, err = c.RoleEligible(ctx, ""); err != nil {
+		return nil, err
+	}
+	if listed.Active, err = c.RoleActive(ctx, ""); err != nil {
+		return nil, err
+	}
+	if activating {
+		if listed.Requests, err = c.RoleRequests(ctx, false, ""); err != nil {
+			return nil, err
+		}
+	}
+	seen := map[string]bool{}
+	var found []Standing
+	for _, role := range roles {
+		one, err := c.roleStanding(ctx, role, listed, directoryScope)
+		if err != nil {
+			return nil, err
+		}
+		key := one.RoleID + "\x00" + strings.ToLower(one.Place)
+		if seen[key] {
+			continue
+		}
+		if activating && NeedsSettings(one) {
+			settings, err := c.RoleSettings(ctx, one.RoleID)
+			if err != nil {
+				return nil, err
+			}
+			one.Settings = &settings
+		}
+		seen[key] = true
+		found = append(found, one)
+	}
+	return found, nil
+}
+
+// roleStanding is where one role, by name or id, stands among what was listed.
+func (c *GraphClient) roleStanding(ctx context.Context, role string, listed Listed, directoryScope *string) (Standing, error) {
+	roleID, err := c.roleID(ctx, role)
+	if err != nil {
+		return Standing{}, err
+	}
+	names, err := c.RoleNames(ctx)
+	if err != nil {
+		return Standing{}, err
+	}
+	name, known := names[roleID]
+	if !known {
+		name = util.PythonStrip(role)
+	}
+	return EntraStanding(roleID, name, listed, directoryScope)
+}
+
+// GroupStandings is where being a member or an owner (access) of each of groups (by name
+// or object id) stands for the signed-in user, in the order given, a group named twice
+// given once. What is read is as for RoleStandings.
+func (c *GraphClient) GroupStandings(ctx context.Context, groups []string, access string, activating bool) ([]Standing, error) {
+	if access != "member" && access != "owner" {
+		return nil, errors.New("access is member or owner")
+	}
+	var listed Listed
+	var err error
+	if listed.Eligible, err = c.GroupEligible(ctx, ""); err != nil {
+		return nil, err
+	}
+	if listed.Active, err = c.GroupActive(ctx, ""); err != nil {
+		return nil, err
+	}
+	if activating {
+		if listed.Requests, err = c.GroupRequests(ctx, false, ""); err != nil {
+			return nil, err
+		}
+	}
+	seen := map[string]bool{}
+	var found []Standing
+	for _, group := range groups {
+		one, err := GroupStanding(util.PythonStrip(group), access, listed)
+		if err != nil {
+			return nil, err
+		}
+		if seen[one.Place] {
+			continue
+		}
+		if activating && NeedsSettings(one) {
+			settings, err := c.GroupSettings(ctx, one.Place, access)
+			if err != nil {
+				return nil, err
+			}
+			one.Settings = &settings
+		}
+		seen[one.Place] = true
+		found = append(found, one)
+	}
+	return found, nil
+}
+
+// Change sends the request planned holds (see PlanChange) for an Entra role or a group,
+// and gives the status it came back with: Provisioned or Granted for one that took
+// effect, PendingApproval for one that waits. It is sent once: after a timeout it is not
+// sent again, in case it was taken.
+func (c *GraphClient) Change(ctx context.Context, planned Plan) (string, error) {
+	if planned.Standing.Area == "azure" {
+		return "", errors.New("an Azure role's request goes through Resource Manager")
+	}
+	collection := rolesPath + "/roleAssignmentScheduleRequests"
+	if planned.Standing.Area == "groups" {
+		collection = groupsPath + "/assignmentScheduleRequests"
+	}
+	answer, err := c.API.Do(ctx, http.MethodPost, collection, httpx.Call{JSON: requestBody(planned), AllowEmpty: true, Once: true})
+	if err != nil {
+		return "", explain(err)
+	}
+	return fields.Text(answer, "status"), nil
+}
+
+// requestBody is the body a plan's request is sent with: an object, even when the plan
+// holds none.
+func requestBody(planned Plan) map[string]any {
+	if planned.Body == nil {
+		return map[string]any{}
+	}
+	return planned.Body
+}
+
+// listedRoles is the role definitions' ids, in the order Graph listed them.
+func (c *GraphClient) listedRoles() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.roleOrder
+}
+
 func (c *GraphClient) mineOrTheirs(ctx context.Context, path, principalID, side string) ([]fields.Object, error) {
 	if principalID != "" {
 		id, err := util.RequireGUID(principalID, "an object id")
@@ -224,8 +376,8 @@ func (c *GraphClient) roleID(ctx context.Context, role string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for id, name := range names {
-		if strings.EqualFold(name, strings.TrimSpace(role)) {
+	for _, id := range c.listedRoles() {
+		if strings.EqualFold(names[id], strings.TrimSpace(role)) {
 			return id, nil
 		}
 	}

@@ -160,7 +160,7 @@ func tokens(text []rune) ([]token, error) {
 	var found []token
 	position := 0
 	for {
-		for position < len(text) && isSpace(text[position]) {
+		for position < len(text) && util.PythonSpace(text[position]) {
 			position++
 		}
 		if position == len(text) {

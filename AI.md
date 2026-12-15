@@ -5,18 +5,22 @@ imports it.
 
 ## What this is
 
-`ldo-go`: the Go port of the Python `ldo` (github.com/libre-devops/ldo-cli), a fast,
-read-only CLI for Microsoft (Entra ID, Defender XDR, Intune, Azure, Graph, PIM, Logic Apps,
-Automation), ServiceNow and Atlassian (Jira, Confluence), with helpers for Terraform modules.
-Its users are people signing in as themselves; automation is second. It is an experiment in
-how far a port gets: the Python `ldo` is the reference, and a difference from it is a bug
-unless `docs/differences.md` says why.
+`ldo-go`: the Go port of the Python `ldo` (github.com/libre-devops/ldo-cli), a fast CLI for
+Microsoft (Entra ID, Defender XDR, Intune, Azure, Graph, PIM, Logic Apps, Automation),
+ServiceNow and Atlassian (Jira, Confluence), with helpers for Terraform modules. Its users
+are people signing in as themselves; automation is second. It is an experiment in how far a
+port gets: the Python `ldo` is the reference, and a difference from it is a bug unless
+`docs/differences.md` says why. It reads by default, and changes a tenant only with
+`--write`.
 
 Everything reads, apart from `ldo-go az use`, which switches the Azure CLI's account,
 `planner add-news --write` and `add-rollup --write`, which raise and update Planner tasks,
-`terraform sort` and `docs`, which change a module's own files (`--check` only reads), and
-`logicapp export`, which writes files. Never add a command that changes a tenant or an
-instance without being asked.
+`xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag` with `--write`,
+which change incidents, `jira assign`, `transition`, `label` and `comment` with `--write`,
+which change Jira issues, `pim activate` and `deactivate` with `--write`, which activate and
+deactivate a role of the signed-in user's own, `terraform sort` and `docs`, which change a
+module's own files (`--check` only reads), and `logicapp export`, which writes files. Never
+add a command that changes a tenant or an instance without being asked.
 
 ## Working here
 
@@ -69,8 +73,9 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
   test compares with it byte for byte, from `testdata/`.
 - `internal/fakes/sharedcases` holds the cases the Python `ldo` and the PowerShell module run
   too (reading and checking JSON and YAML, paths, merging, JSON Schema, Logic Apps'
-  expressions, detection checks). The package each file names runs every case. Never edit a
-  case here: it changes in the Python repository first, and the folder is copied.
+  expressions, detection checks, pivoting on an indicator, changing incidents). The package
+  each file names runs every case. Never edit a case here: it changes in the Python
+  repository first, and the folder is copied.
 
 ## Names and branding
 
@@ -94,6 +99,16 @@ the Python `ldo`'s own (`brand.ConfigDir`); sign-ins are kept in a file of this 
 - Data goes to stdout; notes, warnings and progress to stderr, through `render.Console`
   (`Note`, `Warn`, `Emit`). Every data command takes `-o` and `-p` through `Common`; a list
   also takes `--sort` and `--unique`.
+- A command that changes a tenant or a site follows `internal/cli/cmd_xdr_incident_changes.go`,
+  `cmd_jira_changes.go` and `cmd_pim_changes.go`: without `--write` it only says what it would
+  change and exits 3; it reads the state first and leaves alone what is already as asked, so
+  a second run changes nothing; it reads everything before it changes anything; it refuses
+  more changes than `--max-changes` in one run; and it is never among the self-test's cases
+  (a test checks). The feature plans its own changes (`microsoft/incidents/changes.go`,
+  `atlassian/jira/changes.go`, `microsoft/pim/changes.go`); the rules are shared, in
+  `core/changes` (`CarryOut`) and `internal/cli/changes.go` (`reportChanges`). A request that
+  would do a thing twice if it were sent twice goes with `httpx.Call{Once: true}`, so a
+  timeout never sends it again.
 - All HTTP goes through `core/httpx`, which follows `core/network` (the proxy, `no_proxy`
   and the certificates); `az` runs with the same environment. Never build an `http.Client`
   of your own.

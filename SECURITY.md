@@ -9,9 +9,10 @@ port: fixes land on `main` and go out in the next release.
 
 `ldo-go` is a command line tool that runs on your own machine or in your CI. It gets access
 tokens from the Azure CLI, a person's own sign-in, an app registration or a managed identity,
-and makes read-only calls to Microsoft Graph, Defender for Endpoint, Azure Resource Manager,
-Key Vault (metadata only), Log Analytics, ServiceNow, Jira and Confluence. There is no
-server, no hosted service and no telemetry.
+and calls Microsoft Graph, Defender for Endpoint, Azure Resource Manager, Key Vault (metadata
+only), Log Analytics, ServiceNow, Jira and Confluence. It reads, apart from the few commands
+that change a tenant or a site, and those change nothing until they are given `--write`.
+There is no server, no hosted service and no telemetry.
 
 In scope:
 
@@ -31,9 +32,18 @@ In scope:
 - The HTTP client (`internal/core/httpx`), including its host pinning for next links,
   redirect handling and TLS verification, and the network rules (`internal/core/network`):
   the proxy, `no_proxy`, the certificates, and the bundle written for the Azure CLI.
-- PIM, Graph and Logic Apps: any way for a command meant to read to change an assignment,
-  approve a request, make a request other than a GET (the query endpoints aside), or create
-  or change a workflow.
+- Commands that write (`planner add-news` and `add-rollup`; `xdr incidents assign`,
+  `status`, `classify`, `close`, `comment` and `tag`; `jira assign`, `transition`, `label`
+  and `comment`; `pim activate` and `deactivate`): any way for one to change anything
+  without `--write`, or for an incident, Jira or PIM command to change more in one run than
+  `--max-changes` allows.
+- PIM: any way for `pim activate` or `deactivate` to act for anyone but whoever is signed
+  in, to send anything but the request that activates or deactivates a role they are
+  eligible for, or to send it twice; and any way for any `pim` command to assign a role,
+  change a role's settings or approve a request. The other `pim` commands are meant to read
+  only.
+- Graph and Logic Apps: any way for a command meant to read to make a request other than a
+  GET (the query endpoints aside), or to create or change a workflow.
 - How external tools are run (`internal/core/process`, `internal/microsoft/azcli`), including
   any way for input to reach a shell or change the arguments passed to a tool.
 - Input files (`internal/core/inputs`, `internal/core/sheets`): any way for a text file, CSV

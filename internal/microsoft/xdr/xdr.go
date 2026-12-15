@@ -1,5 +1,6 @@
 // Package xdr reads Defender for Endpoint (Defender XDR): machines, alerts,
-// vulnerabilities, indicators, hunting, and device timelines built from Advanced Hunting.
+// vulnerabilities, indicators, hunting, device timelines built from Advanced Hunting, and
+// where an address, a hash or a user has been seen (one hunting query over every table).
 //
 // Device lookups are small, server-side filtered GETs per candidate name, never a
 // download of the tenant-wide machine inventory. The FQDN is tried first, then the short
@@ -34,7 +35,7 @@ var Requirements = []microsoft.Requirement{
 	{Feature: "xdr alerts", Resource: "mde", AllOf: [][]string{{"Alert.Read.All", "Alert.ReadWrite.All", "Alert.Read", "Alert.ReadWrite"}}},
 	{Feature: "xdr vulnerabilities", Resource: "mde", AllOf: [][]string{{"Vulnerability.Read.All", "Vulnerability.Read"}}},
 	{Feature: "xdr indicators", Resource: "mde", AllOf: [][]string{{"Ti.Read.All", "Ti.ReadWrite", "Ti.ReadWrite.All"}}},
-	{Feature: "xdr hunting (hunt, timeline, av-signature with --endpoint)", Resource: "mde", AllOf: [][]string{{"AdvancedQuery.Read.All", "AdvancedQuery.Read"}}},
+	{Feature: "xdr hunting (hunt, timeline, pivot, av-signature with --endpoint)", Resource: "mde", AllOf: [][]string{{"AdvancedQuery.Read.All", "AdvancedQuery.Read"}}},
 }
 
 var machineID = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)

@@ -81,6 +81,67 @@ not the alert ones, so with `--endpoint` alerts are left out (a note says so), a
 alert --endpoint` is refused. `--from` and `--to` take a day, or a day and a time (local, or
 UTC with a `Z`); `--today`, `--yesterday` and `--since` work too.
 
+## Pivoting on an indicator
+
+```bash
+ldo-go xdr pivot ip 203.0.113.7
+ldo-go xdr pivot hash 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+ldo-go xdr pivot user alice@contoso.example --since 30d
+ldo-go xdr pivot ip -f iocs.csv --column ip -o csv > seen.csv   # sweep a list
+ldo-go xdr pivot ip 203.0.113.7 --table DeviceNetworkEvents,EmailEvents
+ldo-go xdr pivot ip 203.0.113.7 --show-query   # the KQL, to run or change yourself
+```
+
+Handed an address, a file's hash or a user, the first question is where it has been seen.
+`xdr pivot` answers it with one Advanced Hunting query over every table that has a column for
+that kind of value, and lists each place it was seen: INDICATOR, TABLE, COLUMN, EVENTS, FIRST
+SEEN and LAST SEEN, each indicator's newest first. A note says how many of the indicators
+were seen, how many columns of how many tables were searched, and which were seen nowhere.
+
+| Kind | What it takes | Where it looks |
+| --- | --- | --- |
+| `ip` | an IPv4 or IPv6 address | every text column whose name ends `IP`, `IPv4`, `IPv6` or `IPAddress` (`RemoteIP`, `LocalIP`, `SenderIPv4`, `IPAddress`), and a device's `IPAddresses` |
+| `hash` | an MD5, SHA-1 or SHA-256 hash, told apart by its length | the columns ending `MD5`, `SHA1` or `SHA256` (`SHA256`, `InitiatingProcessSHA256`), for the lengths given |
+| `user` | a user principal name | the columns ending `Upn` (`AccountUpn`, `InitiatingProcessAccountUpn`, `TargetAccountUpn`) |
+
+The columns are not a list kept by hand: they are chosen by name from the
+[tables built into `ldo-go`](#testing-custom-detections-offline), which are Microsoft's
+advanced hunting reference, so a table Microsoft adds is searched once `ldo-go` has it.
+`--show-query` shows every table and column a run would search.
+
+- **Several at once.** Give indicators as arguments, comma-separated, on stdin (`-`), or from
+  a file with `-f` (and `--column`, `--sheet` and `--where` for a CSV or a workbook), up to
+  1000 in a run. One query looks for them all, so sweeping a list of indicators costs the
+  tenant's hunting quota once.
+- **An address, however it is written.** Device events hold some IPv4 addresses as IPv6
+  writes them, so `203.0.113.7` is also looked for as `::ffff:203.0.113.7`, and counted as
+  one. An IPv6 address is looked for in its short form. Hashes and users match whatever
+  their case. A range (`10.0.0.0/8`) is not searched.
+- **Not seen means searched and not found.** A table comes with a product a tenant may not
+  have, and one name the service does not know fails a whole query. So each table is
+  searched on its own, a missing one is skipped, and the tables and columns the tenant does
+  not have are named: a note for tables, a warning for columns, since a column the reference
+  lists and the tenant lacks is a surprise. When none of the tables are there the command
+  fails, and never says "not seen".
+- **Seven days by default.** Every table is read once, so the default window is the last 7
+  days; `--since 30d` reaches all Advanced Hunting keeps, and `--from`, `--to`, `--today` and
+  `--yesterday` work as they do for a timeline. A query may run for 200 seconds: on a large
+  tenant, narrow the window or name tables with `--table` if it does not finish.
+- **What is left out.** Columns that hold several values in their own shape are not searched
+  (`DeviceNetworkInfo`'s `DefaultGateways` and `DnsAddresses`, `CloudStorageAggregatedEvents`'
+  `Md5Hashes`), nor a certificate's `SignerHash`. A user's mail is another kind of value
+  (`SenderFromAddress`, `RecipientEmailAddress`), so `EmailEvents` is not searched for a user.
+
+Like `xdr hunt`, it goes through Graph (`ThreatHunting.Read.All`) unless you pass
+`--endpoint`, which works with the Azure CLI's sign-in and searches the device tables alone:
+a note names the tables left out. Times show in local time; `-o json` has them in UTC, with
+each sighting's `kind` (for a hash, `md5`, `sha1` or `sha256`).
+
+The Python `ldo`'s `xdr pivot` and LibreDevOpsHelpers' `Invoke-LdoDefenderPivot` (from
+PowerShell, through Graph) do the same: each reads the indicators the same way, writes the
+same query and reads the reply the same way, and the three meet the same cases
+(`internal/fakes/sharedcases/pivot.json`).
+
 ## Incidents, Sentinel's included
 
 In the unified security operations platform, Sentinel's incidents land in the same queue as
@@ -109,6 +170,76 @@ ldo-go xdr incidents show 12345                    # alerts, devices, users and 
 Incidents need `SecurityIncident.Read.All` (the Azure CLI's token never has it) and a role
 such as Security Reader. A Sentinel workspace not onboarded to the Defender portal keeps its
 incidents to itself: read its `SecurityIncident` table with `ldo-go logs query`.
+
+### Changing incidents
+
+Six commands change incidents, and none of them changes anything without `--write`:
+
+```bash
+ldo-go xdr incidents assign 12345 12346 --me                  # says what it would change
+ldo-go xdr incidents assign 12345 12346 --me --write          # and now changes it
+ldo-go xdr incidents assign 12345 --to ana@corp.example --write
+ldo-go xdr incidents assign 12345 --nobody --write
+ldo-go xdr incidents status 12345 --to in-progress --write    # or active, which reopens one
+ldo-go xdr incidents classify 12345 --as true-positive --determination phishing --write
+ldo-go xdr incidents close 12345 --as false-positive --determination not-malicious --comment "A known scanner" --write
+ldo-go xdr incidents comment 12345 -m "Waiting on the device's owner" --write
+ldo-go xdr incidents tag 12345 --add pci --remove triage --write
+```
+
+Each takes several incidents: as arguments, `-` for stdin, or `-f FILE` with `--column`,
+`--sheet` and `--where`, so the ids of a list can be piped in:
+
+```bash
+ldo-go xdr incidents list --since 1d --source sentinel -o json | jq -r '.[].id' | ldo-go xdr incidents tag - --add reviewed
+```
+
+What they do, and what keeps them safe:
+
+- Without `--write` a command reads each incident, prints what it would change (the value
+  now and the value after), and exits 3 when there is something to change. With `--write`
+  it makes the changes and exits 0.
+- An incident that is already as asked is left alone and nothing is sent for it, so a
+  command run twice changes nothing the second time. A comment saying exactly what one
+  already on the incident says is not added again.
+- Every incident is read before any is changed: one that cannot be found, or an id that is
+  not a number, stops the run with nothing changed.
+- One run changes 20 incidents at most. With more to change, `--write` changes none and
+  says so: raise the limit with `--max-changes` once the list has been looked at.
+- A change that fails stops the run. The table still says which incidents were changed,
+  which failed and which were not attempted, and the exit code is 1.
+- An incident that was merged into another (its status is `redirected`) is left alone, named
+  in a warning, and the exit code is 3.
+
+A classification and its determination go together, as the portal offers them, so `classify`
+and `close` take both:
+
+| `--as` | `--determination` |
+| --- | --- |
+| `true-positive` | `multi-staged-attack`, `malicious-user-activity`, `compromised-account`, `malware`, `phishing`, `unwanted-software`, `other` |
+| `informational` (expected activity) | `security-testing`, `line-of-business-application`, `confirmed-activity`, `other` |
+| `false-positive` | `not-malicious`, `not-enough-data-to-validate`, `other` |
+| `not-set` (`classify` only) | none: it takes the classification away |
+
+`close` sets the status to resolved with what the incident was, and `--comment` is the reason
+the portal shows beside the resolution. `status` gives `active` or `in-progress`; an incident
+is resolved with `close`, so that it always says what it was. `tag` changes the tags people
+give, not Defender's own, and matches a tag as it is written. Graph takes an incident's tags
+as a whole list, so a tag someone else adds between a command reading them and writing them
+is lost. A comment cannot be taken back.
+
+Changing incidents needs `SecurityIncident.ReadWrite.All` on the Graph token, which the Azure
+CLI's token never carries, and a role that may manage incidents, such as Security Operator:
+use an `interactive` or `device-code` profile with
+[your own app registration](authentication.md#your-own-app-registration).
+
+A comment is sent once: if the request times out or the service answers with an error, it is
+not sent again, since it may have been added. Run the command again and it adds the comment
+only if it is not there by then.
+
+The Python `ldo` does the same, and LibreDevOpsHelpers' `Set-LdoDefenderIncident` does it
+from PowerShell, a dry run unless given `-Write`. The three plan the same changes, and are
+held to the same cases (`internal/fakes/sharedcases/incident-changes.json`).
 
 ## Custom detection rules
 

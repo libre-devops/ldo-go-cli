@@ -146,5 +146,7 @@ func TestLogicAppValidateIsTheProvidersVerdict(t *testing.T) {
 	}
 	contains(t, h.out.String(), "code-view  uksouth   no", "is not provided")
 	contains(t, h.ok("logicapp", "validate", flow("arm.json"), "-g", "rg-int", "--location", "uksouth"), "logic-arm  uksouth   yes    accepted")
+	contains(t, h.ok("logicapp", "validate", flow("arm.json"), "-g", "rg-int", "--location", "uksouth", "--sort", "workflow", "--unique", "valid", "-o", "csv"),
+		"WORKFLOW,LOCATION,VALID,MESSAGE", "logic-arm,uksouth,yes,accepted")
 	contains(t, h.fails(1, "logicapp", "validate", flow("arm.json"), "-g", "rg-int", "--location", "UK South"), "is not an Azure region name")
 }

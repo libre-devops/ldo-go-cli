@@ -1,0 +1,1851 @@
+{
+  "about": "Pivoting on an indicator: the Python package's microsoft.xdr.pivot (xdr pivot) and the PowerShell module's Invoke-LdoDefenderPivot, which must agree exactly. kinds gives each kind of indicator its families of column, and limits the most indicators one query looks for. tables is every table of the Python package's copy of Defender's schema, in its order: the column its events are dated by (Timestamp, else its first datetime, else null), the columns holding one value each with the family of each, in the table's order, and the columns holding several values as text. The PowerShell module holds the same list. Each case gives a kind and values. One with indicators expects those read from the values: each as given, its family, and the spellings searched. One with query also gives the tables to search and a window (from and to, either of which may be missing), and expects that KQL exactly. One with rows gives the rows the service answered that query with, and expects found: the sightings in order, the tables searched with the columns the tenant has, the tables and columns it lacks, and the indicators not seen. One with error expects that message and its hint (null when it has none), and nothing run.",
+  "version": 1,
+  "kinds": {
+    "ip": [
+      "ip"
+    ],
+    "hash": [
+      "sha256",
+      "sha1",
+      "md5"
+    ],
+    "user": [
+      "user"
+    ]
+  },
+  "limits": {
+    "indicators": 1000
+  },
+  "tables": [
+    {
+      "table": "AADSignInEventsBeta",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "AADSpnSignInEventsBeta",
+      "time": "Timestamp",
+      "columns": {
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "AgentsInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "AlertEvidence",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "RemoteIP": "ip",
+        "AccountUpn": "user",
+        "LocalIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "AlertInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "BehaviorEntities",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "RemoteIP": "ip",
+        "AccountUpn": "user",
+        "LocalIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "BehaviorInfo",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "CallActivityEvents",
+      "time": "ActivityTimestamp",
+      "columns": {
+        "ActivityInitiatorUpn": "user",
+        "OriginatorUpn": "user",
+        "ActivityRecipientUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "CampaignInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "CloudAppEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "CloudAuditEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "CloudDnsEvents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "CloudKeyVaultEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IPAddress": "ip",
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "CloudPolicyEnforcementEvents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "CloudProcessEvents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "CloudStorageAggregatedEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IpAddress": "ip",
+        "IPAddress": "ip",
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DataSecurityBehaviors",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DataSecurityEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceBaselineComplianceAssessment",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceBaselineComplianceAssessmentKB",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceBaselineComplianceProfiles",
+      "time": "CreatedOn",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "MD5": "md5",
+        "RemoteIP": "ip",
+        "LocalIP": "ip",
+        "FileOriginIP": "ip",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessRemoteSessionIP": "ip",
+        "ProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceFileCertificateInfo",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceFileEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "MD5": "md5",
+        "FileOriginIP": "ip",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "RequestSourceIP": "ip",
+        "InitiatingProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceImageLoadEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "MD5": "md5",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceInfo",
+      "time": "Timestamp",
+      "columns": {
+        "PublicIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceLogonEvents",
+      "time": "Timestamp",
+      "columns": {
+        "RemoteIP": "ip",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceNetworkEvents",
+      "time": "Timestamp",
+      "columns": {
+        "RemoteIP": "ip",
+        "LocalIP": "ip",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceNetworkInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {
+        "IPAddresses": "ip"
+      }
+    },
+    {
+      "table": "DeviceProcessEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "MD5": "md5",
+        "AccountUpn": "user",
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessRemoteSessionIP": "ip",
+        "ProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceRegistryEvents",
+      "time": "Timestamp",
+      "columns": {
+        "InitiatingProcessAccountUpn": "user",
+        "InitiatingProcessSHA1": "sha1",
+        "InitiatingProcessSHA256": "sha256",
+        "InitiatingProcessMD5": "md5",
+        "InitiatingProcessRemoteSessionIP": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmBrowserExtensions",
+      "time": "InstallationTime",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmBrowserExtensionsKB",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmCertificateInfo",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmHardwareFirmware",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmInfoGathering",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmInfoGatheringKB",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSecureConfigurationAssessment",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSecureConfigurationAssessmentKB",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSoftwareEvidenceBeta",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSoftwareInventory",
+      "time": "EndOfSupportDate",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSoftwareVulnerabilities",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DeviceTvmSoftwareVulnerabilitiesKB",
+      "time": "LastModifiedTime",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "DisruptionAndResponseEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SourceIpAddress": "ip",
+        "IpAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "EmailAttachmentInfo",
+      "time": "Timestamp",
+      "columns": {
+        "SHA256": "sha256"
+      },
+      "lists": {}
+    },
+    {
+      "table": "EmailEvents",
+      "time": "Timestamp",
+      "columns": {
+        "SenderIPv4": "ip",
+        "SenderIPv6": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "EmailPostDeliveryEvents",
+      "time": "Timestamp",
+      "columns": {
+        "ApproverUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "EmailUrlInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "EntraIdSignInEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "EntraIdSpnSignInEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "ExposureGraphEdges",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "ExposureGraphNodes",
+      "time": null,
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "FileMaliciousContentInfo",
+      "time": "Timestamp",
+      "columns": {
+        "SHA256": "sha256",
+        "FileOwnerUpn": "user",
+        "LastModifyingAccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "GraphAPIAuditEvents",
+      "time": "Timestamp",
+      "columns": {
+        "IpAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityAccountInfo",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityDirectoryEvents",
+      "time": "Timestamp",
+      "columns": {
+        "TargetAccountUpn": "user",
+        "DestinationIPAddress": "ip",
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityInfo",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityLogonEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip",
+        "DestinationIPAddress": "ip"
+      },
+      "lists": {}
+    },
+    {
+      "table": "IdentityQueryEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip",
+        "DestinationIPAddress": "ip",
+        "TargetAccountUpn": "user"
+      },
+      "lists": {}
+    },
+    {
+      "table": "MessageContents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "MessageEvents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "MessagePostDeliveryEvents",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "MessageUrlInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "OAuthAppInfo",
+      "time": "Timestamp",
+      "columns": {},
+      "lists": {}
+    },
+    {
+      "table": "UrlClickEvents",
+      "time": "Timestamp",
+      "columns": {
+        "AccountUpn": "user",
+        "IPAddress": "ip"
+      },
+      "lists": {}
+    }
+  ],
+  "cases": [
+    {
+      "name": "an IPv4 address is also looked for as IPv6 writes it",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "indicators": [
+        {
+          "given": "203.0.113.7",
+          "family": "ip",
+          "searched": [
+            "203.0.113.7",
+            "::ffff:203.0.113.7"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an address given as IPv6 writes an IPv4 one is that IPv4 address",
+      "kind": "ip",
+      "values": [
+        "::ffff:203.0.113.7"
+      ],
+      "indicators": [
+        {
+          "given": "::ffff:203.0.113.7",
+          "family": "ip",
+          "searched": [
+            "203.0.113.7",
+            "::ffff:203.0.113.7"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an IPv6 address is looked for in its short form, in lower case",
+      "kind": "ip",
+      "values": [
+        "2001:0DB8:0000:0000:0000:0000:0000:0001"
+      ],
+      "indicators": [
+        {
+          "given": "2001:0DB8:0000:0000:0000:0000:0000:0001",
+          "family": "ip",
+          "searched": [
+            "2001:db8::1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an indicator given twice is looked for once, as it was first given",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7",
+        " 203.0.113.7 ",
+        "::FFFF:203.0.113.7",
+        "",
+        "10.0.0.5"
+      ],
+      "indicators": [
+        {
+          "given": "203.0.113.7",
+          "family": "ip",
+          "searched": [
+            "203.0.113.7",
+            "::ffff:203.0.113.7"
+          ]
+        },
+        {
+          "given": "10.0.0.5",
+          "family": "ip",
+          "searched": [
+            "10.0.0.5",
+            "::ffff:10.0.0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a range is not an address",
+      "kind": "ip",
+      "values": [
+        "10.0.0.0/8"
+      ],
+      "error": "not an IP address: 10.0.0.0/8",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an address with a number over 255 is refused",
+      "kind": "ip",
+      "values": [
+        "203.0.113.256"
+      ],
+      "error": "not an IP address: 203.0.113.256",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an address with a leading zero is refused, since some tools read it as octal",
+      "kind": "ip",
+      "values": [
+        "010.0.0.1"
+      ],
+      "error": "not an IP address: 010.0.0.1",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an address with a zone is refused",
+      "kind": "ip",
+      "values": [
+        "fe80::1%eth0"
+      ],
+      "error": "not an IP address: fe80::1%eth0",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "three numbers are not an address",
+      "kind": "ip",
+      "values": [
+        "10.0.5"
+      ],
+      "error": "not an IP address: 10.0.5",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "a number on its own is not an address",
+      "kind": "ip",
+      "values": [
+        "12"
+      ],
+      "error": "not an IP address: 12",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "a number in hexadecimal is not part of an address",
+      "kind": "ip",
+      "values": [
+        "0x7f.0.0.1"
+      ],
+      "error": "not an IP address: 0x7f.0.0.1",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address ending as IPv4 that is not a mapped one is written in hexadecimal",
+      "kind": "ip",
+      "values": [
+        "::1.2.3.4",
+        "::ffff:0:1.2.3.4"
+      ],
+      "indicators": [
+        {
+          "given": "::1.2.3.4",
+          "family": "ip",
+          "searched": [
+            "::102:304"
+          ]
+        },
+        {
+          "given": "::ffff:0:1.2.3.4",
+          "family": "ip",
+          "searched": [
+            "::ffff:0:102:304"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "only the longest run of zeros in an IPv6 address is shortened, the first of equals",
+      "kind": "ip",
+      "values": [
+        "1:0:0:2:0:0:0:3",
+        "2001:db8:0:0:1:0:0:1",
+        "1:2:3:4:5:6:7::",
+        "0:0:0:0:0:0:0:0"
+      ],
+      "indicators": [
+        {
+          "given": "1:0:0:2:0:0:0:3",
+          "family": "ip",
+          "searched": [
+            "1:0:0:2::3"
+          ]
+        },
+        {
+          "given": "2001:db8:0:0:1:0:0:1",
+          "family": "ip",
+          "searched": [
+            "2001:db8::1:0:0:1"
+          ]
+        },
+        {
+          "given": "1:2:3:4:5:6:7::",
+          "family": "ip",
+          "searched": [
+            "1:2:3:4:5:6:7:0"
+          ]
+        },
+        {
+          "given": "0:0:0:0:0:0:0:0",
+          "family": "ip",
+          "searched": [
+            "::"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an IPv6 address may be all zeros, start or end with them, have none, or end as IPv4",
+      "kind": "ip",
+      "values": [
+        "::",
+        "::1",
+        "1::",
+        "1:2:3:4:5:6:7:8",
+        "1:2:3:4:5:6:1.2.3.4",
+        "1::1.2.3.4",
+        "::FFFF:0A00:0005",
+        "0:0:0:0:0:ffff:192.0.2.1"
+      ],
+      "indicators": [
+        {
+          "given": "::",
+          "family": "ip",
+          "searched": [
+            "::"
+          ]
+        },
+        {
+          "given": "::1",
+          "family": "ip",
+          "searched": [
+            "::1"
+          ]
+        },
+        {
+          "given": "1::",
+          "family": "ip",
+          "searched": [
+            "1::"
+          ]
+        },
+        {
+          "given": "1:2:3:4:5:6:7:8",
+          "family": "ip",
+          "searched": [
+            "1:2:3:4:5:6:7:8"
+          ]
+        },
+        {
+          "given": "1:2:3:4:5:6:1.2.3.4",
+          "family": "ip",
+          "searched": [
+            "1:2:3:4:5:6:102:304"
+          ]
+        },
+        {
+          "given": "1::1.2.3.4",
+          "family": "ip",
+          "searched": [
+            "1::102:304"
+          ]
+        },
+        {
+          "given": "::FFFF:0A00:0005",
+          "family": "ip",
+          "searched": [
+            "10.0.0.5",
+            "::ffff:10.0.0.5"
+          ]
+        },
+        {
+          "given": "0:0:0:0:0:ffff:192.0.2.1",
+          "family": "ip",
+          "searched": [
+            "192.0.2.1",
+            "::ffff:192.0.2.1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three colons together are not an address",
+      "kind": "ip",
+      "values": [
+        ":::"
+      ],
+      "error": "not an IP address: :::",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "two runs of zeros cut short are not an address",
+      "kind": "ip",
+      "values": [
+        "1::2::3"
+      ],
+      "error": "not an IP address: 1::2::3",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "nine numbers are not an IPv6 address",
+      "kind": "ip",
+      "values": [
+        "1:2:3:4:5:6:7:8:9"
+      ],
+      "error": "not an IP address: 1:2:3:4:5:6:7:8:9",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "eight numbers and a run of zeros cut short are not an address",
+      "kind": "ip",
+      "values": [
+        "1:2:3:4:5:6:7::8"
+      ],
+      "error": "not an IP address: 1:2:3:4:5:6:7::8",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address may not start with one colon",
+      "kind": "ip",
+      "values": [
+        ":1:2:3:4:5:6:7"
+      ],
+      "error": "not an IP address: :1:2:3:4:5:6:7",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address may not end with one colon",
+      "kind": "ip",
+      "values": [
+        "1:2:3:4:5:6:7:"
+      ],
+      "error": "not an IP address: 1:2:3:4:5:6:7:",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "a number of five digits is not part of an IPv6 address",
+      "kind": "ip",
+      "values": [
+        "12345::1"
+      ],
+      "error": "not an IP address: 12345::1",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address may not end as three numbers",
+      "kind": "ip",
+      "values": [
+        "::1.2.3"
+      ],
+      "error": "not an IP address: ::1.2.3",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address may not end as an IPv4 one that is not one",
+      "kind": "ip",
+      "values": [
+        "::ffff:1.2.3.256"
+      ],
+      "error": "not an IP address: ::ffff:1.2.3.256",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv6 address may end as IPv4 only at its end",
+      "kind": "ip",
+      "values": [
+        "::1.2.3.4:5"
+      ],
+      "error": "not an IP address: ::1.2.3.4:5",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "eight numbers and an IPv4 end are too many",
+      "kind": "ip",
+      "values": [
+        "1:2:3:4:5:6:7:1.2.3.4"
+      ],
+      "error": "not an IP address: 1:2:3:4:5:6:7:1.2.3.4",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "five numbers are not an IPv4 address",
+      "kind": "ip",
+      "values": [
+        "1.2.3.4.5"
+      ],
+      "error": "not an IP address: 1.2.3.4.5",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "an IPv4 address has no empty number",
+      "kind": "ip",
+      "values": [
+        "1..2.3"
+      ],
+      "error": "not an IP address: 1..2.3",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "a name is not an address",
+      "kind": "ip",
+      "values": [
+        "web01.corp.example"
+      ],
+      "error": "not an IP address: web01.corp.example",
+      "hint": "give one address, such as 203.0.113.7 or 2001:db8::1 (a range is not searched)"
+    },
+    {
+      "name": "a hash is told apart by its length, and looked for in lower case",
+      "kind": "hash",
+      "values": [
+        "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
+        "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
+        "098F6BCD4621D373CADE4E832627B4F6"
+      ],
+      "indicators": [
+        {
+          "given": "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
+          "family": "sha256",
+          "searched": [
+            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+          ]
+        },
+        {
+          "given": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
+          "family": "sha1",
+          "searched": [
+            "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3"
+          ]
+        },
+        {
+          "given": "098F6BCD4621D373CADE4E832627B4F6",
+          "family": "md5",
+          "searched": [
+            "098f6bcd4621d373cade4e832627b4f6"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a hash one character short is refused",
+      "kind": "hash",
+      "values": [
+        "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A0"
+      ],
+      "error": "not an MD5, SHA-1 or SHA-256 hash: 9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A0",
+      "hint": "a hash is 32, 40 or 64 hexadecimal characters"
+    },
+    {
+      "name": "a hash with a letter past f is refused",
+      "kind": "hash",
+      "values": [
+        "g98F6BCD4621D373CADE4E832627B4F6"
+      ],
+      "error": "not an MD5, SHA-1 or SHA-256 hash: g98F6BCD4621D373CADE4E832627B4F6",
+      "hint": "a hash is 32, 40 or 64 hexadecimal characters"
+    },
+    {
+      "name": "a user is looked for in lower case",
+      "kind": "user",
+      "values": [
+        "Alice@Contoso.Example"
+      ],
+      "indicators": [
+        {
+          "given": "Alice@Contoso.Example",
+          "family": "user",
+          "searched": [
+            "alice@contoso.example"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a user's name may have an apostrophe, and a guest's a hash",
+      "kind": "user",
+      "values": [
+        "o'brien@contoso.example",
+        "bob_fabrikam.example#EXT#@contoso.onmicrosoft.com"
+      ],
+      "indicators": [
+        {
+          "given": "o'brien@contoso.example",
+          "family": "user",
+          "searched": [
+            "o'brien@contoso.example"
+          ]
+        },
+        {
+          "given": "bob_fabrikam.example#EXT#@contoso.onmicrosoft.com",
+          "family": "user",
+          "searched": [
+            "bob_fabrikam.example#ext#@contoso.onmicrosoft.com"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a name with no domain is not a user principal name",
+      "kind": "user",
+      "values": [
+        "alice"
+      ],
+      "error": "not a user principal name: alice",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a name with a space or a pipe is refused",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example | take 1"
+      ],
+      "error": "not a user principal name: alice@contoso.example | take 1",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a name with a quote is refused",
+      "kind": "user",
+      "values": [
+        "alice\"@contoso.example"
+      ],
+      "error": "not a user principal name: alice\"@contoso.example",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a name with an accented letter is refused",
+      "kind": "user",
+      "values": [
+        "\u00e1lice@contoso.example"
+      ],
+      "error": "not a user principal name: \u00e1lice@contoso.example",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a letter that only looks like one is refused in a name",
+      "kind": "user",
+      "values": [
+        "\u212aate@contoso.example"
+      ],
+      "error": "not a user principal name: \u212aate@contoso.example",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a line break after an indicator is trimmed, and one inside it is refused",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example\n",
+        "alice@contoso.example\nbob@contoso.example"
+      ],
+      "error": "not a user principal name: alice@contoso.example\nbob@contoso.example",
+      "hint": "give the sign-in name, such as alice@contoso.example: letters without accents, digits and ' . _ - ! # ^ ~ + before the @"
+    },
+    {
+      "name": "a hash with a letter that only looks like one is refused",
+      "kind": "hash",
+      "values": [
+        "\uff2198F6BCD4621D373CADE4E832627B4F6"
+      ],
+      "error": "not an MD5, SHA-1 or SHA-256 hash: \uff2198F6BCD4621D373CADE4E832627B4F6",
+      "hint": "a hash is 32, 40 or 64 hexadecimal characters"
+    },
+    {
+      "name": "nothing to look for is refused",
+      "kind": "ip",
+      "values": [
+        "",
+        "  "
+      ],
+      "error": "no indicators given",
+      "hint": null
+    },
+    {
+      "name": "a kind there is no column for is refused",
+      "kind": "url",
+      "values": [
+        "https://contoso.example"
+      ],
+      "error": "unknown kind of indicator: url",
+      "hint": "use ip, hash, user"
+    },
+    {
+      "name": "one column, several columns and a column of several values",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7",
+        "10.0.0.5"
+      ],
+      "tables": [
+        "AADSignInEventsBeta",
+        "DeviceNetworkInfo",
+        "EmailEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "query": "let indicators = dynamic([\"203.0.113.7\", \"::ffff:203.0.113.7\", \"10.0.0.5\", \"::ffff:10.0.0.5\"]);\nlet terms = dynamic([\"203.0.113.7\", \"10.0.0.5\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (AADSignInEventsBeta | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"AADSignInEventsBeta\", Found),\n    (AADSignInEventsBeta\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T00:00:00Z) and At < datetime(2026-12-15T00:00:00Z)\n        | where column_ifexists(\"IPAddress\", \"\") in~ (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists(\"IPAddress\", \"\")), Table = \"AADSignInEventsBeta\", Column = \"IPAddress\"),\n    (DeviceNetworkInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"DeviceNetworkInfo\", Found),\n    (DeviceNetworkInfo\n        | extend At = column_ifexists(\"Timestamp\", datetime(null)), Text = tostring(column_ifexists(\"IPAddresses\", \"\"))\n        | where At >= datetime(2026-12-07T00:00:00Z) and At < datetime(2026-12-15T00:00:00Z)\n        | where Text has_any (terms)\n        | mv-apply Indicator = terms to typeof(string) on (where Text has Indicator)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = \"DeviceNetworkInfo\", Column = \"IPAddresses\"),\n    (EmailEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"EmailEvents\", Found),\n    (EmailEvents\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T00:00:00Z) and At < datetime(2026-12-15T00:00:00Z)\n        | where column_ifexists(\"SenderIPv4\", \"\") in~ (indicators)\n            or column_ifexists(\"SenderIPv6\", \"\") in~ (indicators)\n        | mv-expand Hit = pack_array(\n            pack_array(\"SenderIPv4\", column_ifexists(\"SenderIPv4\", \"\")),\n            pack_array(\"SenderIPv6\", column_ifexists(\"SenderIPv6\", \"\")))\n        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))\n        | where Indicator in (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = \"EmailEvents\", Column)"
+    },
+    {
+      "name": "only the columns of the hashes given are searched",
+      "kind": "hash",
+      "values": [
+        "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
+      ],
+      "tables": [
+        "DeviceFileEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "query": "let indicators = dynamic([\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (DeviceFileEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"DeviceFileEvents\", Found),\n    (DeviceFileEvents\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T00:00:00Z) and At < datetime(2026-12-15T00:00:00Z)\n        | where column_ifexists(\"SHA256\", \"\") in~ (indicators)\n            or column_ifexists(\"InitiatingProcessSHA256\", \"\") in~ (indicators)\n        | mv-expand Hit = pack_array(\n            pack_array(\"SHA256\", column_ifexists(\"SHA256\", \"\")),\n            pack_array(\"InitiatingProcessSHA256\", column_ifexists(\"InitiatingProcessSHA256\", \"\")))\n        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))\n        | where Indicator in (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = \"DeviceFileEvents\", Column)"
+    },
+    {
+      "name": "every family of hash given is searched, with one list of them",
+      "kind": "hash",
+      "values": [
+        "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
+        "098F6BCD4621D373CADE4E832627B4F6"
+      ],
+      "tables": [
+        "DeviceImageLoadEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "query": "let indicators = dynamic([\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\", \"098f6bcd4621d373cade4e832627b4f6\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (DeviceImageLoadEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"DeviceImageLoadEvents\", Found),\n    (DeviceImageLoadEvents\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T00:00:00Z)\n        | where column_ifexists(\"SHA256\", \"\") in~ (indicators)\n            or column_ifexists(\"MD5\", \"\") in~ (indicators)\n            or column_ifexists(\"InitiatingProcessSHA256\", \"\") in~ (indicators)\n            or column_ifexists(\"InitiatingProcessMD5\", \"\") in~ (indicators)\n        | mv-expand Hit = pack_array(\n            pack_array(\"SHA256\", column_ifexists(\"SHA256\", \"\")),\n            pack_array(\"MD5\", column_ifexists(\"MD5\", \"\")),\n            pack_array(\"InitiatingProcessSHA256\", column_ifexists(\"InitiatingProcessSHA256\", \"\")),\n            pack_array(\"InitiatingProcessMD5\", column_ifexists(\"InitiatingProcessMD5\", \"\")))\n        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))\n        | where Indicator in (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = \"DeviceImageLoadEvents\", Column)"
+    },
+    {
+      "name": "a table with no Timestamp is dated by its first datetime, and a window may have no start",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example"
+      ],
+      "tables": [
+        "CallActivityEvents"
+      ],
+      "to": "2026-12-15T00:00:00Z",
+      "query": "let indicators = dynamic([\"alice@contoso.example\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (CallActivityEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"CallActivityEvents\", Found),\n    (CallActivityEvents\n        | extend At = column_ifexists(\"ActivityTimestamp\", datetime(null))\n        | where At < datetime(2026-12-15T00:00:00Z)\n        | where column_ifexists(\"ActivityInitiatorUpn\", \"\") in~ (indicators)\n            or column_ifexists(\"OriginatorUpn\", \"\") in~ (indicators)\n            or column_ifexists(\"ActivityRecipientUpn\", \"\") in~ (indicators)\n        | mv-expand Hit = pack_array(\n            pack_array(\"ActivityInitiatorUpn\", column_ifexists(\"ActivityInitiatorUpn\", \"\")),\n            pack_array(\"OriginatorUpn\", column_ifexists(\"OriginatorUpn\", \"\")),\n            pack_array(\"ActivityRecipientUpn\", column_ifexists(\"ActivityRecipientUpn\", \"\")))\n        | extend Column = tostring(Hit[0]), Indicator = tolower(tostring(Hit[1]))\n        | where Indicator in (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator, Table = \"CallActivityEvents\", Column)"
+    },
+    {
+      "name": "a table is named whatever its case, and searched once",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example"
+      ],
+      "tables": [
+        "identitylogonevents",
+        "IdentityLogonEvents"
+      ],
+      "from": "2026-12-07T09:30:00Z",
+      "to": "2026-12-07T10:00:00Z",
+      "query": "let indicators = dynamic([\"alice@contoso.example\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (IdentityLogonEvents | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"IdentityLogonEvents\", Found),\n    (IdentityLogonEvents\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T09:30:00Z) and At < datetime(2026-12-07T10:00:00Z)\n        | where column_ifexists(\"AccountUpn\", \"\") in~ (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists(\"AccountUpn\", \"\")), Table = \"IdentityLogonEvents\", Column = \"AccountUpn\")"
+    },
+    {
+      "name": "a name with an apostrophe or a hash goes into the query as it is",
+      "kind": "user",
+      "values": [
+        "O'Brien@contoso.example",
+        "bob_fabrikam.example#EXT#@contoso.onmicrosoft.com"
+      ],
+      "tables": [
+        "IdentityInfo"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "query": "let indicators = dynamic([\"o'brien@contoso.example\", \"bob_fabrikam.example#ext#@contoso.onmicrosoft.com\"]);\nunion isfuzzy=true\n    (datatable(Indicator:string, Table:string, Column:string, Events:long, FirstSeen:datetime, LastSeen:datetime, Found:string)[]),\n    (IdentityInfo | getschema | summarize Found = strcat_array(make_list(ColumnName), \",\") | project Table = \"IdentityInfo\", Found),\n    (IdentityInfo\n        | extend At = column_ifexists(\"Timestamp\", datetime(null))\n        | where At >= datetime(2026-12-07T00:00:00Z) and At < datetime(2026-12-15T00:00:00Z)\n        | where column_ifexists(\"AccountUpn\", \"\") in~ (indicators)\n        | summarize Events = count(), FirstSeen = min(At), LastSeen = max(At) by Indicator = tolower(column_ifexists(\"AccountUpn\", \"\")), Table = \"IdentityInfo\", Column = \"AccountUpn\")"
+    },
+    {
+      "name": "a table that is not one is refused",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "tables": [
+        "DeviceNetworkEvent"
+      ],
+      "error": "no table called DeviceNetworkEvent",
+      "hint": "did you mean DeviceNetworkEvents?"
+    },
+    {
+      "name": "a letter that only looks like one does not name a table",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "tables": [
+        "DeviceNetwor\u212aEvents"
+      ],
+      "error": "no table called DeviceNetwor\u212aEvents",
+      "hint": "did you mean DeviceNetworkEvents?"
+    },
+    {
+      "name": "a name nothing like a table is answered with the tables there are",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example"
+      ],
+      "tables": [
+        "Nothing"
+      ],
+      "error": "no table called Nothing",
+      "hint": "use one of AADSignInEventsBeta, AlertEvidence, BehaviorEntities, BehaviorInfo, CallActivityEvents, CloudKeyVaultEvents, CloudStorageAggregatedEvents, DataSecurityBehaviors, DataSecurityEvents, DeviceEvents, DeviceFileEvents, DeviceImageLoadEvents, DeviceLogonEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents, EmailPostDeliveryEvents, EntraIdSignInEvents, FileMaliciousContentInfo, IdentityAccountInfo, IdentityDirectoryEvents, IdentityEvents, IdentityInfo, IdentityLogonEvents, IdentityQueryEvents, UrlClickEvents"
+    },
+    {
+      "name": "a table with no column for the kind is refused",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "tables": [
+        "DeviceTvmSoftwareInventory"
+      ],
+      "error": "DeviceTvmSoftwareInventory has no column for an IP address",
+      "hint": "the tables that do: AADSignInEventsBeta, AADSpnSignInEventsBeta, AlertEvidence, BehaviorEntities, CloudAppEvents, CloudAuditEvents, CloudKeyVaultEvents, CloudStorageAggregatedEvents, DataSecurityEvents, DeviceEvents, DeviceFileEvents, DeviceImageLoadEvents, DeviceInfo, DeviceLogonEvents, DeviceNetworkEvents, DeviceNetworkInfo, DeviceProcessEvents, DeviceRegistryEvents, DisruptionAndResponseEvents, EmailEvents, EntraIdSignInEvents, EntraIdSpnSignInEvents, GraphAPIAuditEvents, IdentityDirectoryEvents, IdentityEvents, IdentityLogonEvents, IdentityQueryEvents, UrlClickEvents"
+    },
+    {
+      "name": "sightings come in the order asked, newest first, with an address's two spellings added together",
+      "kind": "ip",
+      "values": [
+        "10.0.0.5",
+        "203.0.113.7",
+        "192.0.2.9"
+      ],
+      "tables": [
+        "DeviceNetworkEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "DeviceNetworkEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,RemoteIP,LocalIP,InitiatingProcessRemoteSessionIP"
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "DeviceNetworkEvents",
+          "Column": "RemoteIP",
+          "Events": 2,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-12T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "::FFFF:203.0.113.7",
+          "Table": "DeviceNetworkEvents",
+          "Column": "RemoteIP",
+          "Events": 3,
+          "FirstSeen": "2026-12-08T09:00:00Z",
+          "LastSeen": "2026-12-11T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "DeviceNetworkEvents",
+          "Column": "LocalIP",
+          "Events": 1,
+          "FirstSeen": "2026-12-14T09:00:00Z",
+          "LastSeen": "2026-12-14T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "10.0.0.5",
+          "Table": "DeviceNetworkEvents",
+          "Column": "LocalIP",
+          "Events": 4,
+          "FirstSeen": "2026-12-09T09:00:00Z",
+          "LastSeen": "2026-12-09T10:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "198.51.100.1",
+          "Table": "DeviceNetworkEvents",
+          "Column": "LocalIP",
+          "Events": 9,
+          "FirstSeen": "2026-12-09T09:00:00Z",
+          "LastSeen": "2026-12-09T10:00:00Z",
+          "Found": ""
+        }
+      ],
+      "found": {
+        "sightings": [
+          {
+            "indicator": "10.0.0.5",
+            "kind": "ip",
+            "table": "DeviceNetworkEvents",
+            "column": "LocalIP",
+            "events": 4,
+            "first_seen": "2026-12-09T09:00:00Z",
+            "last_seen": "2026-12-09T10:00:00Z"
+          },
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "DeviceNetworkEvents",
+            "column": "LocalIP",
+            "events": 1,
+            "first_seen": "2026-12-14T09:00:00Z",
+            "last_seen": "2026-12-14T09:00:00Z"
+          },
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "DeviceNetworkEvents",
+            "column": "RemoteIP",
+            "events": 5,
+            "first_seen": "2026-12-08T09:00:00Z",
+            "last_seen": "2026-12-12T09:00:00Z"
+          }
+        ],
+        "searched": [
+          {
+            "table": "DeviceNetworkEvents",
+            "time": "Timestamp",
+            "columns": [
+              "RemoteIP",
+              "LocalIP",
+              "InitiatingProcessRemoteSessionIP"
+            ],
+            "lists": []
+          }
+        ],
+        "missing_tables": [],
+        "missing_columns": [],
+        "not_seen": [
+          "192.0.2.9"
+        ]
+      }
+    },
+    {
+      "name": "sightings seen last at the same moment are in order of table, then column",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "tables": [
+        "UrlClickEvents",
+        "EmailEvents",
+        "DeviceNetworkEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "DeviceNetworkEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,RemoteIP,LocalIP,InitiatingProcessRemoteSessionIP"
+        },
+        {
+          "Indicator": "",
+          "Table": "EmailEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,SenderIPv4,SenderIPv6"
+        },
+        {
+          "Indicator": "",
+          "Table": "UrlClickEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,IPAddress"
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "UrlClickEvents",
+          "Column": "IPAddress",
+          "Events": 1,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-12T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "EmailEvents",
+          "Column": "SenderIPv4",
+          "Events": 1,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-12T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "DeviceNetworkEvents",
+          "Column": "RemoteIP",
+          "Events": 1,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-12T09:00:00Z",
+          "Found": ""
+        },
+        {
+          "Indicator": "203.0.113.7",
+          "Table": "DeviceNetworkEvents",
+          "Column": "LocalIP",
+          "Events": 1,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-12T09:00:00Z",
+          "Found": ""
+        }
+      ],
+      "found": {
+        "sightings": [
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "DeviceNetworkEvents",
+            "column": "LocalIP",
+            "events": 1,
+            "first_seen": "2026-12-10T09:00:00Z",
+            "last_seen": "2026-12-12T09:00:00Z"
+          },
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "DeviceNetworkEvents",
+            "column": "RemoteIP",
+            "events": 1,
+            "first_seen": "2026-12-10T09:00:00Z",
+            "last_seen": "2026-12-12T09:00:00Z"
+          },
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "EmailEvents",
+            "column": "SenderIPv4",
+            "events": 1,
+            "first_seen": "2026-12-10T09:00:00Z",
+            "last_seen": "2026-12-12T09:00:00Z"
+          },
+          {
+            "indicator": "203.0.113.7",
+            "kind": "ip",
+            "table": "UrlClickEvents",
+            "column": "IPAddress",
+            "events": 1,
+            "first_seen": "2026-12-10T09:00:00Z",
+            "last_seen": "2026-12-12T09:00:00Z"
+          }
+        ],
+        "searched": [
+          {
+            "table": "UrlClickEvents",
+            "time": "Timestamp",
+            "columns": [
+              "IPAddress"
+            ],
+            "lists": []
+          },
+          {
+            "table": "EmailEvents",
+            "time": "Timestamp",
+            "columns": [
+              "SenderIPv4",
+              "SenderIPv6"
+            ],
+            "lists": []
+          },
+          {
+            "table": "DeviceNetworkEvents",
+            "time": "Timestamp",
+            "columns": [
+              "RemoteIP",
+              "LocalIP",
+              "InitiatingProcessRemoteSessionIP"
+            ],
+            "lists": []
+          }
+        ],
+        "missing_tables": [],
+        "missing_columns": [],
+        "not_seen": []
+      }
+    },
+    {
+      "name": "a sighting with no times keeps none, and comes after those with one",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example"
+      ],
+      "tables": [
+        "AlertEvidence",
+        "IdentityLogonEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "AlertEvidence",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,AccountUpn"
+        },
+        {
+          "Indicator": "",
+          "Table": "IdentityLogonEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,AccountUpn"
+        },
+        {
+          "Indicator": "alice@contoso.example",
+          "Table": "AlertEvidence",
+          "Column": "AccountUpn",
+          "Events": 1,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": ""
+        },
+        {
+          "Indicator": "ALICE@contoso.example",
+          "Table": "AlertEvidence",
+          "Column": "AccountUpn",
+          "Events": 1,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": ""
+        },
+        {
+          "Indicator": "alice@contoso.example",
+          "Table": "IdentityLogonEvents",
+          "Column": "AccountUpn",
+          "Events": 5,
+          "FirstSeen": "2026-12-10T09:00:00Z",
+          "LastSeen": "2026-12-10T09:00:00Z",
+          "Found": ""
+        }
+      ],
+      "found": {
+        "sightings": [
+          {
+            "indicator": "alice@contoso.example",
+            "kind": "user",
+            "table": "IdentityLogonEvents",
+            "column": "AccountUpn",
+            "events": 5,
+            "first_seen": "2026-12-10T09:00:00Z",
+            "last_seen": "2026-12-10T09:00:00Z"
+          },
+          {
+            "indicator": "alice@contoso.example",
+            "kind": "user",
+            "table": "AlertEvidence",
+            "column": "AccountUpn",
+            "events": 2,
+            "first_seen": null,
+            "last_seen": null
+          }
+        ],
+        "searched": [
+          {
+            "table": "AlertEvidence",
+            "time": "Timestamp",
+            "columns": [
+              "AccountUpn"
+            ],
+            "lists": []
+          },
+          {
+            "table": "IdentityLogonEvents",
+            "time": "Timestamp",
+            "columns": [
+              "AccountUpn"
+            ],
+            "lists": []
+          }
+        ],
+        "missing_tables": [],
+        "missing_columns": [],
+        "not_seen": []
+      }
+    },
+    {
+      "name": "what the tenant lacks is told apart from what was searched",
+      "kind": "ip",
+      "values": [
+        "203.0.113.7"
+      ],
+      "tables": [
+        "EmailEvents",
+        "DeviceNetworkEvents",
+        "CloudStorageAggregatedEvents",
+        "UrlClickEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "DeviceNetworkEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,RemoteIP,LocalIP"
+        },
+        {
+          "Indicator": "",
+          "Table": "CloudStorageAggregatedEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,IpAddress"
+        },
+        {
+          "Indicator": "",
+          "Table": "UrlClickEvents",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "TimeGenerated,IPAddress"
+        }
+      ],
+      "found": {
+        "sightings": [],
+        "searched": [
+          {
+            "table": "DeviceNetworkEvents",
+            "time": "Timestamp",
+            "columns": [
+              "RemoteIP",
+              "LocalIP"
+            ],
+            "lists": []
+          },
+          {
+            "table": "CloudStorageAggregatedEvents",
+            "time": "Timestamp",
+            "columns": [
+              "IpAddress"
+            ],
+            "lists": []
+          }
+        ],
+        "missing_tables": [
+          "EmailEvents"
+        ],
+        "missing_columns": [
+          "DeviceNetworkEvents.InitiatingProcessRemoteSessionIP",
+          "UrlClickEvents.Timestamp"
+        ],
+        "not_seen": [
+          "203.0.113.7"
+        ]
+      }
+    },
+    {
+      "name": "a table with none of its columns was not searched",
+      "kind": "hash",
+      "values": [
+        "abababababababababababababababababababababababababababababababab"
+      ],
+      "tables": [
+        "EmailAttachmentInfo"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "EmailAttachmentInfo",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,FileName"
+        }
+      ],
+      "found": {
+        "sightings": [],
+        "searched": [],
+        "missing_tables": [],
+        "missing_columns": [
+          "EmailAttachmentInfo.SHA256"
+        ],
+        "not_seen": [
+          "abababababababababababababababababababababababababababababababab"
+        ]
+      }
+    },
+    {
+      "name": "an indicator in a column of several values is the one that was asked for",
+      "kind": "ip",
+      "values": [
+        "::ffff:10.0.0.5",
+        "2001:db8::1"
+      ],
+      "tables": [
+        "DeviceNetworkInfo"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [
+        {
+          "Indicator": "",
+          "Table": "DeviceNetworkInfo",
+          "Column": "",
+          "Events": null,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": "Timestamp,IPAddresses"
+        },
+        {
+          "Indicator": "10.0.0.5",
+          "Table": "DeviceNetworkInfo",
+          "Column": "IPAddresses",
+          "Events": 1,
+          "FirstSeen": null,
+          "LastSeen": null,
+          "Found": ""
+        }
+      ],
+      "found": {
+        "sightings": [
+          {
+            "indicator": "::ffff:10.0.0.5",
+            "kind": "ip",
+            "table": "DeviceNetworkInfo",
+            "column": "IPAddresses",
+            "events": 1,
+            "first_seen": null,
+            "last_seen": null
+          }
+        ],
+        "searched": [
+          {
+            "table": "DeviceNetworkInfo",
+            "time": "Timestamp",
+            "columns": [],
+            "lists": [
+              "IPAddresses"
+            ]
+          }
+        ],
+        "missing_tables": [],
+        "missing_columns": [],
+        "not_seen": [
+          "2001:db8::1"
+        ]
+      }
+    },
+    {
+      "name": "no table answering means nothing was searched",
+      "kind": "user",
+      "values": [
+        "alice@contoso.example"
+      ],
+      "tables": [
+        "IdentityLogonEvents"
+      ],
+      "from": "2026-12-07T00:00:00Z",
+      "to": "2026-12-15T00:00:00Z",
+      "rows": [],
+      "found": {
+        "sightings": [],
+        "searched": [],
+        "missing_tables": [
+          "IdentityLogonEvents"
+        ],
+        "missing_columns": [],
+        "not_seen": [
+          "alice@contoso.example"
+        ]
+      }
+    }
+  ]
+}

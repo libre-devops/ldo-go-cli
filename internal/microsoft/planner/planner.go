@@ -210,7 +210,9 @@ func (c *Client) CreateTask(ctx context.Context, planID, bucketID, title, descri
 	if err != nil {
 		return Task{}, err
 	}
-	data, err := c.API.Post(ctx, "/v1.0/planner/tasks", map[string]any{"planId": plan, "bucketId": bucket, "title": cut(title)}, nil)
+	// A task made twice is two tasks, so this is never sent again on a timeout or a 5xx.
+	data, err := c.API.Do(ctx, http.MethodPost, "/v1.0/planner/tasks", httpx.Call{
+		JSON: map[string]any{"planId": plan, "bucketId": bucket, "title": cut(title)}, Once: true})
 	if err != nil {
 		return Task{}, err
 	}

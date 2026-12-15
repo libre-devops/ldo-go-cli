@@ -807,7 +807,7 @@ func intFunction(values []any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	number, ok := pythonInt(strip(text))
+	number, ok := pythonInt(util.PythonStrip(text))
 	if !ok {
 		return nil, failure("int() cannot read %s as a whole number", util.PythonRepr(text))
 	}
@@ -838,7 +838,7 @@ func floatFunction(values []any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	number, ok := pythonFloatText(strip(text))
+	number, ok := pythonFloatText(util.PythonStrip(text))
 	if !ok {
 		return nil, failure("float() cannot read %s as a number", util.PythonRepr(text))
 	}
@@ -867,7 +867,7 @@ func boolFunction(values []any) (any, error) {
 	if number, ok := value.Big(found); ok {
 		return number.Sign() != 0, nil
 	}
-	switch strings.ToLower(strip(asText(found))) {
+	switch strings.ToLower(util.PythonStrip(asText(found))) {
 	case "true":
 		return true, nil
 	case "false":
@@ -1008,7 +1008,7 @@ var functions = map[string]function{
 	"take":                 {2, 2, slice("take", false)},
 	"tolower":              textFunction("toLower", strings.ToLower),
 	"toupper":              textFunction("toUpper", strings.ToUpper),
-	"trim":                 textFunction("trim", strip),
+	"trim":                 textFunction("trim", util.PythonStrip),
 	"true":                 constant(true),
 	"tryget":               {1, -1, tryGet},
 	"union":                {0, -1, union},

@@ -235,3 +235,19 @@ func TestReadTimeline(t *testing.T) {
 		t.Error("retention")
 	}
 }
+
+func TestAWindowOlderThanAdvancedHuntingKeepsIsFlagged(t *testing.T) {
+	if OutsideRetention(timewindow.Window{Start: now.Add(-Retention + time.Hour), Label: "x"}, now) {
+		t.Error("an hour inside what is kept")
+	}
+	if !OutsideRetention(timewindow.Window{Start: now.Add(-Retention - time.Hour), Label: "x"}, now) {
+		t.Error("an hour past what is kept")
+	}
+	if !OutsideRetention(timewindow.Window{End: now, Label: "x"}, now) {
+		t.Error("no start")
+	}
+	// --since 30d is worked out a moment before it is checked: that is not past 30 days.
+	if OutsideRetention(timewindow.Window{Start: now.Add(-Retention - 2*time.Second), Label: "x"}, now) {
+		t.Error("a moment past what is kept")
+	}
+}

@@ -36,7 +36,7 @@ var HuntHint = "Advanced Hunting through Graph needs ThreatHunting.Read.All on t
 
 // Requirements are what this package's calls need from a token.
 var Requirements = []microsoft.Requirement{
-	{Feature: "hunting (xdr hunt, xdr timeline, devices av-signature)", Resource: "graph",
+	{Feature: "hunting (xdr hunt, xdr timeline, xdr pivot, devices av-signature)", Resource: "graph",
 		AllOf: [][]string{{"ThreatHunting.Read.All"}}},
 }
 

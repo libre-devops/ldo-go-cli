@@ -27,6 +27,38 @@ func TestEverySelfTestCaseIsACommandThisBuildHas(t *testing.T) {
 	}
 }
 
+// The battery only reads: no command that changes a tenant or a site is in it, with or
+// without --write.
+func TestTheBatteryIsReadOnly(t *testing.T) {
+	writes := []string{"az use", "config init", "snow sign-in", "snow sign-out", "entra sign-out"}
+	// The commands that change incidents are left out whole, not run without --write: the
+	// battery has no incident of its own to name, and nothing in it should be one flag from
+	// changing a tenant.
+	for _, command := range []string{"assign", "status", "classify", "close", "comment", "tag"} {
+		writes = append(writes, "xdr incidents "+command)
+	}
+	// The same goes for the commands that change Jira issues.
+	for _, command := range []string{"assign", "transition", "label", "comment"} {
+		writes = append(writes, "jira "+command)
+	}
+	// And for the two that activate and deactivate a role: one flag from giving the person
+	// running the battery a role, in a tenant that may email its approvers.
+	writes = append(writes, "pim activate", "pim deactivate")
+	for _, one := range selfTestCases() {
+		line := strings.Join(one.args, " ")
+		for _, write := range writes {
+			if strings.HasPrefix(line, write) {
+				t.Errorf("%q is in the battery, and it writes", line)
+			}
+		}
+		for _, arg := range one.args {
+			if arg == "--write" {
+				t.Errorf("%q is given --write", line)
+			}
+		}
+	}
+}
+
 func TestSelfTestRunsTheCasesChosenAndSaysWhatEachDid(t *testing.T) {
 	h := newHarness(t, nil)
 	report := filepath.Join(t.TempDir(), "report.json")

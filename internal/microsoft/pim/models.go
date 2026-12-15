@@ -1,7 +1,9 @@
-// Package pim reads Privileged Identity Management: eligible and active roles, requests,
+// Package pim is Privileged Identity Management: eligible and active roles, requests,
 // approvals and settings, in the three PIM areas in one shape: Azure resource roles
 // (through Azure Resource Manager), Entra roles and PIM for Groups (through Microsoft
-// Graph). Every call reads; nothing is activated here.
+// Graph). Every call reads but a client's Change, which sends the request that activates
+// or deactivates a role of the signed-in user's own (PlanChange plans it). Nothing here
+// assigns a role or approves a request.
 package pim
 
 import (
@@ -20,8 +22,10 @@ var roleManagement = []string{"RoleManagement.Read.Directory", "RoleManagement.R
 func withRoleManagement(scopes ...string) []string { return append(scopes, roleManagement...) }
 
 // Requirements are what each PIM feature needs from a Graph token, as Graph itself
-// reports it: Graph asks for a ReadWrite scope even to list requests. PIM for Azure
-// resources goes through ARM and rests on Azure RBAC instead.
+// reports it. Graph asks for a ReadWrite scope even to list requests, and that scope is
+// the one a request to activate or deactivate a role is made with, so activating needs
+// nothing that reading does not. PIM for Azure resources goes through ARM and rests on
+// Azure RBAC instead, so it has no requirements here.
 var Requirements = []microsoft.Requirement{
 	{Feature: "pim entra eligible", Resource: "graph", AllOf: [][]string{withRoleManagement("RoleEligibilitySchedule.Read.Directory",
 		"RoleEligibilitySchedule.ReadWrite.Directory")}},

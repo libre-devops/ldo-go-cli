@@ -61,6 +61,7 @@ clock, so an hour-long watch runs in microseconds:
 | `clockfake` | the clock and sleeps, so a watch moves on at once |
 | `tokenfake` | a token provider, with the claims a test gives |
 | `graphfake`, `xdrfake`, `armfake` | Graph's, Defender's and Resource Manager's records |
+| `pimfake` | a tenant's PIM as whoever is signed in sees it: what Graph and Resource Manager list, and each request it is sent |
 | `snowfake` | a ServiceNow instance: the Table API, OAuth's grants and PKCE, and a person approving a sign-in |
 | `atlassianfake` | a Jira and Confluence site, paged as the real ones page |
 | `terraformfake` | a module on disk, and terraform fmt and terraform-docs |
@@ -73,10 +74,16 @@ clock, so an hour-long watch runs in microseconds:
 [LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers) (its PowerShell
 twin) and `ldo-go`. They cover reading, repairing and checking JSON, field paths, merging,
 JSON Patch, writing, reading and checking YAML, checking either against a JSON Schema,
-Logic Apps' expressions, and the checks of a detection rule. Each file is a copy of the
-Python repository's `tests/fakes/shared`, and the tests of the package it names run every
-case, so the three agree exactly. A case changes in the Python repository first; then copy
-the folder here.
+Logic Apps' expressions, the checks of a detection rule, pivoting on an indicator, and what
+changing an incident plans and sends. Each file is a copy of the Python repository's
+`tests/fakes/shared`, and the tests of the package it names run every case, so the three
+agree exactly. A case changes in the Python repository first; then copy the folder here.
+
+`pivot.json` is partly recorded there: what each case of `xdr pivot` is given is written by
+hand, and what the Python makes of it (the indicators read, the query, a reply as it was
+read) is recorded, with the tables and columns each kind of indicator is looked for in. So
+it is never recorded here: after `defender-tables.json` changes, record it in the Python
+repository, then copy both files.
 
 CLI tests run through the harness in `internal/cli/harness_test.go`: `newHarness(t,
 handler)`, then `h.ok(args...)` for a command that must succeed, `h.fails(code, args...)`
@@ -103,7 +110,7 @@ lists, and none of the reference's own text:
 | File | What it is | Made from |
 | --- | --- | --- |
 | `internal/microsoft/logicapps/workflow-definition.schema.json` | Logic Apps' workflow definition schema, corrected for what the runtime takes | Microsoft's schema in [Azure/logicapps-migration-agent](https://github.com/Azure/logicapps-migration-agent) |
-| `internal/microsoft/detections/defender-tables.json` | Defender XDR's 66 advanced hunting tables, for testing rules offline | the columns and types on each table's page of Microsoft's [advanced hunting reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables) |
+| `internal/microsoft/detections/defender-tables.json` | Defender XDR's 66 advanced hunting tables, for testing rules offline and for choosing the columns `xdr pivot` searches | the columns and types on each table's page of Microsoft's [advanced hunting reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables) |
 
 Both are the Python `ldo`'s files, byte for byte. Its repository keeps what each is made
 from in `third_party/` (Microsoft's schema with its licence, and the columns its reference
@@ -122,6 +129,7 @@ same config and inputs:
 
 ```bash
 diff <(ldo-go xdr timeline web01 --since 1h --show-query) <(ldo xdr timeline web01 --since 1h --show-query)
+diff <(ldo-go xdr pivot ip 203.0.113.7 --from 2026-09-17 --to 2026-09-24 --show-query) <(ldo xdr pivot ip 203.0.113.7 --from 2026-09-17 --to 2026-09-24 --show-query)
 diff <(ldo-go terraform sort ./module-a --check -o csv) <(ldo terraform sort ./module-b --check -o csv)
 diff <(ldo-go yaml check rules/ -o csv) <(ldo yaml check rules/ -o csv)
 ```
