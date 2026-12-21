@@ -321,6 +321,111 @@ func TestAnUntilThatNeverMeetsItsConditionStopsAtItsCount(t *testing.T) {
 	}
 }
 
+// Actions that never run ----------------------------------------------------------------------
+
+// statuses is a Compose, as JSON text, run after each action in after, however it ended,
+// giving how each action in names ended.
+func statuses(names, after []string) string {
+	inputs := []string{}
+	for _, name := range names {
+		inputs = append(inputs, `"`+name+`": "@actions('`+name+`')?['status']"`)
+	}
+	runAfter := []string{}
+	for _, before := range after {
+		runAfter = append(runAfter, `"`+before+`": ["Succeeded", "Failed", "Skipped", "TimedOut"]`)
+	}
+	return `{"type": "Compose", "inputs": {` + strings.Join(inputs, ", ") + `}, "runAfter": {` + strings.Join(runAfter, ", ") + `}}`
+}
+
+func TestTheBranchAnIfDoesNotTakeIsSkippedAndCanBeRead(t *testing.T) {
+	actions := `{
+		"Decide": {"type": "If", "expression": "@equals(triggerBody()?['kind'], 'mde')",
+			"actions": {"Yes": {"type": "Compose", "inputs": 1}},
+			"else": {"actions": {"No": {"type": "Compose", "inputs": 2}}}},
+		"Read": ` + statuses([]string{"Yes", "No"}, []string{"Decide"}) + `,
+		"Whole": {"type": "Compose", "inputs": "@actions('No')", "runAfter": {"Read": ["Succeeded"]}}}`
+	result := mustRun(t, actions, SimulateOptions{Trigger: decoded(t, `{"kind": "mde"}`)})
+	same(t, outputsOf(t, result, "Read"), `{"Yes": "Succeeded", "No": "Skipped"}`)
+	same(t, outputsOf(t, result, "Whole"), `{"name": "No", "status": "Skipped"}`)
+	for _, step := range stepsOfRun(result) {
+		if step == "Decide/No Skipped" { // it never ran, so it is no step
+			t.Errorf("%v", stepsOfRun(result))
+		}
+	}
+	other := mustRun(t, actions, SimulateOptions{Trigger: decoded(t, `{"kind": "x"}`)})
+	same(t, outputsOf(t, other, "Read"), `{"Yes": "Skipped", "No": "Succeeded"}`)
+}
+
+func TestTheBodyOfAnActionInABranchNotTakenIsRefusedAsForAnySkippedAction(t *testing.T) {
+	_, err := ran(t, `{
+		"Decide": {"type": "If", "expression": "@false", "actions": {"Yes": {"type": "Compose", "inputs": 1}}},
+		"Read": {"type": "Compose", "inputs": "@body('Yes')", "runAfter": {"Decide": ["Succeeded"]}}}`, SimulateOptions{})
+	fault := refused(t, err, "")
+	if !strings.HasPrefix(fault.Error(), "Read: outputs('Yes') of an action that gave none (Skipped)") {
+		t.Errorf("%s", fault)
+	}
+}
+
+func TestTheCasesASwitchDoesNotChooseAreSkippedAndSoIsItsDefault(t *testing.T) {
+	actions := `{
+		"Route": {"type": "Switch", "expression": "@triggerBody()?['kind']",
+			"cases": {
+				"Mde": {"case": "mde", "actions": {"Mde_case": {"type": "Compose", "inputs": 1}}},
+				"Mdo": {"case": "mdo", "actions": {"Mdo_case": {"type": "Compose", "inputs": 2}}}},
+			"default": {"actions": {"Fallback": {"type": "Compose", "inputs": 3}}}},
+		"Read": ` + statuses([]string{"Mde_case", "Mdo_case", "Fallback"}, []string{"Route"}) + `}`
+	for kind, want := range map[string]string{
+		"mdo": `{"Mde_case": "Skipped", "Mdo_case": "Succeeded", "Fallback": "Skipped"}`,
+		"x":   `{"Mde_case": "Skipped", "Mdo_case": "Skipped", "Fallback": "Succeeded"}`,
+	} {
+		result := mustRun(t, actions, SimulateOptions{Trigger: decoded(t, `{"kind": "`+kind+`"}`)})
+		same(t, outputsOf(t, result, "Read"), want)
+	}
+}
+
+func TestEverythingInsideAnActionSkippedByItsRunAfterIsSkipped(t *testing.T) {
+	result := mustRun(t, `{
+		"Call": {"type": "Http"},
+		"Try": {"type": "Scope", "runAfter": {"Call": ["Failed"]},
+			"actions": {"In_scope": {"type": "Compose", "inputs": 1}}},
+		"Each": {"type": "Foreach", "foreach": "@createArray(1)", "runAfter": {"Call": ["Failed"]},
+			"actions": {"In_loop": {"type": "Compose", "inputs": "@item()"}}},
+		"Read": `+statuses([]string{"Try", "In_scope", "Each", "In_loop"}, []string{"Try", "Each"})+`}`,
+		SimulateOptions{Mocks: mocksOf(t, map[string]string{"Call": `[{}]`})})
+	same(t, outputsOf(t, result, "Read"), `{"Try": "Skipped", "In_scope": "Skipped", "Each": "Skipped", "In_loop": "Skipped"}`)
+}
+
+func TestActionsNestedInABranchNotTakenAreSkippedAtEveryDepth(t *testing.T) {
+	nested := []string{"Outer", "Loop", "Inner_if", "Then_action", "Else_action", "Inner_switch", "Case_action", "Default_action"}
+	result := mustRun(t, `{
+		"Decide": {"type": "If", "expression": "@false",
+			"actions": {"Outer": {"type": "Scope", "actions": {
+				"Loop": {"type": "Until", "expression": "@true", "limit": {"count": 1}, "actions": {
+					"Inner_if": {"type": "If", "expression": "@true",
+						"actions": {"Then_action": {"type": "Compose", "inputs": 3}},
+						"else": {"actions": {"Else_action": {"type": "Compose", "inputs": 4}}}},
+					"Inner_switch": {"type": "Switch", "expression": "x",
+						"cases": {"One": {"case": "x", "actions": {"Case_action": {"type": "Compose", "inputs": 1}}}},
+						"default": {"actions": {"Default_action": {"type": "Compose", "inputs": 2}}}}}}}}}},
+		"Read": `+statuses(nested, []string{"Decide"})+`}`, SimulateOptions{})
+	want := []string{}
+	for _, name := range nested {
+		want = append(want, `"`+name+`": "Skipped"`)
+	}
+	same(t, outputsOf(t, result, "Read"), "{"+strings.Join(want, ", ")+"}")
+}
+
+func TestSkippingNeverReplacesAResultAnActionAlreadyHas(t *testing.T) {
+	// The second pass takes the other branch; Yes keeps what it gave in the first.
+	result := mustRun(t, `{
+		"Each": {"type": "Foreach", "foreach": "@createArray(true, false)", "actions": {
+			"Decide": {"type": "If", "expression": "@item()",
+				"actions": {"Yes": {"type": "Compose", "inputs": 1}},
+				"else": {"actions": {"No": {"type": "Compose", "inputs": 2}}}}}},
+		"Read": `+statuses([]string{"Yes", "No"}, []string{"Each"})+`}`, SimulateOptions{})
+	same(t, outputsOf(t, result, "Read"), `{"Yes": "Succeeded", "No": "Succeeded"}`)
+}
+
 // Variables -----------------------------------------------------------------------------------
 
 func TestVariablesAreInitialisedWrittenAndRead(t *testing.T) {

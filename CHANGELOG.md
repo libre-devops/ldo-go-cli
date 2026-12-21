@@ -85,6 +85,13 @@ is noted here too.
 - `ldo-go pim settings` given the name of a role two definitions share now takes the first as
   Graph lists them, as the Python `ldo` does; before, it took either from one run to the
   next.
+- `ldo-go logicapp eval` no longer stops when an expression reads `actions()`, `body()` or
+  `outputs()` of an action in a branch the run did not take, as the Python `ldo` does now.
+  Every action in an If's other branch, in a Switch's cases not chosen (and its default,
+  when a case was), and inside an action that was itself Skipped, is now Skipped, as Azure's
+  run history shows it, so it reads as any Skipped action does: `actions('X')?['status']`
+  is `Skipped`, and `body('X')` stops, since a Skipped action gave no outputs. A failure
+  exit that reads how every step ended can now be run offline.
 
 ## 0.14.0
 

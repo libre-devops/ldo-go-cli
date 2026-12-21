@@ -138,6 +138,10 @@ Create              Http       Succeeded  {"method": "POST", "body": {"short_des
   `--parameters FILE` (a JSON object), which wins. The trigger body is `--trigger FILE`.
 - **Status.** A container, and the run, fail when an action in them Failed or TimedOut and
   no action ran after that failure to handle it. A Terminate ends the run with its status.
+- **Skipped.** An action whose `runAfter` is not met is Skipped, and so is every action in a
+  branch the run did not take (an If's other branch, a Switch's other cases) and everything
+  inside a Skipped action, as Azure's run history shows them. An expression can read them
+  (`actions('X')?['status']` is `Skipped`); only the first kind is listed as a step.
 
 The engine behaviour the checks and the evaluator rest on:
 [Logic App validation notes](logic-app-validation-notes.md).

@@ -22,6 +22,10 @@ import (
 // type. Loops run one pass at a time, so the variable races a parallel Foreach can have
 // are not reproduced (Check warns of those).
 //
+// The actions in a branch not taken (an If's other branch, a Switch's other cases), and
+// everything inside a Skipped action, are Skipped too, as Azure's run history shows them,
+// so an expression can read them. They are not steps, since they never ran.
+//
 // A collection Fails when one of its actions Failed or TimedOut and no action ran after
 // that failure to handle it; otherwise it Succeeds. The run's status is its top level's,
 // or what a Terminate says.
@@ -278,6 +282,7 @@ func (r *runner) collection(actions any, prefix string, owner *string) (string, 
 			}
 		} else {
 			r.record(next.name, path, next.action, result("Skipped"))
+			r.skipInside(next.action)
 		}
 	}
 	return r.outcome(members), nil
@@ -544,23 +549,72 @@ func (r *runner) ifElse(name, path string, action *dict) (*dict, error) {
 		return nil, err
 	}
 	if met {
+		r.skipAll(mapping(action.at("else")).at("actions"))
 		return r.held(action.at("actions"), path, name)
 	}
+	r.skipAll(action.at("actions"))
 	return r.held(mapping(action.at("else")).at("actions"), path, name)
 }
 
+// skipAll records each action of a collection that will not run, and everything inside
+// it, as Skipped, with no inputs or outputs. Azure's run history shows these actions as
+// Skipped, and an expression can read them, so a failure handler that reads how every step
+// ended does not stop on one. A result an action already has (from an earlier pass of a
+// loop) is kept. They are not added to the steps, as they never ran.
+func (r *runner) skipAll(actions any) {
+	source := mapping(actions)
+	for position, key := range source.keys {
+		action, ok := source.values[position].(*dict)
+		if !ok {
+			continue
+		}
+		name := str(key)
+		if r.evaluator.results.find(name) < 0 {
+			kept := &dict{}
+			kept.set("name", name)
+			kept.set("status", "Skipped")
+			r.evaluator.results.set(name, kept)
+		}
+		r.skipInside(action)
+	}
+}
+
+// skipInside records everything an action that will not run holds as Skipped: the actions
+// of a Scope, Foreach or Until, both branches of an If, every case and a Switch's default.
+func (r *runner) skipInside(action *dict) {
+	r.skipAll(action.at("actions"))
+	r.skipAll(mapping(action.at("else")).at("actions"))
+	r.skipAll(mapping(action.at("default")).at("actions"))
+	for _, found := range mapping(action.at("cases")).values {
+		if option, ok := found.(*dict); ok {
+			r.skipAll(option.at("actions"))
+		}
+	}
+}
+
 // choose is a Switch: the first case its expression's value equals, else its default.
+// Every other case, and the default when a case matched, is Skipped.
 func (r *runner) choose(name, path string, action *dict) (*dict, error) {
 	chosen, err := r.evaluator.value(action.at("expression"))
 	if err != nil {
 		return nil, err
 	}
 	branch := mapping(action.at("default")).at("actions")
+	matched := false
 	for _, found := range mapping(action.at("cases")).values {
-		if option, ok := found.(*dict); ok && equal(option.at("case"), chosen) {
-			branch = option.at("actions")
-			break
+		option, ok := found.(*dict)
+		if !ok {
+			continue
 		}
+		if !matched && equal(option.at("case"), chosen) {
+			branch = option.at("actions")
+			matched = true
+			continue
+		}
+		r.skipAll(option.at("actions"))
+	}
+	if matched {
+		r.skipAll(mapping(action.at("default")).at("actions"))
 	}
 	return r.held(branch, path, name)
 }
