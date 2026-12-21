@@ -6,6 +6,8 @@ is noted here too.
 
 ## Unreleased
 
+## 0.15.0
+
 ### Added
 
 - `ldo-go xdr pivot KIND INDICATOR...`: where an address, a file's hash or a user has been
