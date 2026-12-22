@@ -1,5 +1,5 @@
 {
-  "$comment": "Defender XDR's advanced hunting tables: the columns and types that Microsoft's reference lists for each (https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables), as read on 2026-12-14, with each type spelt as Kusto spells it, and with the second spelling beside the first for the few columns that Microsoft's reference for a Log Analytics workspace's copy of the table spells another way. Made by scripts/defender_tables.py, which says why for each.",
+  "$comment": "Defender XDR's advanced hunting tables: the columns and types that Microsoft's reference lists for each (https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables), as read on 2026-12-22, with each type spelt as Kusto spells it, and with the second spelling beside the first for the few columns that Microsoft's reference for a Log Analytics workspace's copy of the table spells another way. Made by scripts/defender_tables.py, which says why for each.",
   "source": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables",
   "tables": {
     "AADSignInEventsBeta": {
@@ -1242,9 +1242,16 @@
       "PolicyName": "string",
       "PolicyVersion": "string",
       "PolicyHash": "string",
-      "DataSources": "string",
+      "DataSource": "string",
       "IsPolicyOn": "bool",
-      "ReportType": "string"
+      "ReportType": "string",
+      "AlertId": "string",
+      "ActionReason": "string",
+      "FailureReason": "string",
+      "AccountObjectId": "string",
+      "ApplicationId": "string",
+      "ApplicationObjectId": "string",
+      "ServicePrincipalObjectId": "string"
     },
     "EmailAttachmentInfo": {
       "Timestamp": "datetime",
