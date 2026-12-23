@@ -512,3 +512,73 @@ func TestANameAndAScopeAreMatchedWhateverTheSpaceAroundThem(t *testing.T) {
 		t.Fatalf("stands %+v, error %v", found, err)
 	}
 }
+
+// propertiesOf are the properties of a Resource Manager record, to change.
+func propertiesOf(item pimfake.Fields) pimfake.Fields { return item["properties"].(pimfake.Fields) }
+
+func TestAnAzureRoleJustGivenBackIsNotHeldThoughItIsStillListed(t *testing.T) {
+	left, requests := pimfake.GivenBack(pimfake.AzureRole())
+	found := azure(t, listed("eligible_azure", pimfake.AzureRole()), listed("active_azure", left), listed("requests_azure", requests...))
+	if found.Active != nil || found.Eligible == nil || !found.GivenBack || NeedsSettings(found) {
+		t.Fatalf("stands %+v", found)
+	}
+}
+
+func TestAnAzureRoleGivenBackAndActivatedSinceIsHeld(t *testing.T) {
+	left, requests := pimfake.GivenBack(pimfake.AzureRole())
+	again := pimfake.ActivatedSince(pimfake.AzureRole(), "2026-09-24T09:59:00Z")
+	again["id"] = "again"
+	found := azure(t, listed("active_azure", left, again), listed("requests_azure", requests...))
+	if found.Active == nil || !found.Active.Activated() || found.GivenBack {
+		t.Fatalf("stands %+v", found)
+	}
+}
+
+func TestTheStartsOfAnActivationAndItsRoleMayBeAMomentApart(t *testing.T) {
+	left, requests := pimfake.GivenBack(pimfake.AzureRole())
+	propertiesOf(requests[0])["scheduleInfo"] = pimfake.Fields{"startDateTime": "2026-09-24T09:00:01.4464317Z"}
+	if found := azure(t, listed("active_azure", left), listed("requests_azure", requests...)); found.Active != nil {
+		t.Fatalf("held %+v", found.Active)
+	}
+}
+
+func TestAnAzureRoleAssignedOutrightIsHeldWhateverWasActivatedBesideIt(t *testing.T) {
+	both := func(requests []pimfake.Fields, key, value string) []pimfake.Fields {
+		for _, request := range requests {
+			propertiesOf(request)[key] = value
+		}
+		return requests
+	}
+	cases := map[string]func(left pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields{
+		"assigned before the activation": func(left pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields {
+			propertiesOf(left)["startDateTime"] = "2026-01-01T00:00:00Z"
+			return requests
+		},
+		"the deactivation was refused": func(_ pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields {
+			propertiesOf(requests[1])["status"] = "Failed"
+			return requests
+		},
+		"the deactivation came before it": func(_ pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields {
+			propertiesOf(requests[1])["createdOn"] = "2026-09-24T08:00:00Z"
+			return requests
+		},
+		"no deactivation was asked for": func(_ pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields { return requests[:1] },
+		"no requests were read":         func(pimfake.Fields, []pimfake.Fields) []pimfake.Fields { return nil },
+		"another role's requests": func(_ pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields {
+			return both(requests, "roleDefinitionId", otherDefinition("11111111"))
+		},
+		"requests at another scope": func(_ pimfake.Fields, requests []pimfake.Fields) []pimfake.Fields {
+			return both(requests, "scope", pimfake.OtherScope)
+		},
+	}
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			left, requests := pimfake.GivenBack(pimfake.AzureRole())
+			requests = change(left, requests)
+			found := azure(t, listed("active_azure", left), listed("requests_azure", requests...))
+			if found.Active == nil || found.Active.Activated() || found.GivenBack {
+				t.Fatalf("stands %+v", found)
+			}
+		})
+	}
+}

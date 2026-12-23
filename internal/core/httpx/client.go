@@ -12,6 +12,7 @@ package httpx
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,8 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 )
 
 // Object is a decoded JSON object.
@@ -188,9 +191,12 @@ func (c *Client) URL(path string, params url.Values) (string, error) {
 type Call struct {
 	Params  url.Values
 	Headers map[string]string
-	// JSON is a body to send as JSON; Form a body to send form-encoded.
-	JSON any
-	Form url.Values
+	// JSON is a body to send as JSON, Form one to send form-encoded, and Content one to
+	// send as it is (a zip, say), its Content-Type among the Headers. A call has one at
+	// most.
+	JSON    any
+	Form    url.Values
+	Content []byte
 	// AllowEmpty accepts a success with no body (some actions answer 204), as {}.
 	AllowEmpty bool
 	// Once is for a request that would do a thing twice if it were sent twice (adding a
@@ -198,6 +204,9 @@ type Call struct {
 	// token), which say it was not taken, and never after a timeout, a dropped connection
 	// or a 5xx, when it may have been.
 	Once bool
+	// Timeout is how long each attempt may take, when that is not the client's own: a big
+	// body takes a while to send.
+	Timeout time.Duration
 }
 
 // Do sends one request and returns the JSON object it responds with.
@@ -215,15 +224,47 @@ func (c *Client) Do(ctx context.Context, method, path string, call Call) (Object
 	}
 	var decoded any
 	if err := json.Unmarshal(body, &decoded); err != nil {
-		apiErr := errs.APIf("%s: %s %s did not return JSON", c.opts.Name, method, pathOf(address))
-		apiErr.Status = status
-		return nil, apiErr
+		return nil, c.notJSON(method, address, status)
 	}
 	object, ok := decoded.(map[string]any)
 	if !ok {
-		return nil, errs.APIf("%s: %s %s did not return a JSON object", c.opts.Name, method, pathOf(address))
+		return nil, c.notObject(method, address)
 	}
 	return object, nil
+}
+
+// Exact is Do, with the object in core/value's shape: its keys in the order sent, and its
+// whole numbers as they are, which a float64 would round or show as another number.
+func (c *Client) Exact(ctx context.Context, method, path string, call Call) (value.Object, error) {
+	address, err := c.URL(path, call.Params)
+	if err != nil {
+		return nil, err
+	}
+	body, status, err := c.send(ctx, method, address, call)
+	if err != nil {
+		return nil, err
+	}
+	decoded, err := jsontext.Loads(string(body))
+	if err != nil {
+		return nil, c.notJSON(method, address, status)
+	}
+	object, ok := decoded.(value.Object)
+	if !ok {
+		return nil, c.notObject(method, address)
+	}
+	return object, nil
+}
+
+// notJSON is the error for a success whose body is not JSON.
+func (c *Client) notJSON(method, address string, status int) error {
+	apiErr := errs.APIf("%s: %s %s did not return JSON", c.opts.Name, method, pathOf(address))
+	apiErr.Status = status
+	return apiErr
+}
+
+// notObject is the error for a success whose body is JSON, and no object.
+func (c *Client) notObject(method, address string) error {
+	return errs.APIf("%s: %s %s did not return a JSON object", c.opts.Name, method, pathOf(address))
 }
 
 // Get is a GET of path, and the JSON object it responds with.
@@ -338,7 +379,7 @@ func (c *Client) send(ctx context.Context, method, address string, call Call) ([
 		retried = notTakenStatuses
 	}
 	for attempt := 1; ; attempt++ {
-		attemptCtx, cancel := context.WithTimeout(ctx, c.opts.Timeout)
+		attemptCtx, cancel := context.WithTimeout(ctx, cmp.Or(call.Timeout, c.opts.Timeout))
 		request, err := c.newRequest(attemptCtx, method, address, payload, contentType, call.Headers)
 		if err != nil {
 			cancel()
@@ -417,7 +458,17 @@ func (c *Client) newRequest(ctx context.Context, method, address string, payload
 }
 
 func encodeBody(call Call) ([]byte, string, error) {
+	bodies := 0
+	for _, given := range []bool{call.JSON != nil, call.Form != nil, call.Content != nil} {
+		if given {
+			bodies++
+		}
+	}
 	switch {
+	case bodies > 1:
+		return nil, "", errors.New("give a request one body: JSON, Form or Content")
+	case call.Content != nil:
+		return call.Content, "", nil
 	case call.JSON != nil:
 		payload, err := json.Marshal(call.JSON)
 		if err != nil {

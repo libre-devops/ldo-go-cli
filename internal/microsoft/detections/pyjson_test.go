@@ -1,12 +1,10 @@
 package detections
 
 import (
-	"encoding/json"
-	"math"
 	"strings"
 	"testing"
 
-	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/pytext"
 )
 
 // What is read is Python's json.loads, written as Python's repr writes it. The files of
@@ -30,7 +28,7 @@ func TestJSONIsReadAsPythonReadsIt(t *testing.T) {
 			t.Errorf("%q: %v", text, err)
 			continue
 		}
-		if got := pythonRepr(found); got != strings.NewReplacer(`\u00e9`, "\u00e9", `\U0001F600`, "\U0001F600").Replace(want) {
+		if got := pytext.Repr(found); got != strings.NewReplacer(`\u00e9`, "\u00e9", `\U0001F600`, "\U0001F600").Replace(want) {
 			t.Errorf("%q:\n got %s\nwant %s", text, got, want)
 		}
 	}
@@ -78,18 +76,6 @@ func TestHalfASurrogatePairIsReadAsTheReplacementCharacter(t *testing.T) {
 	} {
 		if found, err := loadJSON(text); err != nil || found != want {
 			t.Errorf("%s: %q, %v", text, found, err)
-		}
-	}
-}
-
-func TestAValueIsWrittenAsPythonsReprWritesIt(t *testing.T) {
-	for want, found := range map[string]any{
-		"None": nil, "True": true, "5": json.Number("5"), "nan": math.NaN(), "-inf": math.Inf(-1), "0.1": 0.1,
-		"['a', {'k': 1.0}]": []any{"a", yamltext.Ordered{{Key: "k", Value: 1.0}}},
-		"7":                 7,
-	} {
-		if got := pythonRepr(found); got != want {
-			t.Errorf("%v: %s, want %s", found, got, want)
 		}
 	}
 }

@@ -1,7 +1,9 @@
 package pim
 
 import (
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/fields"
@@ -21,23 +23,29 @@ import (
 // hintNames is how many scopes or groups a hint names before it stops.
 const hintNames = 10
 
+// sameMoment is how far apart Resource Manager may put the start of an activation and of
+// the role it gave.
+const sameMoment = 2 * time.Second
+
 // Standing is one role, as it stands for whoever is signed in.
 //
 // Role and Scope are as a person is shown them. RoleID and Place are as the API has them:
 // a role definition's id and a directory or resource scope, or for a group member or owner
 // and the group's id. Eligible is set when the role can be activated, Active when it is
-// held now, Waiting when an activation has been asked for and not yet approved. Settings
-// is what activating it takes, read only when an activation is being planned.
+// held now, Waiting when an activation has been asked for and not yet approved. GivenBack is
+// set for an Azure role deactivated so recently that Azure will not activate it again yet.
+// Settings is what activating it takes, read only when an activation is being planned.
 type Standing struct {
-	Area     string
-	Role     string
-	Scope    string
-	RoleID   string
-	Place    string
-	Eligible *Assignment
-	Active   *Assignment
-	Waiting  *Request
-	Settings *Settings
+	Area      string
+	Role      string
+	Scope     string
+	RoleID    string
+	Place     string
+	Eligible  *Assignment
+	Active    *Assignment
+	Waiting   *Request
+	GivenBack bool
+	Settings  *Settings
 }
 
 // Name is what to call it in a sentence: the role, or for a group "member of" or "owner
@@ -50,10 +58,10 @@ func (s Standing) Name() string {
 }
 
 // NeedsSettings reports whether an activation would be planned for a role as it stands,
-// and so what its settings ask is worth reading: it can be activated, and neither is nor
-// waits to be.
+// and so what its settings ask is worth reading: it can be activated now, and neither is
+// nor waits to be.
 func NeedsSettings(standing Standing) bool {
-	return standing.Eligible != nil && standing.Active == nil && standing.Waiting == nil
+	return standing.Eligible != nil && standing.Active == nil && standing.Waiting == nil && !standing.GivenBack
 }
 
 // Listed is what an area's API listed for whoever is signed in: the roles they can
@@ -149,7 +157,8 @@ func GroupStanding(group, access string, listed Listed) (Standing, error) {
 //
 // The role is looked for at exactly that scope: one given at a management group is
 // activated there, not at a subscription below it. A NotFound error when it is not theirs
-// there, saying where it is.
+// there, saying where it is. A role they have just given back is not held, whatever
+// listed.Active says of it (see outrightAt).
 func AzureStanding(role, scope string, listed Listed) (Standing, error) {
 	var named, here []Assignment
 	for _, item := range listed.roles() {
@@ -179,11 +188,53 @@ func AzureStanding(role, scope string, listed Listed) (Standing, error) {
 	isThis := func(request Request) bool {
 		return same(definition(request.Raw), wanted) && same(arm(request.Raw, "scope"), scope)
 	}
+	var own []Request
+	for _, request := range listed.Requests {
+		if isThis(request) {
+			own = append(own, request)
+		}
+	}
+	listedAs := len(sameRole)
+	sameRole = slices.DeleteFunc(sameRole, func(item Assignment) bool { return givenBack(item, own) })
+	left, active := len(sameRole) < listedAs, held(sameRole)
 	return Standing{
 		Area: "azure", Role: here[0].Role, Scope: here[0].Scope,
 		RoleID: arm(here[0].Raw, "roleDefinitionId"), Place: arm(here[0].Raw, "scope"),
-		Eligible: firstIn(sameRole, "eligible"), Active: held(sameRole), Waiting: waiting(listed.Requests, isThis),
+		Eligible: firstIn(sameRole, "eligible"), Active: active, Waiting: waiting(own, isThis),
+		GivenBack: left && active == nil,
 	}, nil
+}
+
+// outrightAt reports whether an Azure role is listed at scope as assigned outright.
+//
+// For some minutes after a role is deactivated Resource Manager lists it that way, with no
+// end, though the role assignment behind it has gone, and refuses to activate it again
+// (RoleAssignmentExists). The person's own requests tell the two apart, so they are worth
+// reading when this is true.
+func outrightAt(active []Assignment, scope string) bool {
+	return slices.ContainsFunc(active, func(item Assignment) bool {
+		return !item.Activated() && same(arm(item.Raw, "scope"), scope)
+	})
+}
+
+// givenBack reports whether an Azure role listed as assigned outright was in fact
+// activated, and has been deactivated since: it began with an activation of theirs, which a
+// role that was assigned did not. requests are the person's own for that role at that scope.
+func givenBack(item Assignment, requests []Request) bool {
+	if item.State != "active" || item.Activated() || item.Starts.IsZero() {
+		return false
+	}
+	began, ended := false, false
+	for _, request := range requests {
+		switch strings.ToLower(request.Action) {
+		case "selfactivate":
+			began = began || !request.Starts.IsZero() && request.Starts.Sub(item.Starts).Abs() <= sameMoment
+		case "selfdeactivate":
+			done := strings.EqualFold(request.Status, "revoked") || strings.EqualFold(request.Status, "provisioned")
+			ended = ended || done && request.Created.After(item.Starts)
+		}
+	}
+	return began && ended
 }
 
 // directory is the one directory scope a role is meant at: the one asked for, else the

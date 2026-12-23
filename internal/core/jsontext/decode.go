@@ -19,10 +19,11 @@ import (
 // counts them.
 
 const (
-	// maxDepth is how deep arrays and objects may nest. CPython reads 9998 arrays inside
-	// one another and raises RecursionError at the next; here that is an error with a
-	// place, which also keeps a hostile file from exhausting the stack.
+	// maxDepth is how deep arrays and objects may nest, as CPython reads them, which also
+	// keeps a hostile file from exhausting the stack.
 	maxDepth = 9998
+	// tooDeep is what is said of text nested deeper, at the start of its document.
+	tooDeep = "Nested too deep to read"
 	// maxIntDigits is the most digits Python's int() reads (sys.get_int_max_str_digits).
 	maxIntDigits = 4300
 )
@@ -108,7 +109,11 @@ func isDigit(char rune) bool {
 // rawDecode is Python's JSONDecoder.raw_decode: the value that starts at position, and
 // where it ends.
 func (d *decoder) rawDecode(position int) (any, int, *decodeError) {
-	return d.scanOnce(position)
+	value, end, failed := d.scanOnce(position)
+	if failed != nil && failed.message == tooDeep {
+		failed.position = position
+	}
+	return value, end, failed
 }
 
 // scanOnce reads one value of any kind (scan_once_unicode).
@@ -169,7 +174,7 @@ func (d *decoder) reads(idx int, word string) bool {
 // nested reads the object or array whose bracket is at idx, one level deeper.
 func (d *decoder) nested(idx int) (any, int, *decodeError) {
 	if d.depth >= maxDepth {
-		return nil, 0, syntaxError(fmt.Sprintf("Nested more than %d deep", maxDepth), idx)
+		return nil, 0, syntaxError(tooDeep, idx)
 	}
 	d.depth++
 	defer func() { d.depth-- }()

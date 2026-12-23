@@ -20,6 +20,7 @@ import (
 	"sort"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/pathlib"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamlreader"
@@ -49,7 +50,7 @@ type RuleCheck struct {
 // against the limits, and with listed (nil for none), the action types its query compares.
 // A file that cannot be read as YAML is one problem.
 func CheckFile(path string, listed ActionTypes) RuleCheck {
-	path = pathText(path)
+	path = pathlib.Text(path)
 	check := RuleCheck{Path: path, Notes: []jsontext.Note{}, Spec: yamltext.Ordered{}}
 	file, err := textfiles.Read(path)
 	if err != nil {

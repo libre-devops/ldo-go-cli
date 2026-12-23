@@ -1,7 +1,6 @@
 package jsonschema
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -11,10 +10,11 @@ import (
 // The Python ldo reads a pattern with Python's re: it first makes ECMA 262's "$" and
 // "(?<name>" Python's (pythonPattern), then compiles the result with re.ASCII and searches
 // with it. Go's regexp reads another dialect, and several things alike in writing differ
-// in meaning (\s, {,3}, [[:alpha:]], \p{L}, a count over 1000, ^* ...). So a pattern is not
+// in meaning (\s, {,3}, [[:alpha:]], a count over 1000, ^* ...). So a pattern is not
 // handed to regexp as written: it is read here as Python 3.13's re reads it (parse.go, a
 // port of its parser), and written again as an expression Go's regexp matches alike
-// (the rest of this file, and runes.go). A pattern the Python refuses is refused here.
+// (the rest of this file, and runes.go). What looks ahead or behind, which regexp cannot
+// do, look.go does. A pattern the Python refuses is refused here.
 //
 // All that is asked of a pattern is whether it matches somewhere in a text, so what only
 // changes which match is found (a lazy *?, a group's name or number) is dropped.
@@ -22,7 +22,6 @@ import (
 // What Python's re takes and Go's regexp cannot do is refused too, with the Python's own
 // message for a pattern it cannot read:
 //
-//   - looking ahead or behind: (?=...), (?!...), (?<=...), (?<!...)
 //   - going back to a group: \1, (?P=name), (?(1)yes|no)
 //   - possessive repeats and atomic groups: a*+, a++, a?+, a{2}+, (?>...)
 //   - a character by its name: \N{BULLET}
@@ -39,10 +38,10 @@ import (
 
 // pattern is a pattern as read: Go's expression for what the Python's matches.
 type pattern struct {
-	any *regexp.Regexp
+	any matcher
 	// empty is the expression for the empty text, when it is another: Python 3.13's \B
 	// never matches in a text with nothing in it (3.14's does, as Go's and ECMA 262's do).
-	empty *regexp.Regexp
+	empty matcher
 }
 
 // search reports whether the pattern matches somewhere in text.
@@ -56,19 +55,17 @@ func (p *pattern) search(text string) bool {
 // readPattern is a JSON Schema pattern read as the Python reads it, and whether it can be
 // read at all.
 func readPattern(written string) (*pattern, bool) {
-	python := pythonPattern(written)
-	expression, nonBoundary, readable := translate(python, false)
+	python, readable := pythonPattern(written)
 	if !readable {
 		return nil, false
 	}
-	compiled, err := regexp.Compile(expression)
-	if err != nil { // more than Go's regexp holds: mostCost and maxNesting should keep any from here
+	read := &pattern{}
+	nonBoundary := false
+	if read.any, nonBoundary, readable = translate(python, false); !readable {
 		return nil, false
 	}
-	read := &pattern{any: compiled}
 	if nonBoundary {
-		expression, _, _ = translate(python, true)
-		if read.empty, err = regexp.Compile(expression); err != nil {
+		if read.empty, _, readable = translate(python, true); !readable {
 			return nil, false
 		}
 	}
@@ -76,16 +73,22 @@ func readPattern(written string) (*pattern, bool) {
 }
 
 // pythonPattern is an ECMA 262 pattern as Python reads it alike: "$" the end of the text
-// (Python's also matches before a final line break), and "(?<name>" a named group.
-func pythonPattern(written string) []rune {
+// (Python's also matches before a final line break), "(?<name>" a named group, and \p{L},
+// a Unicode general category, the characters in it. It is false for a category there is
+// not, and for \P{L} inside a class.
+func pythonPattern(written string) ([]rune, bool) {
 	pattern := []rune(written)
 	python := make([]rune, 0, len(pattern)+8)
 	at, inClass := 0, false
 	for at < len(pattern) {
 		char := pattern[at]
 		if char == '\\' && at+1 < len(pattern) {
-			python = append(python, pattern[at], pattern[at+1])
-			at += 2
+			escape, width, readable := pythonEscape(pattern[at:], inClass)
+			if !readable {
+				return nil, false
+			}
+			python = append(python, escape...)
+			at += width
 			continue
 		}
 		switch {
@@ -105,7 +108,45 @@ func pythonPattern(written string) []rune {
 		python = append(python, char)
 		at++
 	}
-	return python
+	return python, true
+}
+
+// pythonEscape is the escape a pattern starts with as Python reads it, and how many
+// characters it is written in: as written, but for \p{X}, and \P{X} outside a class, which
+// Python's re does not have.
+func pythonEscape(pattern []rune, inClass bool) (escape []rune, width int, readable bool) {
+	name, named := categoryName(pattern)
+	if !named {
+		return pattern[:2], 2, true
+	}
+	width = len(name) + 4
+	ranges, known := categoryRanges(name)
+	negated := pattern[1] == 'P'
+	switch {
+	case !known || negated && inClass:
+		return nil, 0, false
+	case inClass:
+		return []rune(ranges), width, true
+	case negated:
+		return []rune("[^" + ranges + "]"), width, true
+	}
+	return []rune("[" + ranges + "]"), width, true
+}
+
+// categoryName is the name a pattern starting \p{L} or \P{Lu} gives, of one letter or two.
+func categoryName(pattern []rune) (string, bool) {
+	if len(pattern) < 5 || pattern[1] != 'p' && pattern[1] != 'P' || pattern[2] != '{' {
+		return "", false
+	}
+	for end := 4; end <= 5 && end < len(pattern); end++ {
+		if !isASCIILetter(string(pattern[end-1])) {
+			return "", false
+		}
+		if pattern[end] == '}' {
+			return string(pattern[3:end]), true
+		}
+	}
+	return "", false
 }
 
 // startsGroupName reports whether "(?<" is at at, with no "=" or "!" after it (which
@@ -145,6 +186,8 @@ type piece struct {
 	copies int
 	// cost is about how many characters the piece, its repeats written out, matches.
 	cost int
+	// width is the fewest and the most characters the piece matches, for looking behind.
+	width width
 }
 
 // grouped is the piece as one item: itself, or in a group.
@@ -169,7 +212,7 @@ func repeated(item piece, least, most int) (piece, bool) {
 	if cost > mostCost {
 		return piece{}, false
 	}
-	found := piece{kind: repeatPiece, copies: item.copies, cost: int(cost)}
+	found := piece{kind: repeatPiece, copies: item.copies, cost: int(cost), width: item.width.times(least, most)}
 	unit := item.grouped()
 	switch {
 	case least == 1 && most == 1:

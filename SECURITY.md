@@ -38,11 +38,12 @@ In scope:
   the proxy, `no_proxy`, the certificates, and the bundle written for the Azure CLI.
 - Commands that write (`planner add-news` and `add-rollup`; `xdr incidents assign`,
   `status`, `classify`, `close`, `comment` and `tag`; `jira assign`, `transition`, `label`
-  and `comment`; `pim activate` and `deactivate`; `snow sir raise`): any way for one to
-  change anything without `--write`, or for an incident, Jira or PIM command to change more
-  in one run than `--max-changes` allows; and any way for `snow sir raise` to make more than
-  one security incident in a run, or a second while one with the same short description is
-  open.
+  and `comment`; `pim activate` and `deactivate`; `copilot apps publish`; `snow sir raise`):
+  any way for one to change anything without `--write`, or for an incident, Jira, PIM or
+  Copilot command to change more in one run than `--max-changes` allows; any way for `copilot
+  apps publish` to send a package that `copilot validate` fails; and any way for `snow sir
+  raise` to make more than one security incident in a run, or a second while one with the
+  same short description is open.
 - PIM: any way for `pim activate` or `deactivate` to act for anyone but whoever is signed
   in, to send anything but the request that activates or deactivates a role they are
   eligible for, or to send it twice; and any way for any `pim` command to assign a role,
@@ -55,6 +56,8 @@ In scope:
 - Input files (`internal/core/inputs`, `internal/core/sheets`): any way for a text file, CSV
   or Excel workbook to run code, read files it should not, exhaust memory past the per-part
   size cap, or reach the XML parser with a document type declaration.
+- Copilot packages (`internal/microsoft/copilot`): any way for a zip or a folder being
+  checked to write a file, have one outside it read, or exhaust memory past the size limits.
 - Files written (`terraform sort` and `docs`, `logicapp export`, `xdr detections export`):
   any way to write outside the folder named, or through a link.
 - Filter and path construction, where a name could alter an OData filter, a KQL query, an

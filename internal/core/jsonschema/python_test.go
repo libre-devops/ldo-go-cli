@@ -229,7 +229,7 @@ func TestSchemasFindWhatThePythonFinds(t *testing.T) {
 		t.Errorf("too little was compared: %d schemas refused, %d documents checked, %d problems", refused, checked, problems)
 	}
 	for _, rule := range []string{
-		"schema-any-of", "schema-const", "schema-count", "schema-deprecated", "schema-enum", "schema-length",
+		"schema-any-of", "schema-const", "schema-count", "schema-dependencies", "schema-deprecated", "schema-enum", "schema-length",
 		"schema-not", "schema-not-allowed", "schema-one-of", "schema-pattern", "schema-range", "schema-required",
 		"schema-type", "schema-unique", "schema-unknown-key",
 	} {

@@ -183,7 +183,7 @@ func TestAGroupRequestGoesToTheGroupsOwnCollection(t *testing.T) {
 	client, tenant, planned := sentFor(t, off, "groups", listed("eligible_groups", pimfake.GroupAccess()),
 		listed("active_groups", pimfake.Activated(pimfake.GroupAccess())))
 	status, err := client.Change(context.Background(), planned)
-	if err != nil || status != "Provisioned" {
+	if err != nil || status != "Revoked" {
 		t.Fatalf("status %q, error %v", status, err)
 	}
 	equal(t, tenant.Sent(), []pimfake.Sent{{Method: "POST", Path: pimfake.GroupsRequests, Body: planned.Body}})

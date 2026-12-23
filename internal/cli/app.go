@@ -117,7 +117,7 @@ func NewRoot(rt *Runtime) *cobra.Command {
 func commandGroups(rt *Runtime) []*cobra.Command {
 	return []*cobra.Command{
 		welcomeCommand(rt), profilesCommand(rt), selfTestCommand(rt), configCommand(rt), azCommand(rt),
-		entraCommand(rt), graphCommand(rt), xdrCommand(rt), intuneCommand(rt),
+		entraCommand(rt), graphCommand(rt), xdrCommand(rt), copilotCommand(rt), intuneCommand(rt),
 		azureCommand(rt), keyvaultCommand(rt), logsCommand(rt), logicappCommand(rt), pimCommand(rt), devicesCommand(rt),
 		snowCommand(rt), jiraCommand(rt), confluenceCommand(rt),
 		newsCommand(rt), plannerCommand(rt), terraformCommand(rt),

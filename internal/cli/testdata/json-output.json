@@ -224,6 +224,76 @@
       "url": "string"
     }
   ],
+  "copilot apps list": [
+    {
+      "distribution_method": "string",
+      "id": "string",
+      "manifest_id": "string",
+      "name": "string",
+      "state": "string",
+      "version": "string",
+      "versions": [
+        {
+          "changed": "string",
+          "id": "string",
+          "short_description": "string",
+          "state": "string",
+          "version": "string"
+        }
+      ]
+    }
+  ],
+  "copilot apps publish": [
+    {
+      "app": "string",
+      "changes": [
+        {
+          "field": "string",
+          "from": "null",
+          "to": "string"
+        }
+      ],
+      "package": "string",
+      "result": "string"
+    }
+  ],
+  "copilot apps show aaaaaaaa-0000-0000-0000-000000000001": {
+    "distribution_method": "string",
+    "id": "string",
+    "manifest_id": "string",
+    "name": "string",
+    "state": "string",
+    "version": "string",
+    "versions": [
+      {
+        "changed": "string",
+        "id": "string",
+        "short_description": "string",
+        "state": "string",
+        "version": "string"
+      }
+    ]
+  },
+  "copilot test": [
+    {
+      "case": "null|string",
+      "count": "null|number",
+      "detail": "null|string",
+      "expect": "null|string",
+      "passed": "boolean",
+      "query": "string",
+      "rows": "null|number"
+    }
+  ],
+  "copilot validate --store": [
+    {
+      "file": "string",
+      "level": "string",
+      "message": "string",
+      "path": "null|string",
+      "rule": "string"
+    }
+  ],
   "devices av-signature web01 web02 --at-least 1.0": [
     {
       "device_id": "null",

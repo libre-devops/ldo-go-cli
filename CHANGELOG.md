@@ -23,12 +23,40 @@ is noted here too.
   in in a browser through the ServiceNow SDK application the instance comes with, then takes
   the code its page shows, hidden. It needs the `sdk_support_admin` role. `public_client =
   true` signs in through an entry of your own that is a public client, with no secret.
+- `ldo-go copilot validate`: checks Copilot agents offline, as the Python `ldo` does. A
+  Microsoft 365 Copilot app package (a folder or a zip) is checked against Microsoft's JSON
+  schemas for the versions it declares (app manifest 1.19 to 1.31, declarative agent 1.6 to
+  1.9, API plugin 2.1 to 2.4, all built in) and the rules the schemas leave out. Skills
+  (`SKILL.md`), Security Copilot manifests and Security Store packages are checked too, and a
+  folder is searched for all of them. `--store` adds Marketplace policy 1140.9 and the
+  Security Store's review. Each finding is a FAIL, WARN or INFO with its file and JSON path;
+  exits 3 on a FAIL. See docs/copilot.md.
+- `ldo-go copilot test`: runs the KQL in `.kql` files and Security Copilot KQL skills in the
+  Kusto emulator, in the hunt test format plus two keys: `inputs`, values for the query's
+  `{{Name}}` placeholders, and `output`, rows the result must hold. A query runs on
+  Defender's tables or a Sentinel workspace's, by a skill's `Target`, or for a file by
+  `--target`, its name (`alerts.sentinel.kql`) or the tables it names; `--tables` adds your
+  own.
+- `ldo-go copilot apps list` and `show`: the organisation's own apps in the Teams app catalog,
+  with each version's state. `ldo-go copilot apps publish ZIP`: publishes an app package, or
+  with `--update` a new version, or with `--review` submits it for review. It checks the
+  package as `validate` does first, reads the catalog and leaves alone what is there already,
+  and sends nothing without `--write` (a dry run exits 3). Delegated only; see
+  docs/permissions.md for what it needs.
+- Microsoft Sentinel's table schemas beside Defender's: 35 tables as a Log Analytics
+  workspace has them. `--tables` files may also be written
+  `{"MyTable": [{"name": ..., "type": ...}]}`.
+- JSON Schema checks (`ldo-go json check --schema`, `ldo-go yaml check --schema`) now apply
+  `propertyNames` and `dependencies`, and read lookahead, lookbehind, `\p{L}` and the other
+  Unicode categories in a `pattern`.
 
 ### Changed
 
 - A ServiceNow error says why, as the instance does in its `detail` (an access control, or the
   business rule that refused a change), where it said only "Operation Failed". A refusal by a
   business rule gets its own hint, not the one for a missing role.
+- JSON nested more than 9,998 deep is said to be `Nested too deep to read`, at the start of
+  its document, as the Python `ldo` now says it.
 - The Defender table `DisruptionAndResponseEvents` has the columns Microsoft's reference now
   lists, read again on 2026-12-22: `DataSource` in place of `DataSources`, and `AlertId`,
   `ActionReason`, `FailureReason`, `AccountObjectId`, `ApplicationId`, `ApplicationObjectId` and
@@ -37,6 +65,13 @@ is noted here too.
 
 ### Fixed
 
+- An Azure role deactivated in the last few minutes is said to be that. Azure goes on listing it as
+  assigned with no end, and will not activate it again until it stops, so `ldo-go pim activate` called
+  it active already and `ldo-go pim deactivate` said it was assigned outright.
+- Two commands that keep a sign-in at once on Windows both keep it. One could fail with `Access is
+  denied` on the lock file the other was letting go.
+- `ldo-go pim deactivate` takes a request that comes back `Revoked` as done, which is how PIM says
+  that a role was given back. It called it a failure, and left the roles after it alone.
 - A key vault whose firewall refuses this machine is said to be that. The hint named a missing
   permission.
 - Key Vault's own words for a refusal are shown, with the address its firewall refused. Only the

@@ -75,6 +75,10 @@ unit, say) needs `--directory-scope` to say which.
 warning, and so is one activated less than five minutes ago, which Microsoft refuses to
 deactivate. A role that is not active is as asked already.
 
+An Azure role cannot be activated again for about three minutes after it is deactivated: Azure
+still lists it, and refuses with `RoleAssignmentExists`. `activate` says so and sends nothing.
+Until then `ldo-go pim active` shows the role as Azure lists it, assigned with no end.
+
 What these commands cannot do for you:
 
 - **MFA.** PIM checks that your sign-in did MFA when the role asks for it. If it did not, the

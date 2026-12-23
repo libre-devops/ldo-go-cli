@@ -462,6 +462,12 @@ its name) goes in a file given with `--tables`:
 {"tables": {"MyTable": {"Timestamp": "datetime", "ReportId": "long", "Detail": "string"}}}
 ```
 
+or as a list of columns for each table:
+
+```json
+{"MyTable": [{"name": "Timestamp", "type": "datetime"}, {"name": "Detail", "type": "string"}]}
+```
+
 `--engine` (or `LDO_KUSTO_ENGINE`) gives the emulator's address, `http://localhost:8080` by
 default; it must be on this machine, since the tests make and drop a database there.
 `test` exits 3 when a case fails, and 1 when the emulator cannot be reached.

@@ -12,6 +12,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
+	"github.com/libre-devops/ldo-go-cli/internal/microsoft/copilot"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/detections"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/entra"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/graph"
@@ -27,7 +28,7 @@ func tokenRequirements() []microsoft.Requirement {
 }
 
 // featureRequirements is each feature package's requirements.
-var featureRequirements = [][]microsoft.Requirement{entra.Requirements, xdr.Requirements, intune.Requirements, pim.Requirements, incidents.Requirements, detections.Requirements, graph.Requirements}
+var featureRequirements = [][]microsoft.Requirement{entra.Requirements, xdr.Requirements, intune.Requirements, pim.Requirements, incidents.Requirements, detections.Requirements, graph.Requirements, copilot.Requirements}
 
 var checkColours = map[string]string{"pass": "green", "warn": "yellow", "fail": "red"}
 

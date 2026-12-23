@@ -68,6 +68,7 @@ var vendors = map[string][]string{
 
 // composites are the feature packages allowed to use other features of their vendor.
 var composites = map[string][]string{
+	"internal/microsoft/copilot": {"internal/microsoft/detections"},
 	"internal/microsoft/devices": {"internal/microsoft/entra", "internal/microsoft/xdr", "internal/microsoft/intune"},
 }
 

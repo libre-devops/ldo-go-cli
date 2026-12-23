@@ -101,6 +101,104 @@ func TestEachCallGivesACopyOfItsOwn(t *testing.T) {
 	}
 }
 
+func TestTheSentinelTablesAreTheWorkspacesAndApartFromDefenders(t *testing.T) {
+	known := SentinelTables()
+	for _, name := range []string{
+		"SecurityIncident", "SecurityAlert", "SigninLogs", "AADNonInteractiveUserSignInLogs",
+		"AADServicePrincipalSignInLogs", "AuditLogs", "IdentityInfo", "SentinelHealth", "Usage", "OfficeActivity",
+		"AzureActivity", "ThreatIntelIndicators", "BehaviorAnalytics", "Watchlist",
+	} {
+		table, _ := known.Get(name)
+		generated, _ := table.Type("TimeGenerated")
+		if kind, _ := table.Type("Type"); generated != "datetime" || kind != "string" {
+			t.Errorf("%s: TimeGenerated is %q and Type %q", name, generated, kind)
+		}
+	}
+	incident, _ := known.Get("SecurityIncident")
+	if kind, _ := incident.Type("IncidentNumber"); kind != "int" {
+		t.Errorf("SecurityIncident.IncidentNumber is %q", kind)
+	}
+	// The reference leaves TenantId off a few pages, and nothing here adds a column by hand.
+	if alert, _ := known.Get("SecurityAlert"); !incident.Has("TenantId") || alert.Has("TenantId") {
+		t.Error("TenantId is not where the reference has it")
+	}
+	// The workspace's own IdentityInfo, not Defender's: the two spell a column differently.
+	if identity, _ := known.Get("IdentityInfo"); !identity.Has("AccountUPN") || identity.Has("AccountUpn") {
+		t.Errorf("IdentityInfo's columns: %v", identity.ColumnNames())
+	}
+	for _, table := range known {
+		for _, column := range table.Columns {
+			if !columnTypes[column.Type] {
+				t.Errorf("%s.%s has the type %s", table.Name, column.Name, column.Type)
+			}
+		}
+	}
+}
+
+func TestEachCallGivesASentinelCopyOfItsOwn(t *testing.T) {
+	first := SentinelTables()
+	first[0].Columns[0] = Column{Name: "Mine", Type: "string"}
+	if SentinelTables()[0].Has("Mine") {
+		t.Error("a change to one copy's columns changed the next")
+	}
+}
+
+func TestTablesWrittenAsListsOfColumnsAreRead(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tables.json")
+	text := `{
+		"$comment": "canonical dataset tables",
+		"incidents": [
+			{"name": "IncidentId", "type": "string"},
+			{"name": "CreatedTime", "type": "datetime", "description": "a note is passed over"}
+		],
+		"Lookup": [{"name": "Value", "type": "string"}]
+	}`
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	found, err := ReadTables(path)
+	want := Tables{
+		{Name: "incidents", Columns: []Column{{"IncidentId", "string"}, {"CreatedTime", "datetime"}}},
+		{Name: "Lookup", Columns: []Column{{"Value", "string"}}},
+	}
+	if err != nil || !reflect.DeepEqual(found, want) {
+		t.Errorf("read %+v, %v", found, err)
+	}
+}
+
+func TestAListedTablesFileThatCannotBeUsedSaysWhy(t *testing.T) {
+	for name, tc := range map[string]struct{ document, message, hint string }{
+		"empty":       {`{}`, " has no tables", tablesHint},
+		"notes-only":  {`{"$schema": "x"}`, " has no tables", tablesHint},
+		"map":         {`{"T": {"a": "string"}}`, ": table T is not a list of columns", tablesHint},
+		"no-columns":  {`{"T": []}`, ": table T has no columns", ""},
+		"text":        {`{"T": ["a"]}`, ": column 1 of table T is not a name and a type", "write each column as "},
+		"no-type":     {`{"T": [{"name": "a"}]}`, ": column 1 of table T is not a name and a type", "write each column as "},
+		"number-name": {`{"T": [{"name": "a", "type": "string"}, {"name": 2, "type": "string"}]}`, ": column 2 of table T is not a name and a type", "write"},
+		"twice":       {`{"T": [{"name": "a", "type": "string"}, {"name": "a", "type": "long"}]}`, ": table T lists the column a twice", ""},
+		"type":        {`{"T": [{"name": "a", "type": "varchar"}]}`, ": T.a has the type 'varchar', which Kusto does not have", "use one of bool"},
+		"table-name":  {`{"My Table": [{"name": "a", "type": "string"}]}`, ": 'My Table' is not a table name Kusto takes", "use letters"},
+		"column-name": {`{"T": [{"name": "1a", "type": "string"}]}`, ": '1a' is not a column name Kusto takes", "use letters"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			document, err := loadJSON(tc.document)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = ParseTables(document, "mine.json")
+			if !errs.Is(err, errs.Input) {
+				t.Fatalf("no input error: %v", err)
+			}
+			if said := err.Error(); !strings.HasPrefix(said, "mine.json"+tc.message) {
+				t.Errorf("said %q, want %q", said, tc.message)
+			}
+			if hint := errs.HintOf(err); !strings.HasPrefix(hint, tc.hint) || (tc.hint == "") != (hint == "") {
+				t.Errorf("hint %q, want %q", hint, tc.hint)
+			}
+		})
+	}
+}
+
 func TestTablesOfARepositorysOwnAreReadFromAFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tables.json")
 	text := `{"tables": {"MyTable": {"Timestamp": "datetime", "Detail": "string"}}}`
@@ -178,7 +276,8 @@ func TestATablesColumnsAreCheckedBeforeItsName(t *testing.T) {
 		t.Errorf("hint %q", errs.HintOf(err))
 	}
 	_, err = ParseTables("x", "mine.json")
-	if want := `write {"tables": {"MyTable": {"Timestamp": "datetime", ...}}}`; errs.HintOf(err) != want {
+	if want := `write {"tables": {"MyTable": {"Timestamp": "datetime", ...}}}, or ` +
+		`{"MyTable": [{"name": "Timestamp", "type": "datetime"}, ...]}`; errs.HintOf(err) != want {
 		t.Errorf("hint %q", errs.HintOf(err))
 	}
 }

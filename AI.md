@@ -18,10 +18,11 @@ Everything reads, apart from `ldo-go az use`, which switches the Azure CLI's acc
 `xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag` with `--write`,
 which change incidents, `jira assign`, `transition`, `label` and `comment` with `--write`,
 which change Jira issues, `pim activate` and `deactivate` with `--write`, which activate and
-deactivate a role of the signed-in user's own, `snow sir raise --write`, which raises a
-ServiceNow security incident, `terraform sort` and `docs`, which change a
-module's own files (`--check` only reads), and `logicapp export`, which writes files. Never
-add a command that changes a tenant or an instance without being asked.
+deactivate a role of the signed-in user's own, `copilot apps publish --write`, which
+publishes an app package to the organisation's catalog, `snow sir raise --write`, which
+raises a ServiceNow security incident, `terraform sort` and `docs`, which change a module's
+own files (`--check` only reads), and `logicapp export`, which writes files. Never add a
+command that changes a tenant or an instance without being asked.
 
 ## Working here
 
@@ -46,7 +47,8 @@ internal/core/          vendor-neutral: errs, config, brand, httpx, network and 
 internal/microsoft/     the shared Microsoft layer: clouds, profiles, tokens, API clients;
                         identity and azcli are its helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, ...
-internal/microsoft/devices/  the one composite, using entra, xdr and intune
+internal/microsoft/devices/  a composite, using entra, xdr and intune
+internal/microsoft/copilot/  a composite, using detections (its Kusto emulator tests)
 internal/servicenow/    the ServiceNow vendor, with instance/ and securityincidents/ on it
 internal/atlassian/     the Atlassian vendor, with jira/ and confluence/ on it
 internal/terraform/     modules as files: the HCL splitter and the tools, with sort/ and docs/
@@ -100,16 +102,17 @@ the Python `ldo`'s own (`brand.ConfigDir`); sign-ins are kept in a file of this 
 - Data goes to stdout; notes, warnings and progress to stderr, through `render.Console`
   (`Note`, `Warn`, `Emit`). Every data command takes `-o` and `-p` through `Common`; a list
   also takes `--sort` and `--unique`.
-- A command that changes a tenant or a site follows `internal/cli/cmd_xdr_incident_changes.go`,
-  `cmd_jira_changes.go` and `cmd_pim_changes.go`: without `--write` it only says what it would
-  change and exits 3; it reads the state first and leaves alone what is already as asked, so
-  a second run changes nothing; it reads everything before it changes anything; it refuses
-  more changes than `--max-changes` in one run; and it is never among the self-test's cases
-  (a test checks). The feature plans its own changes (`microsoft/incidents/changes.go`,
-  `atlassian/jira/changes.go`, `microsoft/pim/changes.go`); the rules are shared, in
-  `core/changes` (`CarryOut`) and `internal/cli/changes.go` (`reportChanges`). A request that
-  would do a thing twice if it were sent twice goes with `httpx.Call{Once: true}`, so a
-  timeout never sends it again.
+- A command that changes a tenant or a site follows
+  `internal/cli/cmd_xdr_incident_changes.go`, `cmd_jira_changes.go`, `cmd_pim_changes.go`
+  and `cmd_copilot_apps.go`: without `--write` it only says what it would change and exits
+  3; it reads the state first and leaves alone what is already as asked, so a second run
+  changes nothing; it reads everything before it changes anything; it refuses more changes
+  than `--max-changes` in one run; and it is never among the self-test's cases (a test
+  checks). The feature plans its own changes (`microsoft/incidents/changes.go`,
+  `atlassian/jira/changes.go`, `microsoft/pim/changes.go`,
+  `microsoft/copilot/publishing.go`); the rules are shared, in `core/changes` (`CarryOut`)
+  and `internal/cli/changes.go` (`reportChanges`). A request that would do a thing twice if
+  it were sent twice goes with `httpx.Call{Once: true}`, so a timeout never sends it again.
 - All HTTP goes through `core/httpx`, which follows `core/network` (the proxy, `no_proxy`
   and the certificates); `az` runs with the same environment. Never build an `http.Client`
   of your own.

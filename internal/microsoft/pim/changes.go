@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -43,6 +44,8 @@ const (
 	// AssignedOutright and TooSoon are why a role that is held cannot be deactivated.
 	AssignedOutright = "assigned outright, not activated"
 	TooSoon          = "activated less than five minutes ago"
+	// JustEnded is why a role that is not held cannot be activated yet.
+	JustEnded = "deactivated too recently to be activated again"
 )
 
 // Microsoft refuses to deactivate a role in its first five minutes.
@@ -57,7 +60,8 @@ var (
 	control = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 )
 
-// What a request can come back as that says it will not happen.
+// What a request can come back as that says it will not happen. A deactivation that worked
+// comes back revoked, since it is the role that was.
 var refusedStatuses = map[string]bool{
 	"denied": true, "admindenied": true, "failed": true, "failedasresourceislocked": true,
 	"canceled": true, "revoked": true, "timedout": true, "invalid": true,
@@ -74,7 +78,7 @@ var refusals = []struct{ marker, hint string }{
 	{"AcrsValidationFailed", "the role wants a Conditional Access authentication context, which cannot be given from here: " +
 		"activate it in the portal"},
 	{"ActiveDurationTooShort", "a role cannot be deactivated in its first five minutes: try again shortly"},
-	{"RoleAssignmentExists", "the role is active already"},
+	{"RoleAssignmentExists", "the role is active already, or was deactivated moments ago: try again in a few minutes"},
 	{"PendingRoleAssignmentRequest", "a request for this role is waiting already"},
 	{"JustificationRule", "the role wants a reason it will accept"},
 	{"TicketingRule", "the role wants a ticket: give its number with --ticket"},
@@ -222,7 +226,7 @@ func CarryOut(ctx context.Context, client Changer, plans []Plan, write bool, lim
 		if err != nil {
 			return err
 		}
-		if refusedStatuses[strings.ToLower(status)] {
+		if isRefused(one.Plan, status) {
 			return errs.APIf("the request for %s came back %s", one.Standing.Name(), status)
 		}
 		answers[one.number] = status
@@ -241,6 +245,13 @@ func CarryOut(ctx context.Context, client Changer, plans []Plan, write bool, lim
 		}
 	}
 	return settled, stopped, nil
+}
+
+// isRefused reports whether a request came back as one that will not happen.
+func isRefused(planned Plan, status string) bool {
+	said := strings.ToLower(status)
+	deactivates := slices.ContainsFunc(planned.Changes, func(change changes.Change) bool { return change.After == "eligible" })
+	return refusedStatuses[said] && !(deactivates && said == "revoked")
 }
 
 // numberedPlan is a plan and its place among the plans carried out.
@@ -288,6 +299,9 @@ func activation(standing Standing, wanted Asked, me string, now time.Time) (Plan
 	}
 	if standing.Waiting != nil {
 		return Plan{Plan: changes.Plan{Problem: Waiting}, Standing: standing}, nil
+	}
+	if standing.GivenBack {
+		return Plan{Plan: changes.Plan{Problem: JustEnded}, Standing: standing}, nil
 	}
 	settings := standing.Settings
 	if settings == nil {

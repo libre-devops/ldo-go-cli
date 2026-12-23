@@ -167,6 +167,19 @@ func Requested(item Fields, status, action string) Fields {
 	return with(item, Fields{"id": "request-1", "status": status, "action": action})
 }
 
+// GivenBack is an Azure role that was activated at nine and deactivated two minutes before
+// Now, as Resource Manager lists it for some minutes after: assigned, with no end. With it,
+// the person's own requests, which say what happened.
+func GivenBack(item Fields) (Fields, []Fields) {
+	since := "2026-09-24T09:00:00Z"
+	left := with(item, Fields{"assignmentType": "Assigned", "startDateTime": since})
+	activation := with(item, Fields{"requestType": "SelfActivate", "status": "Provisioned", "createdOn": since,
+		"scheduleInfo": Fields{"startDateTime": since}})
+	deactivation := with(item, Fields{"requestType": "SelfDeactivate", "status": "Revoked", "createdOn": "2026-09-24T09:58:00Z"})
+	activation["id"], deactivation["id"] = "request-1", "request-2"
+	return left, []Fields{activation, deactivation}
+}
+
 // over is a copy of own with each of more's fields over it.
 func over(own Fields, more []Fields) Fields {
 	found := maps.Clone(own)
@@ -201,8 +214,9 @@ type Sent struct {
 // for them, and Rules each area's role settings (a group's owners have those under
 // owners, when they are given any of their own). Fail answers every request whose path
 // holds a key with its reply. Answers is what the next requests that change something
-// come back with, in order (a status, or a whole httpfake.Reply), Provisioned once they
-// run out. A request the tenant does not know fails the test.
+// come back with, in order (a status, or a whole httpfake.Reply). Once they run out it is
+// Provisioned, or Revoked for a deactivation, as the service gives them. A request the
+// tenant does not know fails the test.
 type Tenant struct {
 	Eligible map[string][]Fields
 	Active   map[string][]Fields
@@ -279,6 +293,9 @@ func (t *Tenant) change(request *http.Request, azure bool) httpfake.Reply {
 	t.mu.Lock()
 	t.sent = append(t.sent, Sent{request.Method, path, body})
 	var answer any = "Provisioned"
+	if strings.Contains(strings.ToLower(string(data)), "selfdeactivate") {
+		answer = "Revoked"
+	}
 	if len(t.Answers) > 0 {
 		answer, t.Answers = t.Answers[0], t.Answers[1:]
 	}

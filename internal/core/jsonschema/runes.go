@@ -1,9 +1,11 @@
 package jsonschema
 
 import (
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 )
 
@@ -108,6 +110,53 @@ func (r runes) class() string {
 // runeText is a character by its number, as Go's regexp reads one.
 func runeText(char rune) string {
 	return `\x{` + strconv.FormatInt(int64(char), 16) + `}`
+}
+
+// Categories ------------------------------------------------------------------------------
+
+// categories is the text categoryRanges has made, by category: \p{L} is some seven hundred
+// ranges, and a schema may use it many times.
+var categories sync.Map
+
+// categoryRanges is the characters of a Unicode general category (L, or Lu), as the inside
+// of a class in Python's own writing, and whether there is such a category. The characters
+// are those of Go's version of Unicode.
+func categoryRanges(name string) (string, bool) {
+	if made, known := categories.Load(name); known {
+		return made.(string), true
+	}
+	table := unicode.Categories[name]
+	if table == nil || name == "LC" { // the letters with case, which Python has no name for
+		return "", false
+	}
+	members := runes{}
+	for _, held := range table.R16 {
+		members = append(members, stepped(rune(held.Lo), rune(held.Hi), rune(held.Stride))...)
+	}
+	for _, held := range table.R32 {
+		members = append(members, stepped(rune(held.Lo), rune(held.Hi), rune(held.Stride))...)
+	}
+	var text strings.Builder
+	for _, held := range members.tidy() {
+		fmt.Fprintf(&text, `\U%08x`, held.low)
+		if held.high > held.low {
+			fmt.Fprintf(&text, `-\U%08x`, held.high)
+		}
+	}
+	categories.Store(name, text.String())
+	return text.String(), true
+}
+
+// stepped is every stride-th character from low to high.
+func stepped(low, high, stride rune) runes {
+	if stride == 1 {
+		return runes{{low, high}}
+	}
+	found := runes{}
+	for char := low; char <= high; char += stride {
+		found = append(found, span{char, char})
+	}
+	return found
 }
 
 // Group names -----------------------------------------------------------------------------

@@ -1,7 +1,6 @@
 package detections
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -10,7 +9,6 @@ import (
 	"unicode/utf16"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
-	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 )
@@ -308,50 +306,4 @@ func (r jsonReader) number(index int) (any, int, error) {
 	}
 	number, _ := new(big.Int).SetString(written, 10)
 	return value.FromBig(number), end, nil
-}
-
-// pythonRepr is a JSON value as Python's repr writes it: 'text', 5, 1.5, True, None.
-func pythonRepr(found any) string {
-	switch v := found.(type) {
-	case nil:
-		return "None"
-	case bool:
-		if v {
-			return "True"
-		}
-		return "False"
-	case string:
-		return util.PythonRepr(v)
-	case json.Number:
-		return v.String()
-	case float64:
-		return pythonFloat(v)
-	case []any:
-		items := make([]string, len(v))
-		for index, item := range v {
-			items[index] = pythonRepr(item)
-		}
-		return "[" + strings.Join(items, ", ") + "]"
-	case yamltext.Ordered:
-		pairs := make([]string, len(v))
-		for index, pair := range v {
-			pairs[index] = util.PythonRepr(pair.Key) + ": " + pythonRepr(pair.Value)
-		}
-		return "{" + strings.Join(pairs, ", ") + "}"
-	}
-	return fmt.Sprint(found)
-}
-
-// pythonFloat is a float as Python's repr writes it: as JSON has it, but for the three
-// JSON has no word for.
-func pythonFloat(number float64) string {
-	switch {
-	case math.IsNaN(number):
-		return "nan"
-	case math.IsInf(number, 1):
-		return "inf"
-	case math.IsInf(number, -1):
-		return "-inf"
-	}
-	return jsontext.Float(number)
 }

@@ -243,8 +243,6 @@ func TestADescriptionIsOneLineWithNoFinalFullStop(t *testing.T) {
 	expect(t, `{"type": "string", "description": " . "}`, `1`, "the document: should be text, but is the number 1")
 }
 
-// The Python's table, where its (?<=a)b and (?<!a)b look behind: Go's regexp cannot, so
-// those two are refused here and stand in TestAPatternGosRegexpCannotDoIsRefused.
 func TestAPatternReadsAsECMA262ReadsIt(t *testing.T) {
 	for _, item := range []struct {
 		pattern, text string
@@ -253,6 +251,8 @@ func TestAPatternReadsAsECMA262ReadsIt(t *testing.T) {
 		{`^a\$$`, "a$", true},
 		{"^[$]$", "$", true},
 		{"^a$", "a\n", false},
+		{"(?<=a)b", "ab", true},
+		{"(?<!a)b", "ab", false},
 		{`\bé`, "é", false}, // \b and \w are ASCII, as ECMA's are
 		{"[^a]$", "b", true},
 	} {
@@ -265,6 +265,90 @@ func TestAPatternReadsAsECMA262ReadsIt(t *testing.T) {
 				t.Errorf("%q matches in %q: %v, want %v", item.pattern, item.text, found, item.matches)
 			}
 		})
+	}
+}
+
+func TestAUnicodeCategoryIsTheCharactersInIt(t *testing.T) {
+	for _, item := range []struct {
+		pattern, text string
+		matches       bool
+	}{
+		{`^[\p{L}][\p{L}0-9._]*$`, "é1.x", true},
+		{`^[\p{L}][\p{L}0-9._]*$`, "1x", false},
+		{`^[\p{L}][\p{L}0-9._]*$`, "ab-", false},
+		{`^\p{Lu}+$`, "ÉA", true},
+		{`^\p{Lu}+$`, "Éa", false},
+		{`^\P{L}+$`, "12", true},
+		{`^\P{L}+$`, "1a", false},
+	} {
+		schema, err := New(yamltext.Ordered{{Key: "pattern", Value: item.pattern}}, "test.schema.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if found := len(schema.Check(item.text)) == 0; found != item.matches {
+			t.Errorf("%q matches in %q: %v, want %v", item.pattern, item.text, found, item.matches)
+		}
+	}
+}
+
+// propertyNames and dependencies -----------------------------------------------------------
+
+const named = `{
+	"type": "object",
+	"properties": {"name": {"type": "string"}, "version": {"const": "v1.9"}},
+	"propertyNames": {"enum": ["name", "version", "$schema"]}
+}`
+
+func TestPropertyNamesThatListTheKeysTellAMisspeltOne(t *testing.T) {
+	found := schemaOf(t, named).Check(read(t, `{"name": "x", "versoin": "v1.9"}`))
+	if len(found) != 1 || found[0].Rule != "schema-unknown-key" ||
+		found[0].Message != "versoin: not a key here: did you mean version?" {
+		t.Errorf("got %v", found)
+	}
+	expect(t, named, `{"name": "x", "version": "v1.9", "$schema": "s"}`)
+}
+
+func TestPropertyNamesThroughAReferenceListTheKeysToo(t *testing.T) {
+	schema := `{"definitions": {"keys": {"enum": ["a", "b"]}}, "propertyNames": {"$ref": "#/definitions/keys"}}`
+	expect(t, schema, `{"a": 1, "c": 2}`, "c: not a key here: did you mean a?")
+}
+
+func TestPropertyNamesOfAnyOtherKindCheckEachNameAtItsKey(t *testing.T) {
+	found := schemaOf(t, `{"propertyNames": {"pattern": "^[a-z]+$", "maxLength": 3}}`).
+		Check(read(t, `{"ok": 1, "Bad": 2, "long": 3}`))
+	if len(found) != 2 {
+		t.Fatalf("got %v, want two problems", found)
+	}
+	for index, key := range []string{"Bad", "long"} {
+		if path := found[index].Path; len(path) != 1 || path[0] != key || !found[index].Key {
+			t.Errorf("problem %d is at %v, key %v", index, path, found[index].Key)
+		}
+	}
+}
+
+func TestAKeyAdditionalPropertiesRefusesIsToldOnce(t *testing.T) {
+	schema := `{"properties": {"a": {}}, "additionalProperties": false, "propertyNames": {"enum": ["a"]}}`
+	expect(t, schema, `{"b": 1}`, "b: not a key here: did you mean a?")
+}
+
+func TestDependenciesAreKeyNamesOrASchema(t *testing.T) {
+	schema := `{"dependencies": {"a": ["b"], "c": {"properties": {"c": {"type": "number"}}}}}`
+	expect(t, schema, `{"a": 1, "b": 2}`)
+	expect(t, schema, `{"b": 2}`)
+	expect(t, schema, `{"a": 1}`, "a: needs b beside it")
+	expect(t, schema, `{"c": "x"}`, "c: should be a number, but is the text x")
+	expect(t, schema, `{"c": 1}`)
+}
+
+func TestDependenciesThatCannotBeReadAreRefused(t *testing.T) {
+	for schema, want := range map[string]string{
+		`{"dependencies": ["a"]}`:             "dependencies that is not a map (#/dependencies)",
+		`{"dependencies": {"a/b": ["b", 1]}}`: "a dependency that is not a list of key names (#/dependencies/a~1b)",
+		`{"dependencies": {"a": 5}}`:          "not a schema (a map, or true or false) (#/dependencies/a)",
+	} {
+		if got := refusal(t, schema); got != "cannot use the schema test.schema.json: "+want {
+			t.Errorf("%s is refused with %s", schema, got)
+		}
 	}
 }
 
@@ -284,26 +368,21 @@ func patternRefusal(pattern string) string {
 func TestAPatternGosRegexpCannotDoIsRefused(t *testing.T) {
 	deep := strings.Repeat("(", 301) + "a" + strings.Repeat(")", 301)
 	for name, pattern := range map[string]string{
-		"looking ahead":             `a(?=b)`,
-		"looking ahead for nothing": `a(?!b)`,
-		"looking behind":            `(?<=a)b`,
-		"looking behind for none":   `(?<!a)b`,
-		"an empty look ahead":       `(?=)`,
-		"a group again by number":   `(a)\1`,
-		"a group again by name":     `(?P<n>a)(?P=n)`,
-		"a choice by a group":       `(a)?(?(1)b|c)`,
-		"a possessive star":         `a*+`,
-		"a possessive plus":         `a++`,
-		"a possessive question":     `a?+`,
-		"a possessive count":        `a{2}+`,
-		"an atomic group":           `(?>a)`,
-		"a character by name":       `\N{BULLET}`,
-		"unicode for a group":       `(?u:\w)`,
-		"python's own dollar":       `(?#[)$`,
-		"a repeat over a million":   `a{1000001}`,
-		"repeats over a million":    `(?:a{2000}){2000}`,
-		"repeats that double":       strings.Repeat("(?:", 20) + "a" + strings.Repeat("){1,2}", 20),
-		"groups 301 deep":           deep,
+		"a group again by number": `(a)\1`,
+		"a group again by name":   `(?P<n>a)(?P=n)`,
+		"a choice by a group":     `(a)?(?(1)b|c)`,
+		"a possessive star":       `a*+`,
+		"a possessive plus":       `a++`,
+		"a possessive question":   `a?+`,
+		"a possessive count":      `a{2}+`,
+		"an atomic group":         `(?>a)`,
+		"a character by name":     `\N{BULLET}`,
+		"unicode for a group":     `(?u:\w)`,
+		"python's own dollar":     `(?#[)$`,
+		"a repeat over a million": `a{1000001}`,
+		"repeats over a million":  `(?:a{2000}){2000}`,
+		"repeats that double":     strings.Repeat("(?:", 20) + "a" + strings.Repeat("){1,2}", 20),
+		"groups 301 deep":         deep,
 	} {
 		t.Run(name, func(t *testing.T) {
 			want := "cannot use the schema rule.schema.json: the pattern " + pattern +
@@ -325,6 +404,12 @@ func TestAPatternJustInsideTheLimitsIsRead(t *testing.T) {
 		"a lazy repeat":              `a*?b+?c??d{2}?`,
 		"python's dollar in lines":   `(?m)(?#[)$`,
 		"a named group":              `(?<year>[0-9]{4})-(?P<month>[0-9]{2})`,
+		"looking ahead":              `a(?=b)`,
+		"looking ahead for nothing":  `a(?!b*)`,
+		"looking behind":             `(?<=a{2}|bc)d`,
+		"looking behind for none":    `(?<!\n)$`,
+		"a look inside a look":       `(?=(?<=a)b(?!c))`,
+		"an empty look ahead":        `(?=)`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := patternRefusal(pattern); got != "" {
@@ -396,6 +481,17 @@ func TestAPatternMeansWhatPythonMeansByIt(t *testing.T) {
 		{`^(?:ab){1500}$`, strings.Repeat("ab", 1499), false},
 		{`^x{1001,1002}$`, strings.Repeat("x", 1003), false},
 		{`^\U0001F600{2}$`, "\U0001F600\U0001F600", true},
+		{`^(?!\[\[)(.*?)(?<!\]\])$`, "a [[token]] in it", true}, // as Microsoft's schemas have it
+		{`^(?!\[\[)(.*?)(?<!\]\])$`, "[[token]]", false},        //
+		{`^(?!\[\[)(.*?)(?<!\]\])$`, "", true},                  //
+		{`(?<!a)b`, "b", true},                                  // nothing before it is not an a
+		{`(?<=^a)b`, "aab", false},                              // ^ is the start of the text, not of the look
+		{`a(?=$)`, "ab", false},                                 //
+		{`(?=\B)`, "", false},                                   //
+		{`^(?:(?=[a-z])\w){3}$`, "abc", true},                   //
+		{`^(?:(?=[a-z])\w){3}$`, "ab1", false},                  //
+		{`(?i)(?<=A)B`, "xab", true},                            //
+		{`(?i)^\p{Lu}$`, "a", true},                             //
 	} {
 		schema, err := New(yamltext.Ordered{{Key: "pattern", Value: item.pattern}}, "test.schema.json")
 		if err != nil {
@@ -411,7 +507,7 @@ func TestAPatternMeansWhatPythonMeansByIt(t *testing.T) {
 // What Python refuses is refused, though Go's regexp would read it.
 func TestAPatternPythonRefusesIsRefused(t *testing.T) {
 	for _, pattern := range []string{
-		`\z`, `\p{L}`, `\pL`, `^*`, `\b+`, `a**`, `a{2}{3}`, `(?i)a(?i)`, `a(?i)`, `\Q`, `\C`, `a{3,2}`, `[z-a]`,
+		`\z`, `[\P{L}]`, `\p{Q}`, `\p{Lq}`, `\p{LC}`, `\p{l}`, `\p{L`, `[a-\p{L}]`, `\pL`, `(?<=a*)b`, `(?<`, `(?<=`, `(?=a`, `^*`, `\b+`, `a**`, `a{2}{3}`, `(?i)a(?i)`, `a(?i)`, `\Q`, `\C`, `a{3,2}`, `[z-a]`,
 		`[\d-z]`, `\8`, `\400`, `(?P<1>a)`, `(?<n>a)(?<n>b)`, `(?z)`, `(?-i)`, `(?L)a`, `(?i-i:a)`, `(`, `)`, `[`, `\`, `*`,
 	} {
 		if got := patternRefusal(pattern); got == "" {
@@ -563,6 +659,18 @@ func TestACountIsWrittenAsCountsGosRegexpTakesThatMatchTheSame(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A look is asked once at each place in a text, however many ways the pattern comes to it,
+// so a long text takes no longer than its length squared.
+func TestALookInsideARepeatIsQuick(t *testing.T) {
+	schema := schemaOf(t, `{"pattern": "^(?:(?:(?!x)[a-z])*)*$"}`)
+	if !schema.Search("^(?:(?:(?!x)[a-z])*)*$", strings.Repeat("a", 20000)) {
+		t.Error("twenty thousand letters do not match")
+	}
+	if schema.Search("^(?:(?:(?!x)[a-z])*)*$", strings.Repeat("a", 20000)+"x") {
+		t.Error("an x matches")
 	}
 }
 

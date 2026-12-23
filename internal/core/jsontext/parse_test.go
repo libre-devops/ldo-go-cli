@@ -361,8 +361,8 @@ func TestANumberJSONCannotHoldInsideAWordIsAnError(t *testing.T) {
 	}
 }
 
-// CPython reads 9998 arrays inside one another and raises RecursionError at the next:
-// here that is an error with a place.
+// CPython reads 9998 arrays inside one another and no more: the error is placed where the
+// document starts.
 func TestNestingDeeperThanPythonReadsIsAnError(t *testing.T) {
 	deepest := strings.Repeat("[", maxDepth) + strings.Repeat("]", maxDepth)
 	if _, err := Parse(deepest, false); err != nil {
@@ -372,16 +372,22 @@ func TestNestingDeeperThanPythonReadsIsAnError(t *testing.T) {
 		t.Errorf("%d deep: %v", maxDepth, notes)
 	}
 	deeper := "\n" + strings.Repeat(`{"a":`, maxDepth) + "[1]" + strings.Repeat("}", maxDepth)
-	wantMessage := fmt.Sprintf("Nested more than 9998 deep at line 2, column %d", 5*maxDepth+1)
+	const wantMessage = "Nested too deep to read at line 2, column 1"
 	if caught := mustNotParse(t, deeper, false); caught.Error() != "not JSON: "+wantMessage || len(caught.Repairable) != 0 {
 		t.Errorf("got %q %v", caught.Error(), caught.Repairable)
 	}
 	if caught := mustNotParse(t, deeper, true); caught.Error() != "not JSON, even repaired: "+wantMessage {
 		t.Errorf("got %q", caught.Error())
 	}
-	want := []Note{{2, 5*maxDepth + 1, "error", "not-json", "not JSON: Nested more than 9998 deep"}}
+	want := []Note{{2, 1, "error", "not-json", "not JSON: Nested too deep to read"}}
 	if notes := Check(deeper, nil); !reflect.DeepEqual(notes, want) {
 		t.Errorf("got %v, want %v", notes, want)
+	}
+	if _, err := Loads(deeper); !TooDeep(err) || err.Error() != "Nested too deep to read: line 2 column 1 (char 1)" {
+		t.Errorf("loaded: %v", err)
+	}
+	if _, err := Loads("["); TooDeep(err) || TooDeep(nil) {
+		t.Errorf("%v is not of nesting", err)
 	}
 	if expanded, count := Expand(deeper); expanded != deeper || count != 0 {
 		t.Errorf("a string nested too deep was unpacked %d time(s)", count)

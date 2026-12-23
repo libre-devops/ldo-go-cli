@@ -1,0 +1,173 @@
+{
+  "$comment": "Microsoft's schemas for Microsoft 365 Copilot app packages, as downloaded from developer.microsoft.com on the day each entry gives, with no licence statement in the files. They declare draft 4 and use later keywords, so they are read as draft 7. Made by scripts/copilot_schemas.py --read; just copilot-schemas checks the files match.",
+  "schemas": [
+    {
+      "kind": "declarative-agent",
+      "version": "1.6",
+      "file": "declarative-agent-1.6.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.6/schema.json",
+      "read": "2026-12-20",
+      "sha256": "1eb7caa1718fab640d0fb362fd914cb25a0ad076fb8361dd93c9f03b97d95dbf"
+    },
+    {
+      "kind": "declarative-agent",
+      "version": "1.7",
+      "file": "declarative-agent-1.7.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.7/schema.json",
+      "read": "2026-12-20",
+      "sha256": "58050273f19470183e69c81adcbf0a87de95ee544a184ac986c209d92cc584f3"
+    },
+    {
+      "kind": "declarative-agent",
+      "version": "1.8",
+      "file": "declarative-agent-1.8.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.8/schema.json",
+      "read": "2026-12-20",
+      "sha256": "57b0f6784fbff614f249597ed7720775adff88a75f60989f93539d3221a97035"
+    },
+    {
+      "kind": "declarative-agent",
+      "version": "1.9",
+      "file": "declarative-agent-1.9.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json",
+      "read": "2026-12-20",
+      "sha256": "102abde77894ed0d30c5e097a1b17181a16527865fdcd2f824e2578799abd3a5"
+    },
+    {
+      "kind": "api-plugin",
+      "version": "2.1",
+      "file": "api-plugin-2.1.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.1/schema.json",
+      "read": "2026-12-20",
+      "sha256": "44e549329d9acf07c85cdf0235da45d36d4c88e79f76b4a1e29c2235136167b2"
+    },
+    {
+      "kind": "api-plugin",
+      "version": "2.2",
+      "file": "api-plugin-2.2.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.2/schema.json",
+      "read": "2026-12-20",
+      "sha256": "cfbdb500534e4beb155420978354a3b07165d8c1412c9a660095295fbe9c9004"
+    },
+    {
+      "kind": "api-plugin",
+      "version": "2.3",
+      "file": "api-plugin-2.3.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.3/schema.json",
+      "read": "2026-12-20",
+      "sha256": "a0f4d5672f21e522d6cafa403cb457c1d492af0ff6572507f4a60507a93af1a8"
+    },
+    {
+      "kind": "api-plugin",
+      "version": "2.4",
+      "file": "api-plugin-2.4.json",
+      "url": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+      "read": "2026-12-20",
+      "sha256": "ea3016aa4917e1b714454a6a7be9444f8aa7a1923cba0a42343a6fd234a0eb00"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.19",
+      "file": "app-manifest-1.19.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "cd5815382f0810ff947f94debd4d03a3a3f62a2a671b090ef2b8c12e761de961"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.20",
+      "file": "app-manifest-1.20.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.20/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "ec24a72427fc653b3fae876ea5bfcd696574821569ef64d34a53495fd34e7e80"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.21",
+      "file": "app-manifest-1.21.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.21/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "901aea7abe2af7d4e4a558001aad49030f34fa091894ca367c162a746388dfe1"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.22",
+      "file": "app-manifest-1.22.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.22/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "2ae41bd4446cb40ec53809ab9ce18c143afa0d882c10f56c57ab56ec46ccdef2"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.23",
+      "file": "app-manifest-1.23.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.23/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "3e50b787d8f55a1f8a36787ad3a639144c934951287bd3440d4c27799f18831b"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.24",
+      "file": "app-manifest-1.24.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.24/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "e97ff2111791ead5a659c8824506fd8f5bf931026f6a855aaa91b90a5fb6cc22"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.25",
+      "file": "app-manifest-1.25.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "24c1bbb38fc24ba19d536016fdfb6e8aced645ce9b3d0e19b4c0308ff47f5d96"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.26",
+      "file": "app-manifest-1.26.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.26/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "5c4b14e347d6291973aa09bf9d5e44d1212d9ee77d92a419a07f0727ab22ffee"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.27",
+      "file": "app-manifest-1.27.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.27/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "adc66f66f44b0fcd42ef36db4319edbb5225bffea95fb64a83ea2f2706b7f9a5"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.28",
+      "file": "app-manifest-1.28.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.28/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "cce967bb1c77641634ce30353f2a699c44cf245e695d2c7a34bb8be771877c3d"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.29",
+      "file": "app-manifest-1.29.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "53e860fd650fd03fe587379d92af6c91374e791f041ce3f26c92d5e74aeafa0b"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.30",
+      "file": "app-manifest-1.30.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.30/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "dfc85799e94527a16a622988620c82de1f58e790f97001e5e6bbe37fcf6846df"
+    },
+    {
+      "kind": "app-manifest",
+      "version": "1.31",
+      "file": "app-manifest-1.31.json",
+      "url": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+      "read": "2026-12-20",
+      "sha256": "240d4cf3c285b4106bc767cb08daf2a71d833b3e5d20dd078ec4ae7611572ebc"
+    }
+  ]
+}

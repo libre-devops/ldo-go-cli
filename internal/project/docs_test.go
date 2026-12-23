@@ -107,12 +107,14 @@ func TestNoFileHoldsAnEmOrEnDash(t *testing.T) {
 	base := root(t)
 	dashes := string([]rune{0x2013, 0x2014})
 	skipped := []string{".git", "bin", "dist"}
+	// Microsoft's schemas are its own, byte for byte.
+	theirs := filepath.Join(base, "internal", "microsoft", "copilot", "schemas")
 	_ = filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if entry.IsDir() {
-			if slices.Contains(skipped, entry.Name()) {
+			if slices.Contains(skipped, entry.Name()) || path == theirs {
 				return filepath.SkipDir
 			}
 			return nil

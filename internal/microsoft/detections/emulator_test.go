@@ -202,8 +202,25 @@ func TestAQueryGoesToTheQueryEndpointAndItsFirstTableIsRead(t *testing.T) {
 	if !reflect.DeepEqual(answered.Columns, []string{"a", "b", ""}) {
 		t.Errorf("columns %v", answered.Columns)
 	}
-	if want := [][]any{{1.0, "x"}, {2.0, "y"}}; !reflect.DeepEqual(answered.Rows, want) {
+	if want := [][]any{{json.Number("1"), "x"}, {json.Number("2"), "y"}}; !reflect.DeepEqual(answered.Rows, want) {
 		t.Errorf("rows %v", answered.Rows)
+	}
+}
+
+func TestAColumnsKustoTypeIsReadWhenTheEngineGivesThemAll(t *testing.T) {
+	columns := []any{
+		map[string]any{"ColumnName": "a", "DataType": "Int64", "ColumnType": "long"},
+		map[string]any{"ColumnName": "b", "DataType": "String", "ColumnType": "string"},
+	}
+	found, _ := emulatorOver(t, func(*http.Request) httpfake.Reply {
+		return httpfake.JSON(map[string]any{"Tables": []any{map[string]any{"Columns": columns, "Rows": []any{}}}})
+	})
+	for _, want := range [][]string{{"long", "string"}, nil} {
+		answered, err := found.Query(context.Background(), "T", "db1")
+		if err != nil || !reflect.DeepEqual(answered.Types, want) {
+			t.Errorf("types %v, %v, want %v", answered.Types, err, want)
+		}
+		delete(columns[1].(map[string]any), "ColumnType")
 	}
 }
 
