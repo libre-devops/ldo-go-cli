@@ -6,6 +6,11 @@ is noted here too.
 
 ## Unreleased
 
+## 0.20.0
+
+`ldo-go` now takes its version from the Python `ldo` it is level with, so this one follows 0.15.0:
+there is no 0.16.0 to 0.19.0.
+
 ### Added
 
 - `ldo-go snow sir`: ServiceNow security incidents (Security Incident Response), as the Python
