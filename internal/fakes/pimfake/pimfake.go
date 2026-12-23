@@ -256,7 +256,7 @@ func (t *Tenant) Handler(request *http.Request) httpfake.Reply {
 	t.read = append(t.read, path)
 	t.mu.Unlock()
 	if azure {
-		return t.arm(path)
+		return t.arm(path, request.URL.Query().Get("$filter"))
 	}
 	return t.graph(path, request.URL.Query().Get("$filter"))
 }
@@ -330,7 +330,12 @@ func (t *Tenant) graph(path, asked string) httpfake.Reply {
 	return t.unexpected("Graph path " + path)
 }
 
-func (t *Tenant) arm(path string) httpfake.Reply {
+func (t *Tenant) arm(path, asked string) httpfake.Reply {
+	if strings.HasPrefix(path, authorization) && asked != "asTarget()" && asked != "asApprover()" {
+		// As Resource Manager answers asRequestor() at the root, whoever asks.
+		return httpfake.Status(http.StatusBadRequest, `{"error": {"code": "InsufficientPermissions", "message": `+
+			`"The requestor does not have permissions. Please use $filter=asTarget()"}}`)
+	}
 	listed := map[string][]Fields{
 		authorization + "roleEligibilityScheduleInstances": t.Eligible["azure"],
 		authorization + "roleAssignmentScheduleInstances":  t.Active["azure"],

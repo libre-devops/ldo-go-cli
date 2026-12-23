@@ -334,7 +334,7 @@ func pimRequests(rt *Runtime) *cobra.Command {
 	var pending bool
 	command := &cobra.Command{
 		Use:   "requests",
-		Short: "List PIM requests you (or --user) made, newest first, and where each has got to.",
+		Short: "List PIM requests for your (or --user's) roles, newest first, and where each has got to.",
 		Args:  cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			output, err := common.Output(rt)

@@ -20,6 +20,10 @@ is noted here too.
   permission.
 - A profile with an app of its own, used for an API that app has no permission for, says so. It
   asked for another sign-in, which is refused the same way.
+- `ldo-go pim requests` for Azure, and `ldo-go pim activate` with `--scope`, work on a real
+  tenant. Azure refused the way they asked for your requests (`InsufficientPermissions`),
+  whatever your role. `pim requests` now lists the requests for your roles, whoever made them,
+  as it does for Entra roles and groups.
 - A refused device code or browser sign-in says what Entra ID said, and why. It said only which
   call failed and its status.
 

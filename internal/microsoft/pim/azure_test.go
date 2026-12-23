@@ -309,7 +309,7 @@ func TestANamedPrincipalNeedsARealIDAndAScope(t *testing.T) {
 	}
 }
 
-func TestAzureRequestsUseRequestorOrApproverFilters(t *testing.T) {
+func TestAzureRequestsUseTargetOrApproverFilters(t *testing.T) {
 	client, transport := azureOn(t, lists(map[string]any{"id": "r1", "properties": map[string]any{
 		"requestType": "SelfActivate", "status": "PendingApproval", "principalId": pimfake.Me,
 		"justification": "incident 42", "createdOn": "2026-09-24T10:00:00Z",
@@ -326,7 +326,7 @@ func TestAzureRequestsUseRequestorOrApproverFilters(t *testing.T) {
 	if _, err := client.Requests(context.Background(), true, "", nil); err != nil {
 		t.Fatal(err)
 	}
-	equal(t, filters(transport), []string{"asRequestor()", "asApprover()"})
+	equal(t, filters(transport), []string{"asTarget()", "asApprover()"})
 }
 
 func TestAzureSettingsFindTheRoleThenReadItsEffectiveRules(t *testing.T) {
