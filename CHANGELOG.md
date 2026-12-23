@@ -14,6 +14,11 @@ is noted here too.
   `ServicePrincipalObjectId`. A rule, a hunt or a test that names `DataSources` is refused now, as
   Defender refuses it. No other table changed.
 
+### Fixed
+
+- A key vault whose firewall refuses this machine is said to be that. The hint named a missing
+  permission.
+
 ## 0.15.0
 
 ### Added
