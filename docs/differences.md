@@ -114,24 +114,13 @@ is below.
   `ldo-go` reports the case's problem at its line and column. A span that reaches back
   before the year 1000 is written with four digits (`0125-08-11`), where the Python on
   Linux writes `125-08-11`.
-- **No tables.** A query tested with no tables at all (`copilot test --target none`, or a
-  Security Copilot skill for `Kusto`, without `--tables`) is run as it is. The Python first
-  sends the engine a command that creates no tables.
 
 ## Copilot agents
 
 - **Zips.** An encrypted or damaged one is refused as the Python refuses it, but the reason
   names the file in it, where the Python gives its zip reader's own words. `ldo-go` also
-  refuses a file packed with bzip2 or LZMA, which the Python reads, one shorter than the zip
-  says it is, which the Python takes, and a file's name in bytes that are not UTF-8, which
-  stops the Python with a traceback.
-- **An address that cannot be read** (`https://[bad`) is a finding wherever a package names a
-  file. The Python passes over one in a plugin, or for a language's or a connector's file.
-- **A link to nothing** in a folder searched is passed over, and a `--tables` file whose
-  column type is a list is an error. The Python stops with a traceback at both.
-- **What is published is what was checked.** `copilot apps publish` reads the zip once,
-  checks those bytes and sends them, and refuses a zip of more than 64 MB. The Python reads
-  the file a second time to check it.
+  refuses a file packed with bzip2 or LZMA, which the Python reads, and one shorter than the
+  zip says it is, which the Python takes.
 
 ## Azure Policy offline
 
