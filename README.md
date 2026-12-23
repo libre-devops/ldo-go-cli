@@ -58,7 +58,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go logs` | KQL against a Log Analytics or Sentinel workspace, and which tables are receiving data | [azure](docs/azure.md#log-analytics) |
 | `ldo-go pim` | eligible, active and standing access, requests, approvals, activation settings; and with `--write`, activate and deactivate your own roles | [pim](docs/pim.md) |
 | `ldo-go logicapp` | offline checks and runs, export and validation for Consumption Logic Apps and Sentinel playbooks | [logic apps](docs/logic-apps.md) |
-| `ldo-go snow` | ServiceNow: sign in, whoami, the instance, applications, a token | [servicenow](docs/servicenow.md) |
+| `ldo-go snow` | ServiceNow: sign in, whoami, the instance, applications, a token; security incidents (list, raise, their fields) | [servicenow](docs/servicenow.md) |
 | `ldo-go news` | Microsoft 365 Message Center: posts by date, service and category, one post as Markdown | [message center](docs/message-center.md) |
 | `ldo-go planner` | Microsoft Planner: plans, buckets, tasks, and a task for each Message Center post, or one a month summing them up | [message center](docs/message-center.md#raising-tasks) |
 | `ldo-go jira` | Jira Cloud: issues by JQL or project, one issue with its description as Markdown, projects; assign, transition, label and comment on issues, with `--write` | [atlassian](docs/atlassian.md) |

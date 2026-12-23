@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -21,13 +22,17 @@ import (
 // Signing in to a ServiceNow instance as yourself: OAuth with a kept sign-in, or basic.
 //
 // OAuth signs in through an OAuth application registry entry on the instance (its client
-// id and secret), and keeps the refresh token it gets, so later commands sign in by
-// themselves until it expires (100 days by default) or is revoked:
+// id, and its secret unless it is a public client), and keeps the refresh token it gets, so
+// later commands sign in by themselves until it expires (100 days by default) or is
+// revoked:
 //
 //   - browser: the authorisation code flow with PKCE. You open a link in any browser and
 //     sign in as you would to the instance (single sign-on and MFA included), then paste
 //     back the address the browser lands on. Nothing has to listen there, so this works on
 //     a headless machine, and at a workplace that will not allow passwords on the API.
+//   - sdk: the same flow through the ServiceNow SDK application, which instances come with,
+//     so nobody has to make an entry. It is a public client, and its redirect is a page on
+//     the instance that shows the code, which you paste back.
 //   - password: the username and password, once, for the tokens.
 //
 // Basic sends the username and password with every request. ServiceNow now refuses that
@@ -42,6 +47,12 @@ type Ask func(question string, hide bool) (string, error)
 
 // DefaultAccessLifetime is how long ServiceNow's access tokens last unless it says.
 const DefaultAccessLifetime = 30 * time.Minute
+
+// shownCode is an authorisation code as the SDK's page shows it, to catch a paste of
+// something else: 8 to 2,048 of these characters.
+var shownCode = regexp.MustCompile(`^[A-Za-z0-9._~+/=-]{8,}$`)
+
+const longestCode = 2048
 
 // Credential is how requests to an instance are signed: Basic or OAuth.
 type Credential interface {
@@ -93,13 +104,23 @@ type OAuthApp struct {
 	// ClientSecret is empty to use the kept sign-in's, or to ask.
 	ClientSecret string
 	RedirectURI  string
+	// Public is a public client: no secret is asked for or sent, PKCE alone.
+	Public bool
+	// Scope is sent in the sign-in link unless it is nil, even when it is empty.
+	Scope *string
+}
+
+// SDKApp is the instance's own ServiceNow SDK application, which needs no entry of yours.
+// Its scope is empty, as the SDK's own tools ask for it.
+func SDKApp(instance string) OAuthApp {
+	return OAuthApp{Instance: instance, ClientID: SDKClientID, RedirectURI: SDKRedirectURI, Public: true, Scope: new(string)}
 }
 
 // OAuthOptions are how an OAuth credential signs in, and where it keeps the sign-in.
 type OAuthOptions struct {
 	// Key names the kept sign-in in Store.
 	Key string
-	// SignIn is browser or password.
+	// SignIn is browser, password or sdk.
 	SignIn   string
 	Username string
 	// Password is the password from the environment, or ""; nil for none.
@@ -187,7 +208,7 @@ func (o *OAuth) Source() *httpx.TokenSource {
 	return &httpx.TokenSource{Token: bearer.Token, Refresh: bearer.Refresh}
 }
 
-// SignInMethod is browser or password.
+// SignInMethod is browser, password or sdk.
 func (o *OAuth) SignInMethod() string { return o.opts.SignIn }
 
 // GetToken is a token: refreshed from the kept sign-in when there is one, else a new
@@ -252,6 +273,9 @@ func (o *OAuth) signIn(ctx context.Context, kept map[string]string) (auth.Access
 	if o.opts.Ask == nil {
 		return auth.AccessToken{}, o.needsSignIn("signing in needs a browser and someone to paste back")
 	}
+	if o.opts.SignIn == "sdk" {
+		return o.sdkSignIn(ctx, kept)
+	}
 	return o.browserSignIn(ctx, kept)
 }
 
@@ -259,18 +283,8 @@ func (o *OAuth) signIn(ctx context.Context, kept map[string]string) (auth.Access
 // it lands on pasted back.
 func (o *OAuth) browserSignIn(ctx context.Context, kept map[string]string) (auth.AccessToken, error) {
 	proof := auth.NewPKCE()
-	params := proof.Parameters()
-	params.Set("response_type", "code")
-	params.Set("client_id", o.App.ClientID)
-	params.Set("redirect_uri", o.App.RedirectURI)
-	link := o.App.Instance + "/oauth_auth.do?" + strings.ReplaceAll(params.Encode(), "+", "%20")
-	o.opts.Notify("Open this link in a browser and sign in to ServiceNow. You will land on an address starting " +
-		o.App.RedirectURI + " (the page may not load: that is fine). Copy that whole address and paste it here.\n\n" +
-		link + "\n")
-	if o.opts.HasBrowser() && o.opts.OpenBrowser != nil {
-		// A browser that will not open is no matter: the link is shown.
-		_ = o.opts.OpenBrowser(link)
-	}
+	o.showLink(proof, "Open this link in a browser and sign in to ServiceNow. You will land on an address starting "+
+		o.App.RedirectURI+" (the page may not load: that is fine). Copy that whole address and paste it here.")
 	pasted, err := o.opts.Ask("The address you landed on", false)
 	if err != nil {
 		return auth.AccessToken{}, err
@@ -279,6 +293,47 @@ func (o *OAuth) browserSignIn(ctx context.Context, kept map[string]string) (auth
 	if err != nil {
 		return auth.AccessToken{}, err
 	}
+	return o.redeem(ctx, code, proof, kept)
+}
+
+// sdkSignIn is the same flow through the ServiceNow SDK application, whose page on the
+// instance shows the code: pasted back, hidden.
+func (o *OAuth) sdkSignIn(ctx context.Context, kept map[string]string) (auth.AccessToken, error) {
+	proof := auth.NewPKCE()
+	o.showLink(proof, "Open this link in a browser and sign in to ServiceNow (through your organisation's single sign-on, "+
+		"if it has one), then allow the ServiceNow SDK. The page you land on shows a code: copy it and paste it here. "+
+		"Reading that page needs the "+SDKRole+" role.")
+	pasted, err := o.opts.Ask("The code the page shows", true)
+	if err != nil {
+		return auth.AccessToken{}, err
+	}
+	code, err := codeShown(strings.TrimSpace(pasted), proof.State)
+	if err != nil {
+		return auth.AccessToken{}, err
+	}
+	return o.redeem(ctx, code, proof, kept)
+}
+
+// showLink says what to do with the sign-in link, shows it, and opens it when there is a
+// browser to open it in.
+func (o *OAuth) showLink(proof auth.PKCE, instructions string) {
+	params := proof.Parameters()
+	params.Set("response_type", "code")
+	params.Set("client_id", o.App.ClientID)
+	params.Set("redirect_uri", o.App.RedirectURI)
+	if o.App.Scope != nil {
+		params.Set("scope", *o.App.Scope)
+	}
+	link := o.App.Instance + "/oauth_auth.do?" + strings.ReplaceAll(params.Encode(), "+", "%20")
+	o.opts.Notify(instructions + "\n\n" + link + "\n")
+	if o.opts.HasBrowser() && o.opts.OpenBrowser != nil {
+		// A browser that will not open is no matter: the link is shown.
+		_ = o.opts.OpenBrowser(link)
+	}
+}
+
+// redeem is the authorisation code for tokens, with the verifier only this sign-in has.
+func (o *OAuth) redeem(ctx context.Context, code string, proof auth.PKCE, kept map[string]string) (auth.AccessToken, error) {
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {o.App.RedirectURI},
 		"code_verifier": {proof.Verifier}}
 	return o.grant(ctx, form, kept)
@@ -309,6 +364,19 @@ func codeFrom(pasted, state string) (string, error) {
 	return code, nil
 }
 
+// codeShown is the code from the SDK's page: the code itself, or the page's whole address.
+func codeShown(pasted, state string) (string, error) {
+	if strings.Contains(pasted, "code=") || strings.Contains(pasted, "error=") {
+		return codeFrom(pasted, state)
+	}
+	if len(pasted) > longestCode || !shownCode.MatchString(pasted) {
+		return "", errs.Authf("that is not the code from the sign-in page").
+			WithHint("paste only the code the page shows, from this sign-in. If the page shows no code, your account needs the "+
+				"%s role on the instance", SDKRole)
+	}
+	return pasted, nil
+}
+
 func (o *OAuth) needsSignIn(why string) error {
 	return errs.Reauthf("", "no kept sign-in", "there is no kept sign-in to %s, and %s", o.App.Instance, why).
 		WithHint("%s", o.opts.SignInHint)
@@ -317,19 +385,24 @@ func (o *OAuth) needsSignIn(why string) error {
 // grant asks the token endpoint for a token with form, and keeps the refresh token it
 // gives.
 func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]string) (auth.AccessToken, error) {
-	secret, typed, err := o.clientSecret(kept)
-	if err != nil {
-		return auth.AccessToken{}, err
+	body := url.Values{"client_id": {o.App.ClientID}}
+	secret, typed := "", false
+	// A public client has no secret: PKCE (and the refresh token) prove the caller.
+	if !o.App.Public {
+		var err error
+		if secret, typed, err = o.clientSecret(kept); err != nil {
+			return auth.AccessToken{}, err
+		}
+		body.Set("client_secret", secret)
 	}
 	now := o.opts.Now()
-	body := url.Values{"client_id": {o.App.ClientID}, "client_secret": {secret}}
 	for key, values := range form {
 		body[key] = values
 	}
 	data, err := o.endpoint.Do(ctx, http.MethodPost, "/oauth_token.do", httpx.Call{Form: body})
 	if err != nil {
 		if found := errs.As(err); found != nil && found.Kind == errs.API {
-			return auth.AccessToken{}, errs.Authf("%s", found.Message).WithHint("%s", grantHint(found.Message))
+			return auth.AccessToken{}, errs.Authf("%s", found.Message).WithHint("%s", grantHint(found.Message, o.App))
 		}
 		return auth.AccessToken{}, err
 	}
@@ -339,7 +412,7 @@ func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]stri
 	}
 	if refresh := fields.Text(data, "refresh_token"); refresh != "" {
 		record := map[string]string{"refresh_token": refresh}
-		if _, keptSecret := kept["client_secret"]; typed || (keptSecret && o.App.ClientSecret == "") {
+		if _, keptSecret := kept["client_secret"]; secret != "" && (typed || (keptSecret && o.App.ClientSecret == "")) {
 			record["client_secret"] = secret
 		}
 		o.remember(record)
@@ -413,9 +486,15 @@ func decodeKept(value string) map[string]string {
 	return found
 }
 
-func grantHint(message string) string {
+// grantHint is what to do about the token endpoint's refusal of app.
+func grantHint(message string, app OAuthApp) string {
 	text := strings.ToLower(message)
 	switch {
+	case strings.Contains(text, "invalid_client") && app.ClientID == SDKClientID:
+		return "the instance has no active ServiceNow SDK application (System OAuth > Application Registry): " +
+			`sign in through an entry of your own (sign_in = "browser")`
+	case strings.Contains(text, "invalid_client") && app.Public:
+		return "check the client id, and that the application registry entry is a public client"
 	case strings.Contains(text, "invalid_client"):
 		return "check the client id and secret against the application registry entry"
 	case strings.Contains(text, "invalid_grant"), strings.Contains(text, "access_denied"):
@@ -449,13 +528,9 @@ func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) 
 	if profile.Auth == "basic" {
 		return basicFor(profile, username, getenv)
 	}
-	clientID := profile.ClientID
-	if clientID == "" {
-		clientID = strings.TrimSpace(getenv(ClientIDEnv))
-	}
-	if clientID == "" {
-		return nil, errs.Authf("ServiceNow profile %q has no OAuth client id", profile.Name).
-			WithHint("set client_id on the profile, or %s: the client id of an entry in System OAuth > Application Registry", ClientIDEnv)
+	app, err := appFor(profile, getenv)
+	if err != nil {
+		return nil, err
 	}
 	if profile.SignIn == "password" && username == "" {
 		return nil, errs.Authf("ServiceNow profile %q signs in with a password but has no username", profile.Name).
@@ -463,19 +538,37 @@ func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) 
 	}
 	store := opts.Store
 	if store == nil {
-		var err error
 		if store, err = tokenstore.Open(profile.TokenCache); err != nil {
 			return nil, err
 		}
 	}
-	app := OAuthApp{Instance: profile.Instance, ClientID: clientID, ClientSecret: getenv(profile.ClientSecretEnv),
-		RedirectURI: profile.RedirectURI}
 	return NewOAuth(app, OAuthOptions{
-		Key: "servicenow|" + profile.Host() + "|" + clientID + "|" + profile.Name, SignIn: profile.SignIn, Username: username,
+		Key: "servicenow|" + profile.Host() + "|" + app.ClientID + "|" + profile.Name, SignIn: profile.SignIn, Username: username,
 		Password: func() string { return getenv(profile.PasswordEnv) }, Ask: opts.Ask, Store: store,
 		HTTPClient: opts.HTTPClient, Now: opts.Now, Notify: opts.Notify, SignInHint: opts.SignInHint,
 		HasBrowser: opts.HasBrowser, OpenBrowser: opts.OpenBrowser,
 	})
+}
+
+// appFor is the application profile signs in through: the SDK's, or an entry of its own.
+func appFor(profile Profile, getenv func(string) string) (OAuthApp, error) {
+	if profile.SignIn == "sdk" {
+		return SDKApp(profile.Instance), nil
+	}
+	clientID := profile.ClientID
+	if clientID == "" {
+		clientID = strings.TrimSpace(getenv(ClientIDEnv))
+	}
+	if clientID == "" {
+		return OAuthApp{}, errs.Authf("ServiceNow profile %q has no OAuth client id", profile.Name).
+			WithHint("set client_id on the profile, or %s: the client id of an entry in System OAuth > Application Registry. "+
+				`Or sign_in = "sdk", which signs in through the instance's own ServiceNow SDK application instead`, ClientIDEnv)
+	}
+	app := OAuthApp{Instance: profile.Instance, ClientID: clientID, RedirectURI: profile.RedirectURI, Public: profile.PublicClient}
+	if !app.Public {
+		app.ClientSecret = getenv(profile.ClientSecretEnv)
+	}
+	return app, nil
 }
 
 func basicFor(profile Profile, username string, getenv func(string) string) (Credential, error) {

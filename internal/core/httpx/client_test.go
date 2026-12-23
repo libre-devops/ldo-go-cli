@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
@@ -256,6 +257,8 @@ func TestErrorBodiesOfEveryShapeAreRead(t *testing.T) {
 		{"jira", httpfake.Status(400, map[string]any{"errorMessages": []any{"Unbounded JQL"}}), "HTTP 400: Unbounded JQL"},
 		{"confluence", httpfake.Status(404, map[string]any{"errors": []any{map[string]any{"title": "Not Found", "detail": "no page"}}}),
 			"HTTP 404: Not Found: no page"},
+		{"servicenow", httpfake.Status(403, map[string]any{"error": map[string]any{"message": "Operation Failed", "detail": " aborted by Business Rule 'x' "}}),
+			"HTTP 403: Operation Failed: aborted by Business Rule 'x'"},
 		{"nested", httpfake.GraphError(400, "BadRequest", `{"ErrorCode":"Inner","Message":"{\"code\":\"Deeper\",\"message\":\"the reason\"}"}`),
 			"HTTP 400 BadRequest: Inner: Deeper: the reason"},
 	}
@@ -267,6 +270,44 @@ func TestErrorBodiesOfEveryShapeAreRead(t *testing.T) {
 				t.Fatalf("got %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+// ServiceNow says why in error.detail, beside a message that is general.
+func TestAServiceNowErrorsDetailIsAddedOnlyWhenItSaysMore(t *testing.T) {
+	cases := []struct {
+		name  string
+		error map[string]any
+		want  string
+	}{
+		{"both", map[string]any{"message": "Operation Failed", "detail": "a rule refused it"}, "Operation Failed: a rule refused it"},
+		{"the same twice", map[string]any{"message": "Operation Failed", "detail": "Operation Failed"}, "Operation Failed"},
+		{"an empty detail", map[string]any{"message": "Operation Failed", "detail": "  "}, "Operation Failed"},
+		{"a null detail", map[string]any{"message": "Operation Failed", "detail": nil}, "Operation Failed"},
+		{"no message", map[string]any{"detail": "a rule refused it"}, "Forbidden"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _, _ := client(t, func(*http.Request) httpfake.Reply {
+				return httpfake.Status(403, map[string]any{"error": tc.error})
+			}, Options{})
+			_, err := c.Get(context.Background(), "/x", nil)
+			if err == nil || err.Error() != "Graph: HTTP 403: "+tc.want {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestALongErrorIsCutByCharactersNotBytes(t *testing.T) {
+	long := strings.Repeat("\u00e9", 500)
+	c, _, _ := client(t, func(*http.Request) httpfake.Reply { return httpfake.GraphError(400, "Bad", long) }, Options{})
+	_, err := c.Get(context.Background(), "/x", nil)
+	if err == nil || !utf8.ValidString(err.Error()) || !strings.HasSuffix(err.Error(), "\u00e9...") {
+		t.Fatal(err)
+	}
+	if text := strings.TrimPrefix(err.Error(), "Graph: HTTP 400 Bad: "); utf8.RuneCountInString(text) != 400 {
+		t.Fatalf("%d characters: %s", utf8.RuneCountInString(text), text)
 	}
 }
 

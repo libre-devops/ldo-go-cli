@@ -25,6 +25,7 @@
 | [Privileged Identity Management](pim.md) | `pim ...` |
 | [Logic Apps](logic-apps.md) | `logicapp ...` |
 | [ServiceNow](servicenow.md) | `snow ...` |
+| [Security incident fields](servicenow-sir-fields.md) | every field of a ServiceNow security incident, and its choices |
 | [Jira and Confluence](atlassian.md) | `jira ...`, `confluence ...` |
 | [Message Center and Planner](message-center.md) | `news ...`, `planner ...` |
 | [Terraform modules](terraform.md) | `terraform sort`, `terraform docs` |

@@ -99,7 +99,7 @@ func huntSuite(t *testing.T, _ *harness) []string {
 func siteShapes() httpfake.Handler { return atlassianfake.New().Handler }
 
 // snowShapes is a fake ServiceNow instance, for the snow commands.
-func snowShapes() httpfake.Handler { return snowfake.New().Handler }
+func snowShapes() httpfake.Handler { return snowfake.New().AddSecurityIncidents().Handler }
 
 func graphObject(path string, body map[string]any) func() httpfake.Handler {
 	return func() httpfake.Handler {
@@ -223,6 +223,10 @@ var shapeCases = []shapeCase{
 	{args: []string{"snow", "token"}, handler: snowShapes, env: snowOAuth},
 	{args: []string{"snow", "instance"}, handler: snowShapes, env: snowOAuth},
 	{args: []string{"snow", "apps", "--all"}, handler: snowShapes, env: snowOAuth},
+	{args: []string{"snow", "sir", "fields"}, handler: snowShapes, env: snowOAuth},
+	{args: []string{"snow", "sir", "choices"}, handler: snowShapes, env: snowOAuth},
+	{args: []string{"snow", "sir", "list", "--all"}, handler: snowShapes, env: snowOAuth},
+	{args: []string{"snow", "sir", "raise", "Phishing email", "-s", "severity=High"}, handler: snowShapes, env: snowOAuth},
 	{args: []string{"jira", "whoami"}, handler: siteShapes, env: atlassianfake.Env},
 	{args: []string{"jira", "issues"}, handler: siteShapes, env: atlassianfake.Env},
 	{args: []string{"jira", "issue", "OPS-1"}, handler: siteShapes, env: atlassianfake.Env},

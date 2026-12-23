@@ -1302,6 +1302,67 @@
       "version": "string"
     }
   },
+  "snow sir choices": [
+    {
+      "depends_on": "null|string",
+      "field": "string",
+      "label": "string",
+      "value": "string"
+    }
+  ],
+  "snow sir fields": [
+    {
+      "choice_kind": "null|string",
+      "choices": [
+        {
+          "depends_on": "null|string",
+          "label": "string",
+          "value": "string"
+        }
+      ],
+      "default": "null|string",
+      "label": "string",
+      "mandatory": "boolean",
+      "max_length": "null|number",
+      "name": "string",
+      "read_only": "boolean",
+      "reference": "null|string",
+      "settable": "boolean",
+      "table": "string",
+      "type": "string"
+    }
+  ],
+  "snow sir list --all": [
+    {
+      "active": "boolean",
+      "assigned_to": "null|string",
+      "assignment_group": "null|string",
+      "category": "string",
+      "number": "string",
+      "opened_at": "string",
+      "priority": "string",
+      "risk": "string",
+      "severity": "string",
+      "short_description": "string",
+      "state": "string",
+      "subcategory": "string",
+      "sys_id": "string"
+    }
+  ],
+  "snow sir raise Phishing email -s severity=High": [
+    {
+      "changes": [
+        {
+          "field": "string",
+          "from": "null",
+          "to": "string"
+        }
+      ],
+      "number": "string",
+      "result": "string",
+      "short_description": "string"
+    }
+  ],
   "snow token": {
     "expires_on": "string",
     "instance": "string",
@@ -1312,7 +1373,9 @@
   "snow whoami": {
     "auth": "string",
     "covers": {
-      "instance release and applications": "boolean"
+      "instance release and applications": "boolean",
+      "raise security incidents": "boolean",
+      "read security incidents": "boolean"
     },
     "instance": "string",
     "profile": "string",

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -9,23 +10,27 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 	"github.com/libre-devops/ldo-go-cli/internal/servicenow"
 	"github.com/libre-devops/ldo-go-cli/internal/servicenow/instance"
+	"github.com/libre-devops/ldo-go-cli/internal/servicenow/securityincidents"
 )
 
 // snowRequirements are the roles each ServiceNow feature's calls need; whoami reports
 // each one.
-var snowRequirements = instance.Requirements
+var snowRequirements = slices.Concat(instance.Requirements, securityincidents.Requirements)
 
 func snowCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("snow", "ServiceNow: sign in, who you are, the instance and its applications.")
+	group := newGroup("snow", "ServiceNow: sign in, who you are, the instance and its applications, and security incidents.")
 	group.AddCommand(snowSignInCommand(rt), snowSignOutCommand(rt), snowWhoamiCommand(rt), snowTokenCommand(rt),
-		snowInstanceCommand(rt), snowAppsCommand(rt, "apps", false), snowAppsCommand(rt, "plugins", true))
+		snowInstanceCommand(rt), snowAppsCommand(rt, "apps", false), snowAppsCommand(rt, "plugins", true), snowSIRCommand(rt))
 	return group
 }
 
+// snowProfileHelp is what ServiceNow's -p says.
+var snowProfileHelp = "ServiceNow profile. Default: $" + brand.EnvVar("SNOW_PROFILE") +
+	", else default_profile, else the one from the environment."
+
 // snowProfileFlag gives cmd ServiceNow's own -p.
 func snowProfileFlag(cmd *cobra.Command, profile *string) {
-	cmd.Flags().StringVarP(profile, "profile", "p", "", "ServiceNow profile. Default: $"+brand.EnvVar("SNOW_PROFILE")+
-		", else default_profile, else the one from the environment.")
+	cmd.Flags().StringVarP(profile, "profile", "p", "", snowProfileHelp)
 }
 
 func snowSignInCommand(rt *Runtime) *cobra.Command {
@@ -35,7 +40,9 @@ func snowSignInCommand(rt *Runtime) *cobra.Command {
 		Short: "Sign in afresh and keep the sign-in, so later commands do not ask.",
 		Long: "Sign in afresh and keep the sign-in, so later commands do not ask.\n\n" +
 			`With sign_in = "browser" (the default) you get a link to open in any browser, where you sign in as you do to ` +
-			"the instance (single sign-on and MFA too); then paste back the address it lands on. With " +
+			"the instance (single sign-on and MFA too); then paste back the address it lands on. " +
+			`sign_in = "sdk" is the same through the ServiceNow SDK application the instance comes with, so it needs no ` +
+			"application registry entry of your own: paste back the code its page shows. With " +
 			`sign_in = "password" you are asked for the password, unless it is in the environment.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
@@ -325,9 +332,7 @@ func snowAppsCommand(rt *Runtime, use string, hidden bool) *cobra.Command {
 		},
 	}
 	command.Flags().BoolVar(&all, "all", false, "Include applications that are not active.")
-	common.AddOutput(command, true)
-	command.Flags().Lookup("profile").Usage = "ServiceNow profile. Default: $" + brand.EnvVar("SNOW_PROFILE") +
-		", else default_profile, else the one from the environment."
+	snowOutput(command, &common, true)
 	return command
 }
 

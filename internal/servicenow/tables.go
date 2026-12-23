@@ -10,9 +10,10 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
-// The ServiceNow Table API: read records from any table, a page at a time.
+// The ServiceNow Table API: read records from any table, a page at a time, and make one.
 //
 // Every ServiceNow feature reads through this. It turns the instance's errors into ones
 // that say what to do: a refused sign-in, a missing role (an ACL), a table whose plugin is
@@ -25,17 +26,33 @@ var PageSize = 1000
 const (
 	HibernatingHint = "the instance answered with a web page, not JSON: a developer instance may be " +
 		"hibernating (wake it at developer.servicenow.com), or the address is not an instance"
-	ACLHint = "your account lacks a role (an access control) for this table"
+	ACLHint          = "your account lacks a role (an access control) for this table"
+	BusinessRuleHint = "a business rule on the instance refused it (named above): change what it objects to, " +
+		"or ask whoever looks after the instance what it checks"
 )
 
 var tableName = regexp.MustCompile(`^[a-z0-9_]+$`)
 
+// scriptMark is what a value starts with that the instance runs as a script of its own
+// (javascript:gs.getUserID()) before it compares with what the script gives.
+const scriptMark = "javascript:"
+
+// CheckTable is an Input error for what is not a table's name, as one goes into a path or
+// an encoded query.
+func CheckTable(name string) error {
+	if !tableName.MatchString(name) {
+		return errs.Inputf("%s is not a ServiceNow table name", util.PythonRepr(name))
+	}
+	return nil
+}
+
 // Condition is one encoded query condition (operator is = unless given), refusing a value
 // that would change the query: ^ separates conditions in an encoded query, so a value
-// holding one could add conditions of its own. Such values are refused, not escaped.
+// holding one could add conditions of its own, and one starting javascript: is run rather
+// than compared with. Such values are refused, not escaped.
 func Condition(field, value, operator string) (string, error) {
-	if strings.ContainsAny(value, "^\n\r") {
-		return "", errs.Inputf("%s: %q cannot be used in a ServiceNow query", field, value)
+	if strings.ContainsAny(value, "^\n\r") || strings.HasPrefix(util.ASCIILower(util.PythonStrip(value)), scriptMark) {
+		return "", errs.Inputf("%s: %s cannot be used in a ServiceNow query", field, util.PythonRepr(value))
 	}
 	if operator == "" {
 		operator = "="
@@ -56,7 +73,7 @@ type Query struct {
 	DisplayValue bool
 }
 
-// Tables reads records through /api/now/table, for one instance and one sign-in.
+// Tables reads and makes records through /api/now/table, for one instance and one sign-in.
 type Tables struct {
 	API *httpx.Client
 }
@@ -73,8 +90,8 @@ func NewTables(instance string, token *httpx.TokenSource, scheme string, client 
 
 // Records are the records of table matching query, up to its limit.
 func (t *Tables) Records(ctx context.Context, table string, query Query) ([]Record, error) {
-	if !tableName.MatchString(table) {
-		return nil, errs.Inputf("%q is not a ServiceNow table name", table)
+	if err := CheckTable(table); err != nil {
+		return nil, err
 	}
 	params := url.Values{"sysparm_exclude_reference_link": {"true"}, "sysparm_display_value": {strconv.FormatBool(query.DisplayValue)}}
 	if query.Query != "" {
@@ -119,6 +136,28 @@ func (t *Tables) First(ctx context.Context, table, query string, fields ...strin
 	return rows[0], true, nil
 }
 
+// Insert makes one record in table from values (each field's stored value), and is the
+// record as the instance saved it, defaults and all.
+//
+// It is sent once: after a timeout it is not sent again, since the record may have been
+// made.
+func (t *Tables) Insert(ctx context.Context, table string, values map[string]string) (Record, error) {
+	if err := CheckTable(table); err != nil {
+		return nil, err
+	}
+	body, err := t.API.Do(ctx, http.MethodPost, "/api/now/table/"+table, httpx.Call{
+		Params: url.Values{"sysparm_exclude_reference_link": {"true"}}, JSON: values, Once: true,
+	})
+	if err != nil {
+		return nil, explained(err)
+	}
+	record, ok := body["result"].(map[string]any)
+	if !ok {
+		return nil, errs.APIf("ServiceNow: the new %s record came back without a result", table)
+	}
+	return record, nil
+}
+
 // explained is err with a hint for the ways a ServiceNow instance says no.
 func explained(err error) error {
 	found := errs.As(err)
@@ -131,6 +170,8 @@ func explained(err error) error {
 		found.Hint = "the instance did not accept the sign-in: check the account and its password or token. " +
 			"ServiceNow blocks basic sign-in to its APIs for interactive accounts unless they hold the " +
 			"snc_basic_auth_api_access role"
+	case found.Status == http.StatusForbidden && strings.Contains(text, "business rule"):
+		found.Hint = BusinessRuleHint
 	case found.Status == http.StatusForbidden:
 		found.Hint = ACLHint
 	case found.Status == http.StatusBadRequest && strings.Contains(text, "invalid table"):

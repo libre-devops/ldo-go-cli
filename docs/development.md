@@ -37,6 +37,7 @@ internal/microsoft/     the shared Microsoft layer (clouds, profiles, tokens, AP
                         with identity/ (every sign-in) and azcli/ (the Azure CLI) as helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, logicapps, ...
 internal/servicenow/    the ServiceNow layer (config, OAuth, the Table API), with instance/
+                        and securityincidents/
 internal/atlassian/     the Atlassian layer (config, API tokens), with jira/ and confluence/
 internal/terraform/     modules as files (the HCL splitter, the tools), with sort/ and docs/
 internal/cli/           the command: parses, calls a client, renders
@@ -62,7 +63,7 @@ clock, so an hour-long watch runs in microseconds:
 | `tokenfake` | a token provider, with the claims a test gives |
 | `graphfake`, `xdrfake`, `armfake` | Graph's, Defender's and Resource Manager's records |
 | `pimfake` | a tenant's PIM as whoever is signed in sees it: what Graph and Resource Manager list, and each request it is sent |
-| `snowfake` | a ServiceNow instance: the Table API, OAuth's grants and PKCE, and a person approving a sign-in |
+| `snowfake` | a ServiceNow instance: the Table API, OAuth's grants and PKCE, a person approving a sign-in, and Security Incident Response with a few security incidents |
 | `atlassianfake` | a Jira and Confluence site, paged as the real ones page |
 | `terraformfake` | a module on disk, and terraform fmt and terraform-docs |
 | `certfake` | certificate authorities and the certificates they sign, for the TLS tests |
