@@ -414,6 +414,24 @@ func TestHintsForKnownCodesAndSuspendedServices(t *testing.T) {
 	}
 }
 
+func TestAKeyVaultsFirewallIsNotTakenForAMissingPermission(t *testing.T) {
+	// Key Vault gives the reason in a nested code alone, with no message beside it.
+	for inner, hint := range map[string]string{
+		"ForbiddenByFirewall": "firewall does not allow",
+		"ForbiddenByRbac":     "lacks the permission",
+	} {
+		c, _, _ := client(t, func(*http.Request) httpfake.Reply {
+			return httpfake.Status(403, map[string]any{"error": map[string]any{
+				"code": "Forbidden", "message": "Refused.", "innererror": map[string]any{"code": inner},
+			}})
+		}, Options{MaxAttempts: 1})
+		_, err := c.Get(context.Background(), "/secrets", nil)
+		if !strings.Contains(errs.HintOf(err), hint) {
+			t.Fatalf("%s: hint %q", inner, errs.HintOf(err))
+		}
+	}
+}
+
 func TestOnlyHTTPSBaseURLsOrLocalHTTPWithoutAToken(t *testing.T) {
 	if _, err := New(Options{BaseURL: "http://graph.example.test"}); err == nil {
 		t.Fatal("plain http accepted")

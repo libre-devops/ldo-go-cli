@@ -250,7 +250,7 @@ func generalHint(status int, text string) string {
 	switch {
 	case status == 403 && strings.Contains(text, "suspended"):
 		return "the service is suspended in this tenant, usually because its licence or trial ended"
-	case status == 403 && strings.Contains(text, "client address is not authorized"):
+	case status == 403 && (strings.Contains(text, "client address is not authorized") || strings.Contains(text, "forbiddenbyfirewall")):
 		return "the resource's firewall does not allow this machine's IP address"
 	case (status == 401 || status == 403) && (strings.Contains(text, "forbidden") || strings.Contains(text, "permission")):
 		return "the token was accepted but lacks the permission this call needs"
