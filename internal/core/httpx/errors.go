@@ -136,7 +136,11 @@ func kustoFields(failure map[string]any) (code, message string) {
 		inner = deeper
 	}
 	code, _ = inner["code"].(string)
-	message, _ = inner["message"].(string)
+	message, said := inner["message"].(string)
+	if !said {
+		// Key Vault nests a code alone, and says the rest (the address refused) outside it.
+		message, _ = failure["message"].(string)
+	}
 	full, _ := inner["@message"].(string)
 	if place := kustoPlace.FindStringSubmatch(full); message != "" && place != nil {
 		message = fmt.Sprintf("%s (line %s, position %s)", message, place[1], place[2])

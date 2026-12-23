@@ -252,14 +252,24 @@ type numberedPlan struct {
 // Explained is a request the service refused, with what to do about it when its answer
 // says why.
 func Explained(refusal *errs.Error) *errs.Error {
+	hint := RefusalHint(refusal)
+	if hint == "" {
+		return refusal
+	}
+	return &errs.Error{Kind: errs.API, Message: refusal.Message, Status: refusal.Status, Code: refusal.Code,
+		RequestID: refusal.RequestID, Hint: hint}
+}
+
+// RefusalHint is what to do about a request the service refused, when its answer says why,
+// or empty.
+func RefusalHint(refusal *errs.Error) string {
 	text := strings.ToLower(refusal.Code + " " + refusal.Message)
 	for _, known := range refusals {
 		if strings.Contains(text, strings.ToLower(known.marker)) {
-			return &errs.Error{Kind: errs.API, Message: refusal.Message, Status: refusal.Status, Code: refusal.Code,
-				RequestID: refusal.RequestID, Hint: known.hint}
+			return known.hint
 		}
 	}
-	return refusal
+	return ""
 }
 
 // explain is err as a client's Change returns it: the service's refusal explained, and

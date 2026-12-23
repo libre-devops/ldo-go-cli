@@ -18,8 +18,18 @@ is noted here too.
 
 - A key vault whose firewall refuses this machine is said to be that. The hint named a missing
   permission.
+- Key Vault's own words for a refusal are shown, with the address its firewall refused. Only the
+  code was.
+- An Entra or group role that PIM refuses to activate or deactivate says why (MFA, too soon, the
+  wrong ticket). A general hint about scopes took its place.
+- A ServiceNow instance written with a username or password in its address is refused. The
+  username and password were dropped without a word.
 - A profile with an app of its own, used for an API that app has no permission for, says so. It
   asked for another sign-in, which is refused the same way.
+- `ldo-go pim requests` for Azure, and `ldo-go pim activate` with `--scope`, work on a real
+  tenant. Azure refused the way they asked for your requests (`InsufficientPermissions`),
+  whatever your role. `pim requests` now lists the requests for your roles, whoever made them,
+  as it does for Entra roles and groups.
 - A refused device code or browser sign-in says what Entra ID said, and why. It said only which
   call failed and its status.
 

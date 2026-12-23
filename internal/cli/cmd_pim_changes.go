@@ -310,6 +310,7 @@ func pimHinted(area string, err error) error {
 		return err
 	}
 	copied := *problem
-	copied.Hint = or(pimHint(area, problem.Error()), problem.Hint)
+	// Why the role itself was refused says more than what a 403 most often means.
+	copied.Hint = or(pim.RefusalHint(problem), or(pimHint(area, problem.Error()), problem.Hint))
 	return &copied
 }

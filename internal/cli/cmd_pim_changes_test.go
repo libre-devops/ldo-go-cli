@@ -507,6 +507,16 @@ func TestARequestRefusedForWantOfAScopeSaysWhichSignInHasIt(t *testing.T) {
 	alike(t, column(run.table(), -1), []string{"failed", "failed"})
 }
 
+func TestARefusedRoleSaysWhyAndNotWhatA403MostOftenMeans(t *testing.T) {
+	run := newPIMRun(t)
+	run.tenant.Answers = []any{httpfake.GraphError(403, "RoleAssignmentRequestPolicyValidationFailed",
+		`The following policy rules failed: ["MfaRule"]`)}
+	run.exits(1, "activate", "Global Reader", "--reason", "On call", "--write", "-o", "csv")
+	if !strings.Contains(errs.HintOf(run.ended), "sign in again with MFA") {
+		t.Fatalf("ended with %v, hint %q", run.ended, errs.HintOf(run.ended))
+	}
+}
+
 // How the roles are named.
 
 func TestRolesNamedInAWayThatDoesNotSayWhichAreRefused(t *testing.T) {

@@ -21,10 +21,10 @@ import (
 //
 // Access rests on Azure RBAC, so the Azure CLI's token works; the tenant needs Microsoft
 // Entra ID P2 or ID Governance. "Mine" views are asked at the root scope with ARM's own
-// filters (asTarget(), asRequestor(), asApprover()); a named principal is asked per
-// subscription with assignedTo(), which includes roles held through a group and those
-// inherited from above. Everything here reads but Change, which sends the one request that
-// activates or deactivates a role of the signed-in user's own.
+// filters (asTarget(), asApprover()); a named principal is asked per subscription with
+// assignedTo(), which includes roles held through a group and those inherited from above.
+// Everything here reads but Change, which sends the one request that activates or
+// deactivates a role of the signed-in user's own.
 
 // The API versions PIM for Azure resources is read at.
 const (
@@ -61,7 +61,7 @@ func (c *AzureClient) Active(ctx context.Context, principalID string, scopes []s
 
 type scoped struct{ scope, filter string }
 
-// Requests is the requests the signed-in user made, or with approver the ones waiting on
+// Requests is the requests for the signed-in user's own roles, or with approver the ones waiting on
 // them; or principalID's in the scopes. Newest first.
 func (c *AzureClient) Requests(ctx context.Context, approver bool, principalID string, scopes []string) ([]Request, error) {
 	var pairs []scoped
@@ -80,7 +80,10 @@ func (c *AzureClient) Requests(ctx context.Context, approver bool, principalID s
 	} else if approver {
 		pairs = []scoped{{"", "asApprover()"}}
 	} else {
-		pairs = []scoped{{"", "asRequestor()"}}
+		// At the root Resource Manager refuses asRequestor() to everyone, a Global
+		// Administrator included, and says to use asTarget(). A role someone activates is a
+		// request with them as its target.
+		pairs = []scoped{{"", "asTarget()"}}
 	}
 	seen := map[string]bool{}
 	var found []Request
