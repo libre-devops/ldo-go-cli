@@ -178,6 +178,9 @@ func InstanceURL(value, where string) (string, error) {
 	if strings.Trim(parsed.Path, "/") != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return "", errs.Configf("%s: instance must be the instance's address, with no path", where)
 	}
+	if parsed.User != nil {
+		return "", errs.Configf("%s: instance must be the instance's address, with no sign-in", where)
+	}
 	return "https://" + strings.ToLower(parsed.Host), nil
 }
 

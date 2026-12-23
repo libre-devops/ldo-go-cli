@@ -429,6 +429,9 @@ func TestAKeyVaultsFirewallIsNotTakenForAMissingPermission(t *testing.T) {
 		if !strings.Contains(errs.HintOf(err), hint) {
 			t.Fatalf("%s: hint %q", inner, errs.HintOf(err))
 		}
+		if !strings.Contains(err.Error(), "HTTP 403 "+inner+": Refused.") {
+			t.Fatalf("%s: said %v", inner, err)
+		}
 	}
 }
 

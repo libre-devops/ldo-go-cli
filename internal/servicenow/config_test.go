@@ -62,7 +62,7 @@ func TestInstanceAddressesAreNormalised(t *testing.T) {
 			t.Errorf("%s: %s %v", value, got, err)
 		}
 	}
-	for _, value := range []string{"http://dev12345.service-now.com", "https://dev12345.service-now.com/now/nav", "ftp://x", "https://x/?a=1"} {
+	for _, value := range []string{"http://dev12345.service-now.com", "https://dev12345.service-now.com/now/nav", "ftp://x", "https://x/?a=1", "https://me:pw@x"} {
 		if _, err := InstanceURL(value, "here"); err == nil || !strings.Contains(err.Error(), "instance must be") {
 			t.Errorf("%s: %v", value, err)
 		}
