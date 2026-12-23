@@ -35,6 +35,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/fields"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 )
 
 const (
@@ -54,10 +55,13 @@ const (
 	emulatorTimeout = 120 * time.Second
 )
 
-// Result is what a query or command answered: its first table's column names and rows.
+// Result is what a query or command answered: its first table's column names and rows
+// (each value in core/value's shape), and the Kusto type of each column (long, datetime
+// ...) when the engine gives them all.
 type Result struct {
 	Columns []string
 	Rows    [][]any
+	Types   []string
 }
 
 // KustoEmulator is a Kusto emulator on this machine, reached over its REST API, which
@@ -121,7 +125,7 @@ func (e *KustoEmulator) Query(ctx context.Context, text, database string) (Resul
 }
 
 func (e *KustoEmulator) run(ctx context.Context, path, text, database string) (Result, error) {
-	body, err := e.API.Post(ctx, path, map[string]any{"db": database, "csl": text}, nil)
+	body, err := e.API.Exact(ctx, http.MethodPost, path, httpx.Call{JSON: map[string]any{"db": database, "csl": text}})
 	if err != nil {
 		return Result{}, err
 	}
@@ -182,16 +186,26 @@ func isLoopback(engine string) bool {
 }
 
 // resultOf is the first table of an answer's body, and an empty result when it has none.
-func resultOf(body httpx.Object) Result {
-	var first fields.Object
-	if tables := fields.Items(body["Tables"]); len(tables) > 0 {
-		first = fields.Map(tables[0])
+func resultOf(body yamltext.Ordered) Result {
+	var first yamltext.Ordered
+	if tables, _ := valueOf(body, "Tables").([]any); len(tables) > 0 {
+		first = mapping(tables[0])
 	}
 	result := Result{Columns: []string{}, Rows: [][]any{}}
-	for _, column := range fields.Items(first["Columns"]) {
-		result.Columns = append(result.Columns, fields.Text(fields.Map(column), "ColumnName"))
+	typed := true
+	columns, _ := valueOf(first, "Columns").([]any)
+	for _, item := range columns {
+		column := mapping(item)
+		kind := fields.String(valueOf(column, "ColumnType"))
+		result.Columns = append(result.Columns, fields.String(valueOf(column, "ColumnName")))
+		result.Types = append(result.Types, kind)
+		typed = typed && kind != ""
 	}
-	for _, row := range fields.Items(first["Rows"]) {
+	if !typed {
+		result.Types = nil
+	}
+	rows, _ := valueOf(first, "Rows").([]any)
+	for _, row := range rows {
 		if values, isRow := row.([]any); isRow {
 			result.Rows = append(result.Rows, values)
 		}

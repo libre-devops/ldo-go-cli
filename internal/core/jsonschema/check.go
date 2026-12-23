@@ -189,10 +189,69 @@ func (c *checker) mapping(node, found yamltext.Ordered, path value.Path, problem
 			*problems = append(*problems, c.problems(property.Value, held, path.With(property.Key))...)
 		}
 	}
+	unknown := map[string]bool{}
 	for _, pair := range found {
-		*problems = append(*problems, c.otherKey(node, pair.Key, pair.Value, path)...)
+		others := c.otherKey(node, pair.Key, pair.Value, path)
+		for _, problem := range others {
+			unknown[pair.Key] = unknown[pair.Key] || problem.Rule == "schema-unknown-key"
+		}
+		*problems = append(*problems, others...)
 	}
+	if names, has := node.Get("propertyNames"); has {
+		for _, pair := range found {
+			if !unknown[pair.Key] {
+				*problems = append(*problems, c.keyName(names, pair.Key, path)...)
+			}
+		}
+	}
+	*problems = append(*problems, c.dependencies(schemas(node, "dependencies"), found, path)...)
 	*problems = append(*problems, size(node, len(found), "key", "Properties", path)...)
+}
+
+// keyName is what a key's name breaks of propertyNames: a key not among those it lists,
+// when it lists them (as Microsoft's schemas do in place of additionalProperties), or else
+// what the name breaks of it, placed at the key.
+func (c *checker) keyName(schema any, key string, path value.Path) []Problem {
+	if names, lists := c.fixedTo(schema); lists {
+		if sameAsAny(key, names) {
+			return []Problem{}
+		}
+		listed := []string{}
+		for _, name := range names {
+			if text, isText := name.(string); isText {
+				listed = append(listed, text)
+			}
+		}
+		return []Problem{unknownKey(key, listed, nil, path)}
+	}
+	found := c.problems(schema, key, path.With(key))
+	for number := range found {
+		found[number].Key = true
+	}
+	return found
+}
+
+// dependencies is what a map breaks of dependencies: for each key it has, the keys that key
+// needs, or the schema the map must then meet.
+func (c *checker) dependencies(dependencies, found yamltext.Ordered, path value.Path) []Problem {
+	problems := []Problem{}
+	for _, pair := range dependencies {
+		if !found.Has(pair.Key) {
+			continue
+		}
+		names, list := pair.Value.([]any)
+		if !list {
+			problems = append(problems, c.problems(pair.Value, found, path)...)
+			continue
+		}
+		for _, item := range names {
+			if other, _ := item.(string); !found.Has(other) {
+				message := "needs " + other + " beside it"
+				problems = append(problems, problem(path.With(pair.Key), "schema-dependencies", message, true, "error"))
+			}
+		}
+	}
+	return problems
 }
 
 // schemas is the map of schemas node holds under keyword, or none.

@@ -6,9 +6,10 @@
 // const, required, properties, patternProperties, additionalProperties, items (one schema
 // for every item), minItems, maxItems, uniqueItems, minLength, maxLength, pattern,
 // minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf (a whole number),
-// minProperties, maxProperties, allOf, anyOf, oneOf, not, if, then, else, $ref within the
-// schema ($defs or definitions), and deprecated, a warning. A $ref sits beside its
-// siblings, as in later drafts.
+// minProperties, maxProperties, propertyNames, dependencies (key names or a schema),
+// allOf, anyOf, oneOf, not, if, then, else, $ref within the schema ($defs or
+// definitions), and deprecated, a warning. A $ref sits beside its siblings, as in later
+// drafts.
 //
 // A schema that uses what it cannot check is refused, naming the keyword and where it is,
 // rather than half checked: a $ref to another file or a URL (nothing is fetched), and
@@ -18,10 +19,14 @@
 // is not a list, where it has no effect. A refusal names the place in the schema where the
 // keyword is written, even when a $ref led there.
 //
+// A schema that says it is draft 4 is read as draft 7 all the same. Microsoft's Copilot
+// schemas say draft 4 and use const and propertyNames, which draft 4 does not have, so a
+// draft 4 reader would let a misspelt key through.
+//
 // A pattern is a regular expression as JSON Schema writes them, ECMA 262's: \d is 0 to 9
 // only, and $ is the end of the text. It is read as the Python reads it and matched with
-// Go's regexp, so one that needs what regexp cannot do (looking ahead or behind, or back
-// to a group) is refused: pattern.go says exactly which.
+// Go's regexp, or with regexp/syntax when it looks ahead or behind, so one that needs what
+// neither can do (going back to a group) is refused: pattern.go says exactly which.
 //
 // A value that is none of those an enum lists names them, text listed in several cases
 // (None and none) once, and the one meant when one is close.
@@ -72,7 +77,7 @@ const (
 // checked is every keyword this checks, and what each holds.
 var checked = map[string]int{
 	"additionalProperties": holdsSchema, "items": holdsSchema, "not": holdsSchema,
-	"if": holdsSchema, "then": holdsSchema, "else": holdsSchema,
+	"if": holdsSchema, "then": holdsSchema, "else": holdsSchema, "propertyNames": holdsSchema,
 	"properties": holdsSchemaMap, "patternProperties": holdsSchemaMap,
 	"$defs": holdsSchemaMap, "definitions": holdsSchemaMap,
 	"allOf": holdsSchemaList, "anyOf": holdsSchemaList, "oneOf": holdsSchemaList,
@@ -82,16 +87,15 @@ var checked = map[string]int{
 	"exclusiveMinimum": holdsLimit, "exclusiveMaximum": holdsLimit,
 	"uniqueItems": holdsFlag, "deprecated": holdsFlag,
 	"$ref": holdsOther, "type": holdsOther, "enum": holdsOther, "const": holdsOther,
-	"required": holdsOther, "pattern": holdsOther, "multipleOf": holdsOther,
+	"required": holdsOther, "pattern": holdsOther, "multipleOf": holdsOther, "dependencies": holdsOther,
 }
 
 // refused is the keywords that change what is valid, which this does not check.
 var refused = map[string]bool{
 	"unevaluatedProperties": true, "unevaluatedItems": true, "prefixItems": true,
 	"additionalItems": true, "contains": true, "minContains": true, "maxContains": true,
-	"propertyNames": true, "dependentRequired": true, "dependentSchemas": true,
-	"dependencies": true, "$dynamicRef": true, "$dynamicAnchor": true,
-	"$recursiveRef": true, "$recursiveAnchor": true,
+	"dependentRequired": true, "dependentSchemas": true, "$dynamicRef": true,
+	"$dynamicAnchor": true, "$recursiveRef": true, "$recursiveAnchor": true,
 }
 
 const refusedHint = "this checks draft 7's keywords, and those later drafts share with it; check the files " +
@@ -343,6 +347,8 @@ func (s *Schema) other(keyword string, held any, where string) error {
 		return s.walk(target, s.pointer(ref))
 	case "type":
 		return s.typed(held, where)
+	case "dependencies":
+		return s.dependencies(held, where)
 	case "enum":
 		if !isList(held) {
 			return s.refuse("an enum that is not a list", where, "")
@@ -373,6 +379,29 @@ func allText(items []any) bool {
 		}
 	}
 	return true
+}
+
+// dependencies checks each key's dependency: the names of the keys it needs, or a schema
+// the map meets when it has the key.
+func (s *Schema) dependencies(held any, where string) error {
+	needed, isMap := held.(yamltext.Ordered)
+	if !isMap {
+		return s.refuse("dependencies that is not a map", where, "")
+	}
+	for _, pair := range needed {
+		at := where + "/" + escaped(pair.Key)
+		names, list := pair.Value.([]any)
+		if !list {
+			if err := s.walk(pair.Value, at); err != nil {
+				return err
+			}
+			continue
+		}
+		if !allText(names) {
+			return s.refuse("a dependency that is not a list of key names", at, "")
+		}
+	}
+	return nil
 }
 
 func (s *Schema) typed(held any, where string) error {

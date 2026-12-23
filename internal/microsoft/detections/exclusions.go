@@ -41,6 +41,8 @@ import (
 	"time"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/pathlib"
+	"github.com/libre-devops/ldo-go-cli/internal/core/pytext"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
@@ -143,7 +145,7 @@ func (l LoadedExclusions) Errors() []FileNote {
 // written.
 func ReadExclusions(paths []string) LoadedExclusions {
 	loaded := LoadedExclusions{Exclusions: []Exclusion{}, Notes: []FileNote{}, Files: len(paths)}
-	for _, path := range pathTexts(paths) {
+	for _, path := range pathlib.Texts(paths) {
 		readExclusionsFile(path, &loaded)
 	}
 	return loaded
@@ -367,7 +369,7 @@ func (r *entryReader) date(entry yamltext.Ordered) (time.Time, bool) {
 			return day, true
 		}
 	}
-	r.problem(r.where["expires"], "expires is a date, such as 2027-03-31, not "+pythonRepr(held))
+	r.problem(r.where["expires"], "expires is a date, such as 2027-03-31, not "+pytext.Repr(held))
 	return time.Time{}, false
 }
 
@@ -413,14 +415,14 @@ func isColumnName(text string) bool {
 // RuleNames is the names an exclusion may give a rule: its id, as the Terraform module
 // keys it (the rule's id field, or else its file name), and its file name.
 func RuleNames(path string, spec yamltext.Ordered) []string {
-	stem := stemOf(pathText(path))
+	stem := pathlib.Stem(pathlib.Text(path))
 	id := ""
 	switch given := valueOf(spec, "id").(type) {
 	case string:
 		id = given
 	default:
 		if value.IsWhole(given) {
-			id = pythonRepr(value.Normal(given))
+			id = pytext.Repr(value.Normal(given))
 		}
 	}
 	if trimSpace(id) == "" || id == stem {

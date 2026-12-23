@@ -6,3 +6,5 @@
 *.xlsx binary
 *.xlsm binary
 *.png binary
+# Microsoft's schemas, byte for byte as published: some have CRLF.
+internal/microsoft/copilot/schemas/*.json -text

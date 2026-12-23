@@ -129,3 +129,20 @@ func TestBrokenModuleRulesAreValidOrNotAsJsonschemaSays(t *testing.T) {
 		t.Errorf("%d of the documents are invalid", invalid)
 	}
 }
+
+// Microsoft's declarative agent schema says draft 4 and uses const and propertyNames; read
+// as draft 7, both checkers agree on a broken agent. It is what Microsoft publishes, with
+// patterns that look ahead and behind.
+func TestBrokenDeclarativeAgentsAreValidOrNotAsJsonschemaSays(t *testing.T) {
+	set := brokenSets(t)["declarative agents"]
+	if len(set.Documents) != 1500 {
+		t.Fatalf("%d documents, where the Python's test breaks 1500", len(set.Documents))
+	}
+	differ, invalid := differ(t, set)
+	if len(differ) != 0 {
+		t.Errorf("%d documents are valid here and not to jsonschema, or the other way about: %s", len(differ), differ[0])
+	}
+	if invalid <= 500 || invalid >= 1490 {
+		t.Errorf("%d of the documents are invalid", invalid)
+	}
+}

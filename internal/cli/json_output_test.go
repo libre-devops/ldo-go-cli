@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/copilotfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/graphfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/kustofake"
@@ -95,6 +96,35 @@ func huntSuite(t *testing.T, _ *harness) []string {
 	return []string{hunts, "--tests", tests}
 }
 
+// queryShapes is a fake Kusto emulator that answers as a Copilot agent's query would.
+func queryShapes() httpfake.Handler { return kustofake.New(kustofake.OpenIncidents).Handler }
+
+// querySuite is the fake's query and its tests, with one case more that cannot be read.
+func querySuite(t *testing.T, _ *harness) []string {
+	paths := kustofake.WriteQueries(t, t.TempDir(), kustofake.QueryTests+"  - expect: maybe\n")
+	return []string{paths.Folder, "--tests", paths.Tests, "--tables", paths.Tables}
+}
+
+// brokenPackage is an app package of an old version, with a file its manifest does not name.
+func brokenPackage(t *testing.T, _ *harness) []string {
+	files := copilotfake.Files{"manifest.json": copilotfake.Manifest("1.18"), "notes.md": "not named"}
+	return []string{copilotfake.Package().With(files).Zip(t, filepath.Join(t.TempDir(), "broken.zip"))}
+}
+
+func packageToPublish(t *testing.T, _ *harness) []string {
+	return []string{copilotfake.Package().Zip(t, filepath.Join(t.TempDir(), "app.zip"))}
+}
+
+// catalogShapes is an app catalog with one app, and emptyCatalog one with none.
+func catalogShapes(t *testing.T) func() httpfake.Handler {
+	app := copilotfake.App(copilotfake.CatalogID, copilotfake.Version{Version: "1.0.0", State: "published"})
+	return func() httpfake.Handler { return copilotfake.NewCatalog(t, app).Handler }
+}
+
+func emptyCatalog(t *testing.T) func() httpfake.Handler {
+	return func() httpfake.Handler { return copilotfake.NewCatalog(t).Handler }
+}
+
 // siteShapes is a fake Atlassian site, for the jira and confluence commands.
 func siteShapes() httpfake.Handler { return atlassianfake.New().Handler }
 
@@ -166,6 +196,12 @@ var shapeCases = []shapeCase{
 	{args: []string{"xdr", "detections", "check"}, setup: continuousRules},
 	{args: []string{"xdr", "detections", "test"}, handler: kustoShapes, setup: detectionSuite},
 	{args: []string{"xdr", "hunts", "test"}, handler: kustoShapes, setup: huntSuite},
+	// A package that breaks a rule, one that can be published, and a query with tests.
+	{args: []string{"copilot", "validate", "--store"}, setup: brokenPackage},
+	{args: []string{"copilot", "test"}, handler: queryShapes, setup: querySuite},
+	{args: []string{"copilot", "apps", "list"}, with: catalogShapes},
+	{args: []string{"copilot", "apps", "show", copilotfake.CatalogID}, with: catalogShapes},
+	{args: []string{"copilot", "apps", "publish"}, with: emptyCatalog, setup: packageToPublish},
 	{args: []string{"intune", "devices", "laptop-042", "laptop-099"}, handler: intuneDevicesFake},
 	{args: []string{"azure", "subscriptions"}, handler: arm},
 	{args: []string{"azure", "resource-graph", "resources"}, handler: arm},

@@ -280,15 +280,16 @@ or Wait: did you mean Http?`). Forms that each name keys that are needed read as
 | `schema-any-of`, `schema-one-of`, `schema-not` | error | a value taking none of the forms it may, more than one where only one is allowed, or one it must not (`anyOf`, `oneOf`, `not`) |
 | `schema-deprecated` | warning | a key the schema marks `deprecated`, quoting why |
 
-It reads draft 7's keywords, and those later drafts share with it, including `allOf`,
-`if`, `then` and `else`, `patternProperties`, and `$ref` to `$defs` or `definitions` in the
-same file. A schema using what it cannot check is refused, naming the keyword and where it
-is, even when a `$ref` led there, rather than half checked: a `$ref` to another file or a
-URL (nothing is fetched: copy what it names into `$defs`), `unevaluatedProperties`,
-`prefixItems`, `contains` and `dependentRequired`. Annotations such as `title`, `default`
-and `format` are passed over, as the specification says, and so is `additionalItems` beside
-an `items` that is not a list, where it does nothing. A `pattern` is read as JSON Schema writes them (ECMA 262's): `\d` is
-0 to 9 only, and `$` is the end of the text.
+It reads draft 7's keywords, and those later drafts share with it, including `allOf`, `if`,
+`then` and `else`, `patternProperties`, `propertyNames`, `dependencies`, and `$ref` to `$defs`
+or `definitions` in the same file. A schema using what it cannot check is refused, naming the
+keyword and where it is, even when a `$ref` led there, rather than half checked: a `$ref` to
+another file or a URL (nothing is fetched: copy what it names into `$defs`),
+`unevaluatedProperties`, `prefixItems`, `contains` and `dependentRequired`. Annotations such
+as `title`, `default` and `format` are passed over, as the specification says, and so is
+`additionalItems` beside an `items` that is not a list, where it does nothing. A `pattern` is
+read as JSON Schema writes them (ECMA 262's): `\d` is 0 to 9 only, and `$` is the end of the
+text.
 
 YAML's values are checked as YAML 1.2 reads them, as an editor's YAML extension does, so
 `severity: High` fails an `enum` of `high` even where a tool reading the file normalises the

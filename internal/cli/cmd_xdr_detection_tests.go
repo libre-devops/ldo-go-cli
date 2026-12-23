@@ -18,7 +18,8 @@ import (
 // The rules are YAML files for terraform-msgraph-xdr-custom-detection-rules; each has a
 // test file of the same name under the tests folder. Nothing here signs in or reaches a
 // tenant: the only engine is a Kusto emulator on this machine. xdr hunts test
-// (cmd_xdr_hunts.go) runs hunting queries the same way, through runSuite.
+// (cmd_xdr_hunts.go) runs hunting queries the same way, through runSuite, and copilot test
+// (cmd_copilot_kql.go) shows how its cases went the same way.
 
 // namedList is a repeatable option whose help names what it takes (--exclusions PATH, not
 // --exclusions stringArray), as the Python's help does.
@@ -37,7 +38,7 @@ func (n namedList) Set(text string) error {
 
 func (n namedList) Type() string { return n.name }
 
-// suiteOptions is what detections test and hunts test take alike: the tests folder, tables
+// suiteOptions is what detections test, hunts test and copilot test take alike: the tests folder, tables
 // of one's own, the cases to run and the emulator's address.
 type suiteOptions struct {
 	tests  string
@@ -66,6 +67,19 @@ func (s *suiteOptions) check() error {
 	return pathOption("--tables", "file", s.tables...)
 }
 
+// extraTables is the tables in every --tables file, a later one's replacing an earlier's.
+func (s *suiteOptions) extraTables() (detections.Tables, error) {
+	extra := detections.Tables{}
+	for _, path := range s.tables {
+		read, err := detections.ReadTables(path)
+		if err != nil {
+			return nil, err
+		}
+		extra = extra.With(read)
+	}
+	return extra, nil
+}
+
 // address is the emulator's address: --engine, else the environment's, else where the
 // emulator answers when it is started as the help says.
 func (s *suiteOptions) address(rt *Runtime, cmd *cobra.Command) string {
@@ -78,7 +92,7 @@ func (s *suiteOptions) address(rt *Runtime, cmd *cobra.Command) string {
 	return detections.DefaultEngine
 }
 
-// emulatorHelp is how to start the emulator, as both test commands' help says it.
+// emulatorHelp is how to start the emulator, as each test command's help says it.
 const emulatorHelp = "The emulator is Microsoft's Kusto engine in a container. Starting it accepts Microsoft's licence for it: " +
 	"docker run -d -e ACCEPT_EULA=Y -p 8080:8080 " + detections.EmulatorImage + " (or podman run)."
 
@@ -171,14 +185,11 @@ func exclusionsToApply(paths []string) ([]detections.Exclusion, error) {
 // how each case went: Attention when one failed.
 func runSuite(rt *Runtime, kind detections.TestKind, paths []string, options *suiteOptions, engine string,
 	output render.Output, excluded []detections.Exclusion) error {
-	known := detections.DefenderTables()
-	for _, path := range options.tables {
-		read, err := detections.ReadTables(path)
-		if err != nil {
-			return err
-		}
-		known = known.With(read)
+	extra, err := options.extraTables()
+	if err != nil {
+		return err
 	}
+	known := detections.DefenderTables().With(extra)
 	found, err := detections.FindRules(paths, "")
 	if err != nil {
 		return err
@@ -207,6 +218,12 @@ func runSuite(rt *Runtime, kind detections.TestKind, paths []string, options *su
 	if err != nil {
 		return err
 	}
+	return showSuite(rt, kind, len(suite), results, output)
+}
+
+// showSuite shows how each case of the files under test, of which there are tested, went:
+// Attention when one failed.
+func showSuite(rt *Runtime, kind detections.TestKind, tested int, results []detections.CaseResult, output render.Output) error {
 	rows := make([][]render.Cell, len(results))
 	records := make([]any, len(results))
 	failed := 0
@@ -220,7 +237,7 @@ func runSuite(rt *Runtime, kind detections.TestKind, paths []string, options *su
 	if err := rt.Console.Emit(output, headers, rows, records); err != nil {
 		return err
 	}
-	rt.Console.Note("%d %ss: %d passed, %d failed", len(suite), kind.Noun, len(results)-failed, failed)
+	rt.Console.Note("%d %s: %d passed, %d failed", tested, kind.Nouns(), len(results)-failed, failed)
 	if failed > 0 {
 		return Attention
 	}
@@ -232,6 +249,15 @@ func runSuite(rt *Runtime, kind detections.TestKind, paths []string, options *su
 // its error, and nothing shown.
 func runInEmulator(rt *Runtime, engine string, suite []detections.RuleTests, known detections.Tables,
 	now time.Time) ([]detections.CaseResult, error) {
+	emulator, err := openEmulator(rt, engine)
+	if err != nil {
+		return nil, err
+	}
+	return detections.RunTests(rt.Ctx(), emulator, suite, known, now)
+}
+
+// openEmulator is the emulator at engine, which has answered.
+func openEmulator(rt *Runtime, engine string) (*detections.KustoEmulator, error) {
 	// An address that is not this machine's is refused before anything else is, so it is
 	// asked first, whatever the network settings say.
 	client, clientErr := rt.HTTP()
@@ -245,7 +271,7 @@ func runInEmulator(rt *Runtime, engine string, suite []detections.RuleTests, kno
 	if _, err := emulator.Version(rt.Ctx()); err != nil {
 		return nil, err
 	}
-	return detections.RunTests(rt.Ctx(), emulator, suite, known, now)
+	return emulator, nil
 }
 
 // caseRow is how a case went, as a row of the table.

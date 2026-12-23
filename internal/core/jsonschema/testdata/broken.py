@@ -8,10 +8,10 @@ made by breaking a valid one. jsonschema cannot run here, so this writes the ver
 documents those tests make (the same seed, so the same ones), each with jsonschema's
 answer, and broken_test.go holds this package to it.
 
-The file is a list of the two tests' sets, each {"name", "schema" (as JSON text),
+The file is a list of the three tests' sets, each {"name", "schema" (as JSON text),
 "documents"}: every document is its JSON text, whether jsonschema's Draft7Validator finds
 it valid, and each problem the Python ldo finds in it, as [path, key, severity, rule,
-message]. It is gzipped, being five thousand documents much alike, and then written in
+message]. It is gzipped, being six and a half thousand documents much alike, and then written in
 base64, so that the file is text: the repository's tests read every file as text.
 """
 
@@ -22,6 +22,7 @@ import io
 import json
 import random
 import sys
+from importlib.resources import files
 from pathlib import Path
 
 import jsonschema
@@ -37,6 +38,15 @@ from fakes.shared_cases import FOLDER  # noqa: E402
 from libre_devops_helpers.microsoft.detections import export_rule  # noqa: E402
 
 SHARED = json.loads((FOLDER / "json-schema.json").read_text("utf-8"))
+AGENTS = files("libre_devops_helpers.microsoft.copilot").joinpath("schemas")
+AGENT = {
+    "version": "v1.9",
+    "name": "Hunt author",
+    "description": "Writes hunting queries.",
+    "instructions": "Write KQL for Defender XDR.",
+    "conversation_starters": [{"title": "Start", "text": "Write a hunt"}],
+    "capabilities": [{"name": "WebSearch", "sites": [{"url": "https://learn.microsoft.com"}]}],
+}
 CHECKED = [case for case in SHARED["cases"] if "notes" in case]
 
 # As tests/core/test_json_schema.py breaks a document -------------------------------------
@@ -96,9 +106,12 @@ def main():
     rule_document = yaml_reader.parse(CHECKED[0]["yaml"]).documents[0]
     module_document = yaml_reader.parse(export_rule(rule(), exporter="test").text).documents[0]
     jsonschema.validate(module_document, MODULE_SCHEMA)
+    agent_schema = json.loads(AGENTS.joinpath("declarative-agent-1.9.json").read_text("utf-8-sig"))
+    jsonschema.validate(AGENT, agent_schema, cls=jsonschema.Draft7Validator)
     found = [
         broken("rules", SHARED["schemas"]["rule"], rule_document, 3000),
         broken("module rules", MODULE_SCHEMA, module_document, 2000),
+        broken("declarative agents", agent_schema, AGENT, 1500),
     ]
     text = json.dumps(found, ensure_ascii=False, separators=(",", ":")) + "\n"
     held = io.BytesIO()

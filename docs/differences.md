@@ -6,13 +6,14 @@
 tenant, instance and files, and the same fixtures in the tests. Tables, CSV, KQL, YAML, what
 the `json` and `yaml` commands show, find and report, Terraform files and READMEs, rewritten
 Logic App definitions, a Logic App run offline, the offline tests of detections and hunts
-(against the same Kusto emulator), Azure Policy definitions evaluated and tested offline and
-Message Center tasks come out byte for byte the same;
-JSON records hold the same keys and values; and `self-test` gives every command the same
-result in both. The code that reads JSON and YAML, checks them against a schema, evaluates
-Logic App expressions and checks KQL was also run against the Python's on hundreds of
-thousands of generated inputs each, and the cases both tools share
-(`internal/fakes/sharedcases`) pass in both. What differs is below.
+(against the same Kusto emulator), what `copilot validate` finds in an agent, what `copilot
+test` sends a Kusto engine and makes of its answers, Azure Policy definitions evaluated and
+tested offline and Message Center tasks come out byte for byte the same; JSON records hold the
+same keys and values; and `self-test` gives every command the same result in both. The code
+that reads JSON and YAML, checks them against a schema, evaluates Logic App expressions and
+checks KQL was also run against the Python's on hundreds of thousands of generated inputs
+each, and the cases both tools share (`internal/fakes/sharedcases`) pass in both. What differs
+is below.
 
 ## Signing in
 
@@ -59,16 +60,19 @@ thousands of generated inputs each, and the cases both tools share
   a message has the characters that do not print written as escapes, and the 9,988
   characters added since print in Go and are escaped by that Python. Keys that "differ only
   in case" are compared with Python 3.13's own table, so those agree.
-- **A JSON Schema `pattern` Go's regular expressions cannot do** is refused, with the
-  words a pattern that cannot be read gets ("cannot be read as a regular expression here"):
-  lookahead and lookbehind (`(?=`, `(?!`, `(?<=`, `(?<!`), a backreference (`\1`,
-  `(?P=name)`) or a conditional, a possessive repeat (`a*+`) or an atomic group (`(?>`),
-  `\N{NAME}`, repeats that multiply out past 1,000,000, and groups more than 300 deep. The
-  Python reads these. Every other pattern matches as it does in the Python, which is as
-  ECMA 262 reads it (`\d` is 0 to 9, `$` is the end of the text). A count in the tens of
-  thousands that is not tied to the start of the text (`[\s\S]{0,65535}$`) takes seconds
-  on a long value, where the Python is instant; tied to the start (`^[\s\S]{0,65535}$`)
-  it is fast.
+- **A JSON Schema `pattern` Go's regular expressions cannot do** is refused, with the words
+  a pattern that cannot be read gets ("cannot be read as a regular expression here"): a
+  backreference (`\1`, `(?P=name)`) or a conditional, a possessive repeat (`a*+`) or an
+  atomic group (`(?>`), `\N{NAME}`, repeats that multiply out past 1,000,000, and groups
+  more than 300 deep. The Python reads these. Every other pattern matches as it does in the
+  Python, which is as ECMA 262 reads it (`\d` is 0 to 9, `$` is the end of the text). A
+  count in the tens of thousands that is not tied to the start of the text
+  (`[\s\S]{0,65535}$`) takes seconds on a long value, where the Python is instant; tied to
+  the start (`^[\s\S]{0,65535}$`) it is fast. A lookahead or lookbehind inside a repeat can
+  take time in proportion to the square of the text's length.
+- **`\p{L}` and the other Unicode categories** in a `pattern` go by Go's Unicode 17, and by
+  Unicode 15.1 in Python 3.13, so a character added between the two is a letter here and
+  not there.
 
 ## The network
 
@@ -110,6 +114,30 @@ thousands of generated inputs each, and the cases both tools share
   `ldo-go` reports the case's problem at its line and column. A span that reaches back
   before the year 1000 is written with four digits (`0125-08-11`), where the Python on
   Linux writes `125-08-11`.
+- **No tables.** A query tested with no tables at all (`copilot test --target none`, or a
+  Security Copilot skill for `Kusto`, without `--tables`) is run as it is. The Python first
+  sends the engine a command that creates no tables.
+
+## Copilot agents
+
+- **Where the Python stops with a traceback, `ldo-go` answers.** A zip that is encrypted,
+  damaged, compressed in a way this does not read, or that names a file in bytes that are
+  not UTF-8 is an error naming the zip and why. JSON nested about 10,000 deep is a finding,
+  an address whose host cannot be read (`https://[bad`) is checked as any other is, and a
+  link to nothing in a folder searched is passed over. A `--tables` file whose column type
+  is a list is an error.
+- **A zip that unpacks to more than 512 MB** is refused. The Python limits each file to
+  64 MB, as `ldo-go` does, and not what they come to. A file that unpacks to more or less
+  than the zip says is damaged.
+- **A file that is not a map.** A `manifest.json`, declarative agent or plugin that holds a
+  list or `null`, or a `PackageManifest.yaml` that holds `null`, is a `FAIL`. The Python
+  finds nothing wrong with it, and passes it.
+- **Paths past an item that is not a map.** In a list of capabilities, inputs or agent
+  definitions, each finding's path has the item's own number. The Python counts only the
+  items that are maps, so its paths after one that is not are short.
+- **What is published is what was checked.** `copilot apps publish` reads the zip once,
+  checks those bytes and sends them, and refuses a zip of more than 64 MB. The Python reads
+  the file a second time to send it.
 
 ## Azure Policy offline
 
@@ -142,9 +170,10 @@ thousands of generated inputs each, and the cases both tools share
 ## Commands that write
 
 `xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag`, `jira assign`,
-`transition`, `label` and `comment`, `pim activate` and `deactivate`, and `snow sir raise` plan,
-refuse, send and report as the Python's do: the same table, notes, warnings, exit codes and
-requests, and the incident commands pass the cases both tools share. What differs:
+`transition`, `label` and `comment`, `pim activate` and `deactivate`, `copilot apps publish`,
+and `snow sir raise` plan, refuse, send and report as the Python's do: the same table, notes,
+warnings, exit codes and requests, and the incident commands pass the cases both tools share.
+What differs:
 
 - **An option a command needs.** One left out is refused as `invalid value for --to: --to is
   required`, where Typer says `Missing option '--to'`, and `give one of --to, --me or

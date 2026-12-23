@@ -124,7 +124,7 @@ func selfTestCases() []selfTestCase {
 		{args: []string{"logs", "query", "Heartbeat | take 1", "--workspace", "{workspace}"}, needs: []string{"workspace"}},
 		{args: words("logs ingestion --workspace {workspace}"), needs: []string{"workspace"}},
 		{args: words("pim eligible --azure")}, {args: words("pim active --azure")}, {args: words("pim eligible")},
-		{args: words("news messages --since 7d --limit 5")}, {args: words("planner plans")},
+		{args: words("news messages --since 7d --limit 5")}, {args: words("planner plans")}, {args: words("copilot apps list")},
 		{args: words("snow whoami"), needs: []string{"snow"}}, {args: words("snow instance"), needs: []string{"snow"}},
 		{args: words("snow sir fields --settable"), needs: []string{"snow"}}, {args: words("snow sir list --limit 5"), needs: []string{"snow"}},
 		{args: words("jira whoami"), needs: []string{"atlassian"}}, {args: words("jira projects"), needs: []string{"atlassian"}},

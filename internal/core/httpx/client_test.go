@@ -11,6 +11,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 )
 
@@ -515,5 +517,71 @@ func TestAnEmptySuccessIsAnEmptyObjectWhenAllowed(t *testing.T) {
 	_, err = c.Get(context.Background(), "/x", nil)
 	if !errs.Is(err, errs.API) || !errors.Is(err, err) {
 		t.Fatalf("a missing body was accepted: %v", err)
+	}
+}
+
+func TestContentIsSentAsItIsWithTheTypeTheCallerGives(t *testing.T) {
+	c, transport, _ := client(t, func(*http.Request) httpfake.Reply { return httpfake.Status(201, map[string]any{"id": "new"}) }, Options{})
+	zipped := "PK\x03\x04 not really a zip"
+	call := Call{Headers: map[string]string{"Content-Type": "application/zip"}, Content: []byte(zipped), Once: true}
+	sent, err := c.Do(context.Background(), http.MethodPost, "/v1.0/appCatalogs/teamsApps", call)
+	if err != nil || sent["id"] != "new" {
+		t.Fatalf("sent %v, %v", sent, err)
+	}
+	if seen := transport.Seen()[0]; seen.Body != zipped || seen.Header.Get("Content-Type") != "application/zip" {
+		t.Errorf("body %q as %s", seen.Body, seen.Header.Get("Content-Type"))
+	}
+}
+
+func TestACallMayTakeLongerThanTheClientsOwnLimit(t *testing.T) {
+	var left time.Duration
+	c, _, _ := client(t, func(request *http.Request) httpfake.Reply {
+		deadline, _ := request.Context().Deadline()
+		left = time.Until(deadline)
+		return httpfake.JSON(map[string]any{})
+	}, Options{Timeout: time.Minute})
+	for limit, most := range map[time.Duration]time.Duration{0: time.Minute, time.Hour: time.Hour} {
+		if _, err := c.Do(context.Background(), http.MethodPost, "/x", Call{Timeout: limit}); err != nil {
+			t.Fatal(err)
+		}
+		if left > most || left < most-30*time.Second {
+			t.Errorf("a call given %s has %s", limit, left)
+		}
+	}
+}
+
+func TestARequestWithTwoBodiesIsACallersMistake(t *testing.T) {
+	c, transport, _ := client(t, func(*http.Request) httpfake.Reply { return httpfake.JSON(map[string]any{}) }, Options{})
+	_, err := c.Do(context.Background(), http.MethodPost, "/x", Call{JSON: map[string]any{"a": 1}, Content: []byte("x")})
+	if err == nil || !strings.Contains(err.Error(), "one body") || len(transport.Seen()) != 0 {
+		t.Errorf("error %v, sent %d", err, len(transport.Seen()))
+	}
+}
+
+func TestAnObjectIsReadExactlyWithItsKeysInOrder(t *testing.T) {
+	replies := []httpfake.Reply{
+		{Status: 200, Body: httpfake.Text{Content: `{"b": 9007199254740993, "a": 1.0}`}},
+		{Status: 200, Body: httpfake.Text{Content: "<html>"}},
+		{Status: 200, Body: httpfake.Text{Content: "[1]"}},
+		{Status: 404, Body: map[string]any{}},
+	}
+	c, _, _ := client(t, func(*http.Request) httpfake.Reply {
+		reply := replies[0]
+		replies = replies[1:]
+		return reply
+	}, Options{})
+	exact := func() (value.Object, error) {
+		return c.Exact(context.Background(), http.MethodPost, "/x", Call{JSON: map[string]any{}})
+	}
+	if found, err := exact(); err != nil || jsontext.Dumps(found, 0) != `{"b": 9007199254740993, "a": 1.0}` {
+		t.Errorf("read %v, %v", found, err)
+	}
+	for _, want := range []string{"Graph: POST /x did not return JSON", "Graph: POST /x did not return a JSON object", "HTTP 404"} {
+		if _, err := exact(); !errs.Is(err, errs.API) || !strings.Contains(err.Error(), want) {
+			t.Errorf("error %v, want %q", err, want)
+		}
+	}
+	if _, err := c.Exact(context.Background(), http.MethodPost, "https://elsewhere.example.test/x", Call{}); err == nil {
+		t.Error("a token was sent elsewhere")
 	}
 }

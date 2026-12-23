@@ -27,6 +27,7 @@
 | [ServiceNow](servicenow.md) | `snow ...` |
 | [Security incident fields](servicenow-sir-fields.md) | every field of a ServiceNow security incident, and its choices |
 | [Jira and Confluence](atlassian.md) | `jira ...`, `confluence ...` |
+| [Copilot agents](copilot.md) | `copilot validate`, `test`, `apps list`, `show`, `publish` |
 | [Message Center and Planner](message-center.md) | `news ...`, `planner ...` |
 | [Terraform modules](terraform.md) | `terraform sort`, `terraform docs` |
 | [JSON and YAML](json-and-yaml.md) | `json show`, `get`, `check`, `merge`; `yaml show`, `get`, `check` |

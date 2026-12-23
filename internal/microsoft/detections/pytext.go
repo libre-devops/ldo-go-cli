@@ -1,12 +1,9 @@
 package detections
 
-// What the Python ldo does with text, paths and values that Go's own functions do a little
+// What the Python ldo does with text and values that Go's own functions do a little
 // differently, so that each message and each line sent to the engine is the Python's.
 
 import (
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"unicode"
 
@@ -142,105 +139,4 @@ func valueOf(object yamltext.Ordered, key string) any {
 func isText(found any) bool {
 	text, isString := found.(string)
 	return isString && trimSpace(text) != ""
-}
-
-// Paths, as Python's pathlib writes them --------------------------------------------------
-
-// pathText is path as Python's pathlib writes it, which every message that names a file
-// shows: with no slash doubled or at the end and no step that is only a dot, and each ..
-// kept. filepath.Clean would follow a .. through a link's name.
-func pathText(path string) string {
-	if filepath.Separator != '/' {
-		return filepath.Clean(path)
-	}
-	root := ""
-	switch {
-	case strings.HasPrefix(path, "//") && !strings.HasPrefix(path, "///"):
-		root = "//"
-	case strings.HasPrefix(path, "/"):
-		root = "/"
-	}
-	steps := []string{}
-	for _, step := range strings.Split(path, "/") {
-		if step != "" && step != "." {
-			steps = append(steps, step)
-		}
-	}
-	if root == "" && len(steps) == 0 {
-		return "."
-	}
-	return root + strings.Join(steps, "/")
-}
-
-// pathTexts is each of paths as pathText writes it.
-func pathTexts(paths []string) []string {
-	written := make([]string, len(paths))
-	for index, path := range paths {
-		written[index] = pathText(path)
-	}
-	return written
-}
-
-// nameOf is the last step of a path pathText wrote: nothing for a root or the folder
-// itself.
-func nameOf(path string) string {
-	name := path[strings.LastIndexByte(path, filepath.Separator)+1:]
-	if name == "." && path == "." {
-		return ""
-	}
-	return name
-}
-
-// dotOf is where a file name's suffix starts, and whether it has one: at its last dot,
-// when that is neither its first character nor its last.
-func dotOf(name string) (int, bool) {
-	dot := strings.LastIndexByte(name, '.')
-	return dot, dot > 0 && dot < len(name)-1
-}
-
-// stemOf is a path's file name without its suffix (pathlib's stem).
-func stemOf(path string) string {
-	name := nameOf(path)
-	if dot, has := dotOf(name); has {
-		return name[:dot]
-	}
-	return name
-}
-
-// suffixOf is a path's suffix, dot included, or nothing (pathlib's suffix).
-func suffixOf(path string) string {
-	name := nameOf(path)
-	if dot, has := dotOf(name); has {
-		return name[dot:]
-	}
-	return ""
-}
-
-// byParts sorts paths as Python sorts them: step by step, so that a folder's files come
-// before those of a folder whose name only starts with its name.
-func byParts(paths []string) {
-	separator := string(filepath.Separator)
-	sort.SliceStable(paths, func(first, second int) bool {
-		return lessParts(strings.Split(paths[first], separator), strings.Split(paths[second], separator))
-	})
-}
-
-func lessParts(first, second []string) bool {
-	for index := 0; index < len(first) && index < len(second); index++ {
-		if first[index] != second[index] {
-			return first[index] < second[index]
-		}
-	}
-	return len(first) < len(second)
-}
-
-// isFolder and isFile say what a path names, a link followed.
-func isFolder(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
-
-func isFile(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
 }

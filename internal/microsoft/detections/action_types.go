@@ -27,6 +27,7 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
+	"github.com/libre-devops/ldo-go-cli/internal/core/pathlib"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
@@ -66,7 +67,7 @@ var partOperators = map[string]func(listed, value string) bool{
 // YAML lists of TableName and ActionTypes, as XDRInternals publishes them.
 func ReadActionTypes(paths []string) (ActionTypes, error) {
 	found := map[string]map[string]bool{}
-	for _, path := range pathTexts(paths) {
+	for _, path := range pathlib.Texts(paths) {
 		file, err := textfiles.Read(path)
 		if err != nil {
 			return nil, err
@@ -132,7 +133,7 @@ func actionTypesOf(found map[string]map[string]bool) ActionTypes {
 // actionTypesDocument is what a file of action types holds, read as JSON when it is named
 // .json and as YAML otherwise.
 func actionTypesDocument(path, text string) (any, error) {
-	if util.ASCIILower(suffixOf(path)) == ".json" {
+	if util.ASCIILower(pathlib.Suffix(path)) == ".json" {
 		document, err := loadJSON(text)
 		if err != nil {
 			return nil, errs.Inputf("%s is not JSON: %v", path, err)

@@ -36,6 +36,7 @@ internal/core/          vendor-neutral: errors, config, brand, the HTTP client, 
 internal/microsoft/     the shared Microsoft layer (clouds, profiles, tokens, API clients),
                         with identity/ (every sign-in) and azcli/ (the Azure CLI) as helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, logicapps, ...
+                        copilot reads and tests agents, and has the app catalog
 internal/servicenow/    the ServiceNow layer (config, OAuth, the Table API), with instance/
                         and securityincidents/
 internal/atlassian/     the Atlassian layer (config, API tokens), with jira/ and confluence/
@@ -46,9 +47,9 @@ internal/project/       tests of the project itself: layering, docs, dashes
 ```
 
 `internal/project/layering_test.go` holds the layering: `core` imports nothing of ours but
-`core`, a feature package only `core` and its vendor's layer (a composite, `devices`, also
-the features it combines), and only `cli` prints or exits. It also fails for a package with
-no tests.
+`core`, a feature package only `core` and its vendor's layer (a composite, `devices` or
+`copilot`, also the features it combines), and only `cli` prints or exits. It also fails for a
+package with no tests.
 
 ## Tests
 
@@ -69,6 +70,7 @@ clock, so an hour-long watch runs in microseconds:
 | `certfake` | certificate authorities and the certificates they sign, for the TLS tests |
 | `workbookfake` | Excel workbooks built by hand |
 | `kustofake` | the Kusto emulator: its databases and tables, and the answer to each query |
+| `copilotfake` | Copilot agents to check: an app package, a skill, a Security Copilot manifest; and the app catalog, keeping each package it is sent |
 | `sharedcases` | not a fake: the cases the Python `ldo` and the PowerShell module run too, below |
 
 `internal/fakes/sharedcases` holds cases three tools must meet: the Python `ldo`,
@@ -103,21 +105,25 @@ there, and no file holds an em or en dash.
 
 ## Files from Microsoft
 
-Two data files are built into the binary, each made from what Microsoft publishes. The first
-is made from a file under Microsoft's MIT licence, and carries Microsoft's notice in its
-`$comment`. The second holds the names and types of the columns that Microsoft's reference
-lists, and none of the reference's own text:
+These data files are built into the binary, each from what Microsoft publishes. The first is
+made from a file under Microsoft's MIT licence, and carries Microsoft's notice in its
+`$comment`. The two of tables hold the names and types of the columns that Microsoft's
+references list, and none of the references' own text. The Copilot schemas are Microsoft's
+files as downloaded, which carry no licence statement:
 
 | File | What it is | Made from |
 | --- | --- | --- |
 | `internal/microsoft/logicapps/workflow-definition.schema.json` | Logic Apps' workflow definition schema, corrected for what the runtime takes | Microsoft's schema in [Azure/logicapps-migration-agent](https://github.com/Azure/logicapps-migration-agent) |
 | `internal/microsoft/detections/defender-tables.json` | Defender XDR's 66 advanced hunting tables, for testing rules offline and for choosing the columns `xdr pivot` searches | the columns and types on each table's page of Microsoft's [advanced hunting reference](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables) |
+| `internal/microsoft/detections/sentinel-tables.json` | 35 of Microsoft Sentinel's tables as a Log Analytics workspace has them, for `copilot test` | the columns and types on each table's page of Microsoft's [Azure Monitor Logs reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables-index) |
+| `internal/microsoft/copilot/schemas/` | the schemas of app manifests, declarative agents and API plugins, for `copilot validate`; `index.json` has the address, day read and SHA-256 of each | [developer.microsoft.com/json-schemas](https://developer.microsoft.com/json-schemas/) |
 
-Both are the Python `ldo`'s files, byte for byte. Its repository keeps what each is made
-from in `third_party/` (Microsoft's schema with its licence, and the columns its reference
-lists), and the scripts that make these from them (`just wdl` and `just defender-tables`
-there), each saying why it changes what it changes. To take a newer file, make it there,
-then copy it here.
+All are the Python `ldo`'s files, byte for byte. Its repository keeps what the first three
+are made from in `third_party/` (Microsoft's schema with its licence, and the columns its
+references list), and the scripts that make them (`just wdl`, `just defender-tables` and
+`just sentinel-tables` there), each saying why it changes what it changes; `just
+copilot-schemas --read` there downloads the Copilot schemas again. To take a newer file,
+make it there, then copy it here.
 
 ## Checking parity with the Python ldo
 

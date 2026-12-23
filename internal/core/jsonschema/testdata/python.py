@@ -23,10 +23,10 @@ exception json_schema does not catch), its own "texts" after the shared ones, an
 "matches": a 1 or a 0 for each text, or a ? where Python was still searching after half a
 second. A pattern with "piece" and "times" is searched in more texts after those, the
 piece taken each of those times over. "needs" names what the pattern uses that Go's regexp cannot do, so that this
-package refuses it where Python does not: "look" (ahead or behind), "backref",
-"conditional", "possessive", "atomic", "named" (\\N{...}), "unicode" ((?u:...)), "dollar"
-(a $ Python reads as its own), "size" (repeats that multiply out to over a million) and
-"deep" (groups more than three hundred deep).
+package refuses it where Python does not: "backref", "conditional", "possessive",
+"atomic", "named" (\\N{...}), "unicode" ((?u:...)), "dollar" (a $ Python reads as its own),
+"size" (repeats that multiply out to over a million) and "deep" (groups more than three
+hundred deep).
 
 Each of "schemas" is a schema as JSON text and its name, "refused" and "hint" where the
 Python refuses it, else "documents" (each JSON text) and "results": for each document every
@@ -82,7 +82,7 @@ FIXED_TEXTS = [
     "\x1c", "\x85", "\xa0", "é", "É", "\u212a", "\u017f", "k", "K", "s", "S", "a$", "$", "_", "-", "a b", "aaaa",
     "aaaaaaaaaaaa", "0", "9", "42", "\u0663", "x" * 30, "\U0001f600", "a\U0001f600b", "{", "}", "{}", "a{2}", "[",
     "]", "^", "\\", "/", ".", "a.b", "foo", "foobar", "bar", "Foo", "FOO", "ab\n", "\nab", "ab\ncd", "aa", "bb",
-    "aab", "abab", "ba", "1a", "a1", "a-b", "T1234", "T1234.001", "\x00", "\x07", "\x08", "ÿ", "\u0149", "ß", "z",
+    "[[token]]", "[[token", "token]]", "a[[b]]c", "[token]", "add-in.xll", "add in.xll", "aab", "abab", "ba", "1a", "a1", "a-b", "T1234", "T1234.001", "\x00", "\x07", "\x08", "ÿ", "\u0149", "ß", "z",
     "Z", "é\n", "a\r\n", "x", "xx", "xxx", "xxxx", "ab12", "#", " a ", "a#b", "a b c", "e\u0301", "aé", "éa",
 ]  # fmt: skip
 
@@ -135,10 +135,9 @@ def needs(python):
         total = 0
         for op, av in sub:
             if op in (ASSERT, ASSERT_NOT):
-                found.add("look")
-                total += cost(av[1], flags)
-            elif op is FAILURE:
-                found.add("look")
+                total += max(1, cost(av[1], flags))
+            elif op is FAILURE:  # (?!), which nothing passes
+                total += 1
             elif op is GROUPREF:
                 found.add("backref")
             elif op is GROUPREF_EXISTS:
@@ -231,11 +230,22 @@ HAND_PATTERNS = [
     "\\N{EM DASH}", "\\N", "[\\N{BULLET}]", "(?x)a # \\N{BULLET}\nb", "\\1", "()\\1", "(a)\\1", "(a)\\2", "\\0", "\\00",
     "\\000", "\\0000", "\\08", "\\18", "\\81", "\\101", "\\377", "\\400", "\\777", "[\\0]", "[\\101]", "[\\400]", "[\\8]",
     "[\\1]", "[\\18]", "\\x4", "\\x41", "\\x4g", "[\\x4]", "\\u00e9", "\\u00e", "\\U0001F600", "\\U0010FFFF", "\\U00110000",
-    "\\U0001F60", "\\ud800", "[\\ud800-\\udfff]", "\\p{L}", "\\P{L}", "[\\p{L}]", "\\z", "\\Z", "\\A", "a\\Z", "\\Aa",
+    "\\U0001F60", "\\ud800", "[\\ud800-\\udfff]", "\\p{L}", "\\P{L}", "[\\p{L}]", "[\\P{L}]", "^[\\p{L}][\\p{L}0-9._]*$",
+    "\\p{Lu}", "^\\P{Lu}+$", "\\p{Nd}", "\\p{C}", "\\p{Cc}", "\\p{Cn}", "\\p{Cs}", "\\p{Co}", "\\p{Zs}", "\\p{Sc}", "\\p{P}",
+    "\\p{M}", "(?i)\\p{Lu}", "(?i)[\\p{Lu}]", "[^\\p{L}\\p{N}]", "[a-\\p{L}]", "[\\p{L}-z]", "[\\p{L}-]", "\\p{L}{2}", "\\p{LC}",
+    "\\p{Lq}", "\\p{Q}", "\\p{l}", "\\p{}", "\\p{Lu1}", "\\p{L", "\\p{Letter}", "\\p{^L}", "\\pL", "\\\\p{L}", "[]\\P{L}]",
+    "\\z", "\\Z", "\\A", "a\\Z", "\\Aa",
     "[\\A]", "[\\Z]", "[\\b]", "[\\B]", "\\k<n>", "(?<n>a)\\k<n>", "(?P<n>a)(?P=n)", "(?P=n)", "(?P<n>a)(?P<n>b)",
     "(?<n>a)(?<n>b)", "(?<n>a)|(?<m>b)", "(?<1>a)", "(?<é>a)", "(?<a-b>a)", "(?<>a)", "(?<", "(?<a", "(?P<a", "(?P", "(?",
     "(", ")", "a)", "(a", "((a)", "(a))", "(?P>a)", "(?Px)", "(?=a)", "(?!a)", "(?=)", "(?!)", "(?<=)", "(?<!)", "a(?=b)",
-    "^(?!.*--)[a-z-]+$", "(?>a)", "(?>a|ab)c", "(?(1)a|b)", "(a)?(?(1)b|c)", "[[:alpha:]]", "[[:alpha:]]+", "[[:^alpha:]]",
+    "^(?!.*--)[a-z-]+$", "(?<=a)b", "(?<!a)b", "(?<=a|b)c", "(?<=a|bc)d", "(?<=a*)b", "(?<=a{2})b", "(?<=a{1,2})b", "(?<=^)a",
+    "(?<=\\b)a", "(?<=ab)$", "(?<!\\n)$", "(?<=.)", "(?<=(?=a).)", "(?<=(?<=a)b)c", "(?=(?!b).)", "(?!(?=b))", "(?=a)*b", "(?=a)+",
+    "(?!a){3}b", "(?:(?=a)|b)+", "(?:a(?=b)|b(?!b))*$", "(?=a|b)[^b]", "(?!)|a", "(?=^a)", "a(?=\\n)", "(?=.*b)a", "^(?=.*[0-9])(?=.*[a-z]).+$",
+    "(?i)(?=A)a", "(?i)(?<=A)B", "(?s)(?=.\\n)a", "(?x)(?= a )a", "(?=\\B)", "(?!\\B)", "(?<=\\B)a", "^(?!\\B)$", "(?=(?i)a)", "(?=a", "(?!a",
+    "(?<=a", "(?<", "(?<=", "(?<a>(?=a))", "(?=a)?b", "(?=a)??b", "(?=a)*+b", "(?:(?=a)a){2}", "(?:(?=.)[ab]){1001}", "(?=x{1000001})",
+    "(?=(a)\\1)", "(?<=(?>a))b", "((?=a)|(?=b))c?", "(?!(.*?\\[\\[.*?|.*?\\]\\].*?)).*$", "^(?!\\[\\[)(.*?)(?<!\\]\\])$",
+    "^(?!\\[\\[)((.|\\n|\\r)*?)(?<!\\]\\])$", "^(\\[\\[)[a-zA-Z_][a-zA-Z0-9_]*(\\]\\])$|^(?!(.*?\\[\\[.*?|.*?\\]\\].*?)).*$",
+    "^(?!.*[\\r\\n\\f\\b\\v\\u0007\\t])[\\S]*\\.xll$", "(?>a)", "(?>a|ab)c", "(?(1)a|b)", "(a)?(?(1)b|c)", "[[:alpha:]]", "[[:alpha:]]+", "[[:^alpha:]]",
     "[a-z&&[^b]]", "[a--b]", "[a||b]", "[a~~b]", "[[a]]", "[\\d-z]", "[a-\\d]", "[\\d-]", "[-\\d]", "[z-a]", "[a-a]", "[a-]",
     "[-a]", "[-]", "[--]", "[---]", "[a-z-9]", "[]-a]", "[^-a]", "[^^]", "[\\^]", "[a^]", "[.]", "[$]", "[\\$]",
     "[*+?{}()|]", "[\\w-]", "[\\s\\S]", "[^\\s\\S]", "[\\S]", "[^\\S]", "\\S", "\\s", "[\\s]", "[^\\s]", "[\\W]", "[^\\W]",
@@ -303,8 +313,8 @@ GOOD_QUANTS = ["*", "+", "?", "{2}", "{0}", "{1}", "{0,1}", "{1,}", "{,2}", "{,}
 QUANTS = GOOD_QUANTS + ["{3,2}", "{2,", "{ 2}", "{2 }", "{1,2,3}", "{02}", "{5,7}", "{10}", "{-1}", "{2}{3}", "*+", "++",
                         "?+", "**", "{2}+"]  # fmt: skip
 GOOD_OPEN = ["(", "(", "(?:", "(?:", "(?:", "(?:", "(?i:", "(?s:", "(?m:", "(?x:", "(?a:", "(?-i:", "(?i-s:", "(?im:",
-             "(?-x:", "(?is:", "(?-s:", "(?-m:"]  # fmt: skip
-OPEN = GOOD_OPEN + ["(?<n>", "(?<m>", "(?P<n>", "(?P<q>", "(?u:", "(?L:", "(?=", "(?!", "(?<=", "(?<!", "(?>", "(?#", "(?",
+             "(?-x:", "(?is:", "(?-s:", "(?-m:", "(?=", "(?!", "(?<=", "(?<!"]  # fmt: skip
+OPEN = GOOD_OPEN + ["(?<n>", "(?<m>", "(?P<n>", "(?P<q>", "(?u:", "(?L:", "(?>", "(?#", "(?",
                     "(?P", "(?P=n)", "(?(1)", "(?<1>", "(?<é>", "(?<a b>", "(?<>", "(?i-i:", "(?-:", "(?z:", "(?i",
                     "(?:(?i)", "(?<_x9>", "(?P>", "(?&", "(?'n'", "(?|", "(*", "(+"]  # fmt: skip
 GOOD_PREFIX = ["", "", "", "", "", "", "^", "^", "^", "(?i)", "(?i)", "(?m)", "(?s)", "(?x)", "(?a)", "(?im)", "(?is)",
@@ -538,15 +548,16 @@ REFS = ["#", "#/$defs/a", "#/$defs/b", "#/$defs/c", "#/definitions/d", "#/$defs/
 GOOD_REFS = 18
 DESCRIPTIONS = ["A thing.", "  Two\n   lines.  ", " . ", "", "No stop", "Ends twice..", "tab\there", "é à", 5, None, ["x"]]
 REFUSED = ["unevaluatedProperties", "unevaluatedItems", "prefixItems", "additionalItems", "contains", "minContains",
-           "maxContains", "propertyNames", "dependentRequired", "dependentSchemas", "dependencies", "$dynamicRef",
-           "$dynamicAnchor", "$recursiveRef", "$recursiveAnchor"]  # fmt: skip
+           "maxContains", "dependentRequired", "dependentSchemas", "$dynamicRef", "$dynamicAnchor", "$recursiveRef",
+           "$recursiveAnchor"]  # fmt: skip
 KEYWORDS = (
     ["type"] * 6 + ["enum"] * 4 + ["const"] * 3 + ["required"] * 3 + ["properties"] * 6 + ["patternProperties"] * 2
     + ["additionalProperties"] * 3 + ["items"] * 3 + ["anyOf"] * 3 + ["oneOf"] * 3 + ["$ref"] * 3 + ["description"] * 2
     + ["pattern"] * 2 + ["uniqueItems"] * 2 + ["minimum"] * 2 + ["maximum"] * 2
     + ["minItems", "maxItems", "minLength", "maxLength", "minProperties", "maxProperties", "deprecated",
        "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "allOf", "not", "if", "then", "else", "title", "default",
-       "format", "x-custom", "$comment", "refused", "additionalItems"]
+       "format", "x-custom", "$comment", "refused", "additionalItems", "propertyNames", "propertyNames", "dependencies",
+       "dependencies"]
 )  # fmt: skip
 
 
@@ -615,6 +626,15 @@ class Schemas:
             )
         elif keyword in ("additionalProperties", "not", "if", "then", "else"):
             found[keyword] = False if keyword == "additionalProperties" and rng.random() < 0.5 else self.sub(depth, wrong)
+        elif keyword == "propertyNames":
+            found[keyword] = self.bad() if oops else rng.choice([
+                {"enum": rng.sample(KEYS, rng.randint(0, 6))}, {"const": rng.choice(KEYS)}, {"$ref": rng.choice(REFS[:GOOD_REFS])},
+                {"pattern": rng.choice(PATTERNS[:GOOD_PATTERNS])}, {"maxLength": Raw("3")}, self.sub(depth, wrong)])  # fmt: skip
+        elif keyword == "dependencies":
+            found[keyword] = self.bad() if oops else {
+                rng.choice(KEYS): [rng.choice(KEYS) for _ in range(rng.randint(0, 3))] if rng.random() < 0.5 else self.sub(depth, wrong)
+                for _ in range(rng.randint(0, 4))
+            }  # fmt: skip
         elif keyword == "items":
             found[keyword] = [self.sub(depth, wrong)] if oops else self.sub(depth, wrong)
         elif keyword in ("minItems", "maxItems", "minLength", "maxLength", "minProperties", "maxProperties"):
@@ -769,6 +789,22 @@ class Schemas:
 
 HAND_SCHEMAS = [
     # (schema, documents): the Python's own tests, and what the generated ones seldom reach
+    ('{"type": "object", "properties": {"name": {"type": "string"}, "version": {"const": "v1.9"}}, "propertyNames": {"enum":'
+     ' ["name", "version", "$schema"]}}', ['{"name": "x", "versoin": "v1.9"}', '{"name": "x", "version": "v1.9", "$schema": "s"}']),
+    ('{"definitions": {"keys": {"enum": ["a", "b"]}}, "propertyNames": {"$ref": "#/definitions/keys"}}', ['{"a": 1, "c": 2}']),
+    ('{"propertyNames": {"pattern": "^[a-z]+$", "maxLength": 3}}', ['{"ok": 1, "Bad": 2, "long": 3, "LONGER": 4}']),
+    ('{"propertyNames": {"enum": [1, "a", null]}}', ['{"a": 1, "1": 2, "b": 3}']),
+    ('{"propertyNames": {"enum": []}}', ['{"a": 1}', "{}"]),
+    ('{"propertyNames": false}', ['{"a": 1}', "{}", "[1]"]),
+    ('{"propertyNames": {"deprecated": true}}', ['{"a": 1}']),
+    ('{"propertyNames": {"enum": ["a"]}, "propertyNames ": 1, "minProperties": 3}', ['{"b": 1}']),
+    ('{"properties": {"a": {}}, "additionalProperties": false, "propertyNames": {"enum": ["a"]}}', ['{"b": 1}']),
+    ('{"additionalProperties": {"additionalProperties": false}, "propertyNames": {"enum": ["a"]}}', ['{"b": {"c": 1}, "d": {}}']),
+    ('{"dependencies": {"a": ["b"], "c": {"properties": {"c": {"type": "number"}}}}}',
+     ['{"a": 1, "b": 2}', '{"b": 2}', '{"a": 1}', '{"c": "x"}', '{"c": 1}', "[]"]),
+    ('{"dependencies": {"a": [], "b": ["a", "c", "d"], "c": false, "d": true}}', ['{"b": 1}', '{"b": 1, "c": 2, "d": 3}']),
+    ('{"dependencies": ["a"]}', []), ('{"dependencies": {"a": ["b", 1]}}', []), ('{"dependencies": {"a/b": 5}}', []),
+    ('{"dependencies": {"a": {"contains": {}}}}', []), ('{"propertyNames": 5}', []), ('{"dependentRequired": {}}', []),
     ('{"type": "object"}', ["[]", "{}"]),
     ('{"$defs": {"a/b": {"type": "string"}, "c~d": {"type": "integer"}, "e f": {"const": 1}}, "allOf": [{"minimum": 3}],'
      ' "properties": {"slash": {"$ref": "#/$defs/a~1b"}, "tilde": {"$ref": "#/$defs/c~0d"}, "space": {"$ref":'

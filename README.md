@@ -58,6 +58,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go logs` | KQL against a Log Analytics or Sentinel workspace, and which tables are receiving data | [azure](docs/azure.md#log-analytics) |
 | `ldo-go pim` | eligible, active and standing access, requests, approvals, activation settings; and with `--write`, activate and deactivate your own roles | [pim](docs/pim.md) |
 | `ldo-go logicapp` | offline checks and runs, export and validation for Consumption Logic Apps and Sentinel playbooks | [logic apps](docs/logic-apps.md) |
+| `ldo-go copilot` | Copilot agents: check Microsoft 365 Copilot app packages and Security Copilot manifests offline, test their KQL in the Kusto emulator, and list the organisation's app catalog; and with `--write`, publish an app package to it | [copilot](docs/copilot.md) |
 | `ldo-go snow` | ServiceNow: sign in, whoami, the instance, applications, a token; security incidents (list, raise, their fields) | [servicenow](docs/servicenow.md) |
 | `ldo-go news` | Microsoft 365 Message Center: posts by date, service and category, one post as Markdown | [message center](docs/message-center.md) |
 | `ldo-go planner` | Microsoft Planner: plans, buckets, tasks, and a task for each Message Center post, or one a month summing them up | [message center](docs/message-center.md#raising-tasks) |
@@ -129,5 +130,5 @@ and [AI.md](AI.md) the conventions. The changes are in the [changelog](CHANGELOG
 
 [MIT](LICENSE). Logic Apps' workflow definition schema is Microsoft's, under its own MIT
 licence: the file carries Microsoft's notice. Defender XDR's tables are the columns and types
-that Microsoft's reference lists.
-[Where each comes from](docs/development.md#files-from-microsoft) is written down.
+that Microsoft's reference lists, and so are Microsoft Sentinel's. The Copilot schemas are
+Microsoft's own files. [Where each comes from](docs/development.md#files-from-microsoft) is written down.

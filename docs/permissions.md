@@ -29,13 +29,15 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `snow sir fields`, `choices` | ServiceNow | a role that may read `sys_dictionary` and `sys_choice` (admin on a default instance) | yes |
 | `snow sir list` | ServiceNow | `sn_si.read`, `sn_si.analyst` or above | yes |
 | `snow sir raise` with `--write` | ServiceNow | `sn_si.analyst` or above, and whatever the instance's business rules ask of the values | yes |
-| `xdr analyzer`, `xdr detections check` and `test`, `xdr hunts test`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
+| `xdr analyzer`, `xdr detections check` and `test`, `xdr hunts test`, `copilot validate` and `test`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
 | `logicapp validate` | ARM | `Microsoft.Logic/locations/workflows/validate/action` (Logic App Contributor) | yes |
 | `keyvault expiry` | Key Vault | Key Vault Reader, and a firewall that lets you in | yes |
 | `logs query` | Log Analytics | Log Analytics Reader | yes |
 | `pim ... --azure` | ARM | Reader at the scope; Entra ID P2 | yes |
 | `pim ... --entra` | Graph | `RoleEligibilitySchedule.Read.Directory`, `RoleAssignmentSchedule.ReadWrite.Directory`, `RoleManagementPolicy.Read.Directory` | no |
 | `pim ... --groups` | Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `RoleManagementPolicy.Read.AzureADGroup` | no |
+| `copilot apps list`, `show` | Graph | `AppCatalog.Read.All`, or `AppCatalog.Submit`, `AppCatalog.ReadWrite.All`, `Directory.Read.All` or `Directory.ReadWrite.All` | only when an admin consents one for the Azure CLI's app |
+| `copilot apps publish` with `--write` | Graph, delegated only | `AppCatalog.ReadWrite.All` or `Directory.ReadWrite.All` (`AppCatalog.Submit` for `--review`); a new version also needs the Teams Service Administrator role or higher | only when an admin consents one for the Azure CLI's app |
 | `pim activate`, `deactivate` with `--write` | ARM or Graph | being eligible for the role, and what the row above for its area lists: nothing more | Azure roles: yes; Entra roles and groups: no |
 
 For a "no", sign in through [your own app registration](authentication.md#your-own-app-registration)

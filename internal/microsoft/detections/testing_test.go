@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -126,39 +125,6 @@ func TestRulesAreFoundInFilesAndFoldersOnceEach(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("found %v", got)
-	}
-}
-
-func TestAPathIsWrittenAsThePythonWritesIt(t *testing.T) {
-	// The Python's answers are POSIX pathlib's; on Windows a path is Go's to clean
-	// (docs/differences.md).
-	for path, want := range map[string]string{
-		"rules/": "rules", "./rules//a/./b.yaml": "rules/a/b.yaml", "": ".", ".": ".", "/": "/", "//a": "//a", "///a": "/a",
-		"a/../b": "a/../b", "/a/": "/a", "..": "..",
-	} {
-		if runtime.GOOS == "windows" {
-			break
-		}
-		if got := pathText(path); got != want {
-			t.Errorf("%q: %q, want %q", path, got, want)
-		}
-	}
-	for path, want := range map[string][2]string{
-		"a/b.yaml": {"b", ".yaml"}, "a/.yaml": {".yaml", ""}, "a/b.": {"b.", ""}, "a/b.tar.gz": {"b.tar", ".gz"}, ".": {"", ""},
-		"..": {"..", ""}, "/": {"", ""}, "b": {"b", ""},
-	} {
-		if stem, suffix := stemOf(filepath.FromSlash(path)), suffixOf(filepath.FromSlash(path)); stem != want[0] || suffix != want[1] {
-			t.Errorf("%q: %q and %q, want %v", path, stem, suffix, want)
-		}
-	}
-	found := joined(".", "a") + " " + joined(filepath.FromSlash("a/"), "b") + " " + joined("a", "b")
-	if want := filepath.FromSlash("a a/b a/b"); found != want {
-		t.Errorf("joined %q, want %q", found, want)
-	}
-	// A folder's own path comes before what is in it, and a-b after a's files.
-	paths := []string{filepath.Join("a-b", "c"), filepath.Join("a", "b"), "a"}
-	if byParts(paths); !reflect.DeepEqual(paths, []string{"a", filepath.Join("a", "b"), filepath.Join("a-b", "c")}) {
-		t.Errorf("sorted %q", paths)
 	}
 }
 
@@ -994,5 +960,123 @@ func TestAHuntsCasePassesWhenItReturnsWhatTheCaseSays(t *testing.T) {
 				t.Errorf("passed %v: %q", passed, said)
 			}
 		})
+	}
+}
+
+// Inputs and output rows: the keys Copilot agents' queries add -------------------------------
+
+var queries = TestKind{
+	Noun: "query", Found: ExpectRows, Nothing: ExpectNoRows, Columns: true, Inputs: true,
+	NamedBy: "a query's tests are found by its name", Counted: "how many rows the query returns", Plural: "queries",
+}
+
+// queryTests is a query's tests as the file holding cases gives them.
+func queryTests(t *testing.T, cases string, only ...string) RuleTests {
+	t.Helper()
+	folder := t.TempDir()
+	path := filepath.Join(folder, "q.yaml")
+	if err := os.WriteFile(path, []byte(cases), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rule := RuleTests{Name: "q", Path: "q.kql", Kind: queries}
+	if err := ReadTests(&rule, []string{path}, folder, DefenderTables(), only); err != nil {
+		t.Fatal(err)
+	}
+	return rule
+}
+
+func TestACaseGivesInputsAsTextAndOutputRows(t *testing.T) {
+	rule := queryTests(t, "cases:\n  - name: a\n"+
+		"    inputs: {Hours: 4, Strict: true, Off: false, Name: ana, Ratio: 0.5}\n"+
+		"    expect: rows\n    output:\n      - {DeviceName: web01, Devices: 2}\n"+
+		"  - name: b\n    expect: no_rows\n", "a")
+	if len(rule.Problems) != 0 || len(rule.Cases) != 1 {
+		t.Fatalf("problems %q, cases %+v", rule.Problems, rule.Cases)
+	}
+	inputs := yamltext.Ordered{
+		{Key: "Hours", Value: "4"}, {Key: "Strict", Value: "true"}, {Key: "Off", Value: "false"}, {Key: "Name", Value: "ana"}, {Key: "Ratio", Value: "0.5"},
+	}
+	output := []yamltext.Ordered{{{Key: "DeviceName", Value: "web01"}, {Key: "Devices", Value: json.Number("2")}}}
+	if found := rule.Cases[0]; !reflect.DeepEqual(found.Inputs, inputs) || !reflect.DeepEqual(found.Output, output) {
+		t.Errorf("case %+v", found)
+	}
+	if queries.Nouns() != "queries" || HuntTests.Nouns() != "hunts" {
+		t.Errorf("nouns %s and %s", queries.Nouns(), HuntTests.Nouns())
+	}
+}
+
+func TestInputsAndOutputThatCannotBeUsed(t *testing.T) {
+	for name, tc := range map[string]struct{ written, problem string }{
+		"inputs-list":   {"    inputs: [a]\n    expect: rows\n", "inputs is a map from an input's name to its value"},
+		"input-list":    {"    inputs: {A: [1]}\n    expect: rows\n", "A is a value written as text or a number"},
+		"input-none":    {"    inputs: {A: null}\n    expect: rows\n", "A is a value written as text or a number"},
+		"output-map":    {"    expect: rows\n    output: {A: 1}\n", "output is a list of rows, each the columns"},
+		"output-blank":  {"    expect: rows\n    output: [{}]\n", "output is a list of rows, each the columns"},
+		"output-none":   {"    expect: rows\n    output: []\n", "output is a list of rows, each the columns"},
+		"output-unused": {"    expect: no_rows\n    output: [{A: 1}]\n", "output goes with expect: rows"},
+	} {
+		if found := queryTests(t, "cases:\n  - name: a\n"+tc.written).Problems; len(found) != 1 || !strings.Contains(found[0], tc.problem) {
+			t.Errorf("%s: problems %q", name, found)
+		}
+	}
+}
+
+func TestInputsAreNotAHuntsCaseKey(t *testing.T) {
+	hunt := oneOf(t, huntsOf(t, t.TempDir(), kustofake.Hunt, strings.Replace(kustofake.HuntTests, "    count: 1\n", "    inputs: {A: 1}\n", 1)))
+	if len(hunt.Problems) != 1 || !strings.HasSuffix(hunt.Problems[0], "inputs is not a case's key") {
+		t.Errorf("problems %q", hunt.Problems)
+	}
+}
+
+func TestACaseRunsTheQueryItFilledAndItsOutputIsMatched(t *testing.T) {
+	rule := queryTests(t, "cases:\n"+
+		"  - name: matched\n    expect: rows\n    output: [{Devices: 2}]\n"+
+		"  - name: missed\n    expect: rows\n    output: [{Devices: 3}]\n")
+	rule.Query = "T | where X > {{Hours}}"
+	for index := range rule.Cases {
+		rule.Cases[index].Query = "T | where X > 4"
+	}
+	seen := []string{}
+	fake := kustofake.New(func(query string, _ kustofake.Tables) httpfake.Reply {
+		seen = append(seen, query)
+		return kustofake.Result([]string{"Devices"}, [][]any{{2}})
+	})
+	results, err := ran(t, fake, []RuleTests{rule})
+	if err != nil || len(results) != 2 || !results[0].Passed || results[1].Passed ||
+		!strings.HasPrefix(results[1].Detail, "no result row matches output[0] {Devices: 3}") {
+		t.Errorf("results %+v, %v", results, err)
+	}
+	if want := []string{"T | where X > 4", "T | where X > 4", "T | where X > 4"}; !reflect.DeepEqual(seen, want) {
+		t.Errorf("ran %q", seen)
+	}
+}
+
+func TestAFilledQueryTheEngineRefusesIsSaidAsFilled(t *testing.T) {
+	rule := queryTests(t, "cases:\n  - name: a\n    expect: rows\n")
+	rule.Query, rule.Cases[0].Query = "T | take {{Count}}", "T | take x"
+	refusing := kustofake.New(func(string, kustofake.Tables) httpfake.Reply {
+		return kustofake.KustoErrorAt("SYN0002", "A recognition error", 1, 9)
+	})
+	results, err := ran(t, refusing, []RuleTests{rule})
+	want := "q.kql:1:1: the query failed: SYN0002: A recognition error (line 1, position 9 of the query)"
+	if err != nil || len(results) != 1 || results[0].Passed || results[0].Detail != want {
+		t.Errorf("results %+v, %v", results, err)
+	}
+}
+
+func TestWithNoTablesNoneAreMade(t *testing.T) {
+	fake := kustofake.New(func(string, kustofake.Tables) httpfake.Reply {
+		return kustofake.Result([]string{"print_0"}, [][]any{{1}})
+	})
+	emulator, _ := emulatorOver(t, fake.Handler)
+	suite := []RuleTests{{Name: "one", Query: "print 1", Kind: HuntTests, Cases: []Case{{Name: "a row", Expect: "rows"}}}}
+	results, err := RunTests(context.Background(), emulator, suite, Tables{}, testNow)
+	if err != nil || len(results) != 1 || !results[0].Passed {
+		t.Errorf("%+v, %v", results, err)
+	}
+	for _, command := range texts(fake.Commands) {
+		if strings.HasPrefix(command, ".create tables") {
+			t.Errorf("sent %q", command)
+		}
 	}
 }

@@ -154,24 +154,30 @@ type reading struct {
 	// whether the pattern has a \B, which is all the two differ by.
 	emptyText   bool
 	nonBoundary bool
+	// looks is the looks ahead and behind read so far, of the pattern or of the look now
+	// being read.
+	looks []*look
 }
 
-// translate is a pattern, as Python reads it, written for Go's regexp; whether it has a
+// translate is a pattern, as Python reads it, compiled to match alike; whether it has a
 // \B; and whether it could be read.
-func translate(python []rune, emptyText bool) (expression string, nonBoundary, readable bool) {
+func translate(python []rune, emptyText bool) (found matcher, nonBoundary, readable bool) {
 	source, whole := newTokens(python)
 	if !whole {
-		return "", false, false
+		return nil, false, false
 	}
 	read := &reading{source: source, flags: asciiFlag, names: map[string]bool{}, emptyText: emptyText}
-	found, readable := read.alternation(false, 0, asciiFlag)
+	all, readable := read.alternation(false, 0, asciiFlag)
 	if !readable || source.more { // a ")" with no "(" before it stops the reading early
-		return "", false, false
+		return nil, false, false
 	}
-	if found.cost > mostCost {
-		return "", false, false
+	if all.cost > mostCost {
+		return nil, false, false
 	}
-	return found.text, read.nonBoundary, true
+	if found, readable = compiled(all.text, read.looks); !readable {
+		return nil, false, false
+	}
+	return found, read.nonBoundary, true
 }
 
 // alternation reads a|b|c, to the end of the pattern or of its group.
@@ -189,6 +195,10 @@ func (r *reading) alternation(verbose bool, nested, flags int) (piece, bool) {
 		if !readable {
 			return piece{}, false
 		}
+		if len(branches) == 0 {
+			found.width = branch.width
+		}
+		found.width = found.width.or(branch.width)
 		branches = append(branches, branch.text)
 		found.copies = max(found.copies, branch.copies)
 		found.cost = min(found.cost+branch.cost, mostCost+1)
@@ -308,6 +318,7 @@ func joined(items []piece) piece {
 		text.WriteString(item.text)
 		found.copies = max(found.copies, item.copies)
 		found.cost = min(found.cost+item.cost, mostCost+1)
+		found.width = found.width.then(item.width)
 	}
 	found.text = text.String()
 	return found
@@ -317,15 +328,15 @@ func joined(items []piece) piece {
 func literal(char rune, flags int) piece {
 	if flags&ignoreCase != 0 {
 		if both := (runes{{char, char}}).caseless(); len(both) > 1 {
-			return piece{text: both.class(), whole: true, copies: 1, cost: 1}
+			return set(both)
 		}
 	}
-	return piece{text: runeText(char), whole: true, copies: 1, cost: 1}
+	return piece{text: runeText(char), whole: true, copies: 1, cost: 1, width: one}
 }
 
 // set is the piece for any character of a set.
 func set(found runes) piece {
-	return piece{text: found.class(), whole: true, copies: 1, cost: 1}
+	return piece{text: found.class(), whole: true, copies: 1, cost: 1, width: one}
 }
 
 // anyChar is ".": any character, but a line feed unless the s flag is on.
@@ -430,9 +441,12 @@ func (r *reading) group(verbose bool, nested int, first bool, flags int) (found 
 					return piece{}, false, true
 				}
 			}
-		case len(char) == 1 && strings.Contains("=!<(>", char):
-			// Looking ahead or behind, a group that depends on another, and an atomic
-			// group: none of which Go's regexp can do.
+		case char == "=" || char == "!" || char == "<":
+			found, readable = r.look(char, verbose, nested, flags)
+			return found, readable, readable
+		case char == "(" || char == ">":
+			// A group that depends on another, and an atomic group, which Go's regexp
+			// cannot do.
 			return piece{}, false, false
 		case flagLetters[char] != 0 || char == "-":
 			var whole bool
@@ -466,6 +480,31 @@ func (r *reading) group(verbose bool, nested int, first bool, flags int) (found 
 	body.kind = plainPiece
 	body.cost = max(body.cost, 1)
 	return body, true, true
+}
+
+// look reads the rest of a look ahead, (?=...) or (?!...), or behind, (?<=...) or
+// (?<!...), after its "=", "!" or "<". Python has a look behind go back over text of one
+// length alone.
+func (r *reading) look(char string, verbose bool, nested, flags int) (piece, bool) {
+	found := &look{behind: char == "<"}
+	if found.behind {
+		if char, _ = r.source.get(); char != "=" && char != "!" {
+			return piece{}, false
+		}
+	}
+	found.negated = char == "!"
+	before := r.looks
+	r.looks = nil
+	body, readable := r.alternation(verbose, nested+1, flags)
+	if !readable || !r.source.match(")") || found.behind && body.width.least != body.width.most {
+		return piece{}, false
+	}
+	found.width = body.width.least
+	if found.body, readable = newProgram(body.text, r.looks); !readable {
+		return piece{}, false
+	}
+	r.looks = append(before, found)
+	return lookPiece(len(before), body.cost), true
 }
 
 // inlineFlags reads the flags after "(?": those turned on and off, and whether they are
