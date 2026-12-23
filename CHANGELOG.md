@@ -18,6 +18,10 @@ is noted here too.
 
 - A key vault whose firewall refuses this machine is said to be that. The hint named a missing
   permission.
+- A profile with an app of its own, used for an API that app has no permission for, says so. It
+  asked for another sign-in, which is refused the same way.
+- A refused device code or browser sign-in says what Entra ID said, and why. It said only which
+  call failed and its status.
 
 ## 0.15.0
 

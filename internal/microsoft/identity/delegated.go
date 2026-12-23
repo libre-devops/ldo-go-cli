@@ -10,10 +10,14 @@ import (
 	"github.com/AzureAD/microsoft-authentication-library-for-go/apps/public"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/auth"
+	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
+
+// noConsent is Entra's code for an app that nobody has allowed to use the API asked for.
+const noConsent = "AADSTS65001"
 
 // Delegated signs a person in as themselves, with MSAL: a device code to enter
 // (device-code) or a browser window (interactive). Their sign-in is kept in the store the
@@ -65,12 +69,16 @@ func (d *Delegated) GetToken(ctx context.Context, resource, tenantID string) (au
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	scopes := []string{Scope(resource)}
-	if result, err := d.silent(ctx, scopes, tenantID); err == nil {
+	result, err := d.silent(ctx, scopes, tenantID)
+	if err == nil {
 		return token(result, resource, tenantID), nil
 	}
-	result, err := d.signIn(ctx, scopes, tenantID)
-	if err != nil {
-		return auth.AccessToken{}, d.explain(err, tenantID)
+	if strings.Contains(err.Error(), noConsent) {
+		// The sign-in is good, and another would be refused the same way.
+		return auth.AccessToken{}, d.explain(err, resource, tenantID)
+	}
+	if result, err = d.signIn(ctx, scopes, tenantID); err != nil {
+		return auth.AccessToken{}, d.explain(err, resource, tenantID)
 	}
 	return token(result, resource, tenantID), nil
 }
@@ -106,16 +114,34 @@ func (d *Delegated) signIn(ctx context.Context, scopes []string, tenantID string
 	return code.AuthenticationResult(ctx)
 }
 
-func (d *Delegated) explain(err error, tenantID string) error {
-	message := firstLine(err.Error())
+func (d *Delegated) explain(err error, resource, tenantID string) error {
+	message := entraSaid(err)
 	if reason := LapseReason(message); reason != "" {
 		return errs.Reauthf(tenantID, reason, "the sign-in to tenant %s was refused: %s", tenantID, reason)
 	}
-	if strings.Contains(message, "AADSTS65001") {
-		return errs.Authf("the app %s has not been consented in tenant %s", d.clientID, tenantID).
-			WithHint("an administrator grants it consent, in Enterprise applications")
+	if strings.Contains(message, noConsent) {
+		return errs.Authf("the app %s has no permission for %s in this tenant", d.clientID, resource).
+			WithHint("the sign-in itself is fine. Add a permission for that API to the app and have " +
+				"an administrator consent to it, or use a profile that signs in with the Azure " +
+				"CLI. To consent yourself, run '" + brand.Command + " entra sign-out' for this " +
+				"profile, then the command again")
 	}
 	return errs.Authf("the %s sign-in failed: %s", d.flow, message)
+}
+
+// entraSaid is what Entra ID said in err, on one line. MSAL's own first line only names the
+// call and its status; Entra's reason is in the reply, which is JSON, on the next.
+func entraSaid(err error) string {
+	text := err.Error()
+	at := strings.Index(text, "AADSTS")
+	if at < 0 {
+		return firstLine(text)
+	}
+	said := text[at:]
+	for _, end := range []string{"\"", "\n", `\r`, `\n`, " Trace ID:"} {
+		said, _, _ = strings.Cut(said, end)
+	}
+	return strings.TrimSpace(said)
 }
 
 func token(result public.AuthResult, resource, tenantID string) auth.AccessToken {
