@@ -88,6 +88,38 @@ func TestDeactivatingAnAzureRoleReadsNeitherRequestsNorSettings(t *testing.T) {
 	}
 }
 
+func TestAnAzureRoleJustGivenBackIsNeitherHeldNorActivatedAgainYet(t *testing.T) {
+	for _, activating := range []bool{true, false} {
+		left, requests := pimfake.GivenBack(pimfake.AzureRole())
+		_, client, tenant := pimClients(t, listed("eligible_azure", pimfake.AzureRole()),
+			listed("active_azure", left), listed("requests_azure", requests...))
+		found, err := client.Standings(context.Background(), []string{"Owner"}, pimfake.Scope, activating)
+		if err != nil || found[0].Active != nil || found[0].Settings != nil {
+			t.Fatalf("activating %t: stands %+v, error %v", activating, found, err)
+		}
+		asked, problem := Asked{Deactivate: true}, ""
+		if activating {
+			asked, problem = change12, "deactivated too recently to be activated again"
+		}
+		planned, err := PlanChange(found[0], asked, pimfake.Me, pimfake.Now)
+		if err != nil || planned.Problem != problem || len(planned.Changes) != 0 {
+			t.Fatalf("activating %t: planned %+v, error %v", activating, planned, err)
+		}
+		if read := reads(tenant, "Requests"); len(read) != 1 {
+			t.Fatalf("activating %t: the requests were read %d times", activating, len(read))
+		}
+	}
+}
+
+func TestARoleAssignedOutrightElsewhereCostsADeactivationNoMoreReading(t *testing.T) {
+	left, _ := pimfake.GivenBack(pimfake.AzureRoleAt("Owner", pimfake.OtherScope, pimfake.Owner))
+	_, client, tenant := pimClients(t, listed("active_azure", pimfake.Activated(pimfake.AzureRole()), left))
+	found, err := client.Standings(context.Background(), []string{"Owner"}, pimfake.Scope, false)
+	if err != nil || found[0].Active == nil || len(reads(tenant, "Requests")) != 0 {
+		t.Fatalf("stands %+v, error %v, read %v", found, err, tenant.Read())
+	}
+}
+
 func TestAScopeThatIsNotOneIsRefusedBeforeAnythingIsRead(t *testing.T) {
 	_, client, tenant := pimClients(t, listed("eligible_azure", pimfake.AzureRole()))
 	_, err := client.Standings(context.Background(), []string{"Owner"}, "sub-platform-dev", true)

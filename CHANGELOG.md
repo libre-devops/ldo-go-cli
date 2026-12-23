@@ -65,6 +65,9 @@ is noted here too.
 
 ### Fixed
 
+- An Azure role deactivated in the last few minutes is said to be that. Azure goes on listing it as
+  assigned with no end, and will not activate it again until it stops, so `ldo-go pim activate` called
+  it active already and `ldo-go pim deactivate` said it was assigned outright.
 - Two commands that keep a sign-in at once on Windows both keep it. One could fail with `Access is
   denied` on the lock file the other was letting go.
 - `ldo-go pim deactivate` takes a request that comes back `Revoked` as done, which is how PIM says

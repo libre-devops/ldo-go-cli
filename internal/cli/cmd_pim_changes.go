@@ -117,8 +117,9 @@ func pimActivate(rt *Runtime) *cobra.Command {
 		Long: short + "\n\n" + pimRolesHelp + "\n\n" +
 			"Only your own, and only those you are eligible for, as the eligible command lists them. How each stands and " +
 			"what its settings ask is read before anything is sent. A role active already is left alone, and so is one " +
-			"whose request is waiting for approval. A duration longer than the role allows, or no ticket for a role that " +
-			"wants one, stops the run with nothing sent. Without --for a role is active for the longest its settings allow.\n\n" +
+			"whose request is waiting for approval, or an Azure role deactivated in the last few minutes, which Azure " +
+			"refuses to activate. A duration longer than the role allows, or no ticket for a role that wants one, stops " +
+			"the run with nothing sent. Without --for a role is active for the longest its settings allow.\n\n" +
 			"A role that needs approval is asked for and then waits: the run says so and exits 3, and a later run finds it " +
 			"active. Microsoft checks MFA and any Conditional Access authentication context itself: a request it refuses for " +
 			"want of one is explained, not answered.\n\n" +

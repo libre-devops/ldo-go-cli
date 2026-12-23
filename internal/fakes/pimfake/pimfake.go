@@ -167,6 +167,19 @@ func Requested(item Fields, status, action string) Fields {
 	return with(item, Fields{"id": "request-1", "status": status, "action": action})
 }
 
+// GivenBack is an Azure role that was activated at nine and deactivated two minutes before
+// Now, as Resource Manager lists it for some minutes after: assigned, with no end. With it,
+// the person's own requests, which say what happened.
+func GivenBack(item Fields) (Fields, []Fields) {
+	since := "2026-09-24T09:00:00Z"
+	left := with(item, Fields{"assignmentType": "Assigned", "startDateTime": since})
+	activation := with(item, Fields{"requestType": "SelfActivate", "status": "Provisioned", "createdOn": since,
+		"scheduleInfo": Fields{"startDateTime": since}})
+	deactivation := with(item, Fields{"requestType": "SelfDeactivate", "status": "Revoked", "createdOn": "2026-09-24T09:58:00Z"})
+	activation["id"], deactivation["id"] = "request-1", "request-2"
+	return left, []Fields{activation, deactivation}
+}
+
 // over is a copy of own with each of more's fields over it.
 func over(own Fields, more []Fields) Fields {
 	found := maps.Clone(own)

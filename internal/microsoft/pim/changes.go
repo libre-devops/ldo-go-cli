@@ -44,6 +44,8 @@ const (
 	// AssignedOutright and TooSoon are why a role that is held cannot be deactivated.
 	AssignedOutright = "assigned outright, not activated"
 	TooSoon          = "activated less than five minutes ago"
+	// JustEnded is why a role that is not held cannot be activated yet.
+	JustEnded = "deactivated too recently to be activated again"
 )
 
 // Microsoft refuses to deactivate a role in its first five minutes.
@@ -76,7 +78,7 @@ var refusals = []struct{ marker, hint string }{
 	{"AcrsValidationFailed", "the role wants a Conditional Access authentication context, which cannot be given from here: " +
 		"activate it in the portal"},
 	{"ActiveDurationTooShort", "a role cannot be deactivated in its first five minutes: try again shortly"},
-	{"RoleAssignmentExists", "the role is active already"},
+	{"RoleAssignmentExists", "the role is active already, or was deactivated moments ago: try again in a few minutes"},
 	{"PendingRoleAssignmentRequest", "a request for this role is waiting already"},
 	{"JustificationRule", "the role wants a reason it will accept"},
 	{"TicketingRule", "the role wants a ticket: give its number with --ticket"},
@@ -297,6 +299,9 @@ func activation(standing Standing, wanted Asked, me string, now time.Time) (Plan
 	}
 	if standing.Waiting != nil {
 		return Plan{Plan: changes.Plan{Problem: Waiting}, Standing: standing}, nil
+	}
+	if standing.GivenBack {
+		return Plan{Plan: changes.Plan{Problem: JustEnded}, Standing: standing}, nil
 	}
 	settings := standing.Settings
 	if settings == nil {

@@ -135,7 +135,8 @@ func (c *AzureClient) Settings(ctx context.Context, role, scope string) (Setting
 //
 // Their eligible and active roles are read once for all of them. With activating their
 // requests are read too, to find one that is waiting, and the settings of each role that
-// an activation would be planned for.
+// an activation would be planned for. Their requests are also read when a role is listed
+// there as assigned outright, to tell one they have just given back.
 func (c *AzureClient) Standings(ctx context.Context, roles []string, scope string, activating bool) ([]Standing, error) {
 	checked, err := checkScope(scope)
 	if err != nil {
@@ -148,7 +149,7 @@ func (c *AzureClient) Standings(ctx context.Context, roles []string, scope strin
 	if listed.Active, err = c.Active(ctx, "", nil); err != nil {
 		return nil, err
 	}
-	if activating {
+	if activating || outrightAt(listed.Active, checked) {
 		if listed.Requests, err = c.Requests(ctx, false, "", nil); err != nil {
 			return nil, err
 		}
