@@ -65,6 +65,8 @@ is noted here too.
 
 ### Fixed
 
+- `ldo-go pim deactivate` takes a request that comes back `Revoked` as done, which is how PIM says
+  that a role was given back. It called it a failure, and left the roles after it alone.
 - A key vault whose firewall refuses this machine is said to be that. The hint named a missing
   permission.
 - Key Vault's own words for a refusal are shown, with the address its firewall refused. Only the

@@ -699,6 +699,15 @@ func TestARequestThatComesBackRefusedIsAFailureAndStopsTheRest(t *testing.T) {
 	}
 }
 
+func TestADeactivationThatComesBackRevokedIsDone(t *testing.T) {
+	held := planned(t, off, "entra", listed("active_entra", pimfake.Activated(pimfake.EntraRole())))
+	outcomes, stopped := carried(t, answering("Revoked"), []Plan{held}, true)
+	equal(t, results(outcomes), []string{"changed"})
+	if stopped != nil {
+		t.Fatalf("stopped %v", stopped)
+	}
+}
+
 func TestARequestTheServiceRefusesStopsTheRest(t *testing.T) {
 	refusal := &errs.Error{Kind: errs.API, Message: "Graph PIM: HTTP 400", Status: 400}
 	outcomes, stopped := carried(t, answering(refusal), three(t), true)

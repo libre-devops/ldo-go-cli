@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,7 +58,8 @@ var (
 	control = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 )
 
-// What a request can come back as that says it will not happen.
+// What a request can come back as that says it will not happen. A deactivation that worked
+// comes back revoked, since it is the role that was.
 var refusedStatuses = map[string]bool{
 	"denied": true, "admindenied": true, "failed": true, "failedasresourceislocked": true,
 	"canceled": true, "revoked": true, "timedout": true, "invalid": true,
@@ -222,7 +224,7 @@ func CarryOut(ctx context.Context, client Changer, plans []Plan, write bool, lim
 		if err != nil {
 			return err
 		}
-		if refusedStatuses[strings.ToLower(status)] {
+		if isRefused(one.Plan, status) {
 			return errs.APIf("the request for %s came back %s", one.Standing.Name(), status)
 		}
 		answers[one.number] = status
@@ -241,6 +243,13 @@ func CarryOut(ctx context.Context, client Changer, plans []Plan, write bool, lim
 		}
 	}
 	return settled, stopped, nil
+}
+
+// isRefused reports whether a request came back as one that will not happen.
+func isRefused(planned Plan, status string) bool {
+	said := strings.ToLower(status)
+	deactivates := slices.ContainsFunc(planned.Changes, func(change changes.Change) bool { return change.After == "eligible" })
+	return refusedStatuses[said] && !(deactivates && said == "revoked")
 }
 
 // numberedPlan is a plan and its place among the plans carried out.

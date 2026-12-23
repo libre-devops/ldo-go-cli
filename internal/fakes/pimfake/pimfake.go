@@ -201,8 +201,9 @@ type Sent struct {
 // for them, and Rules each area's role settings (a group's owners have those under
 // owners, when they are given any of their own). Fail answers every request whose path
 // holds a key with its reply. Answers is what the next requests that change something
-// come back with, in order (a status, or a whole httpfake.Reply), Provisioned once they
-// run out. A request the tenant does not know fails the test.
+// come back with, in order (a status, or a whole httpfake.Reply). Once they run out it is
+// Provisioned, or Revoked for a deactivation, as the service gives them. A request the
+// tenant does not know fails the test.
 type Tenant struct {
 	Eligible map[string][]Fields
 	Active   map[string][]Fields
@@ -279,6 +280,9 @@ func (t *Tenant) change(request *http.Request, azure bool) httpfake.Reply {
 	t.mu.Lock()
 	t.sent = append(t.sent, Sent{request.Method, path, body})
 	var answer any = "Provisioned"
+	if strings.Contains(strings.ToLower(string(data)), "selfdeactivate") {
+		answer = "Revoked"
+	}
 	if len(t.Answers) > 0 {
 		answer, t.Answers = t.Answers[0], t.Answers[1:]
 	}
