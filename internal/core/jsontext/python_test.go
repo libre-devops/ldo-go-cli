@@ -200,8 +200,8 @@ func compareParsed(t *testing.T, name, text string, repair bool, want pythonPars
 	switch {
 	case want.Crash != "":
 		// The Python raises what it does not mean to, and a person sees a traceback. A
-		// number JSON cannot hold is an error here; the rest (nesting too deep for
-		// CPython, a whole number too long for its int) the tests of each pin.
+		// number JSON cannot hold is an error here; the rest (a whole number too long for
+		// Python's int) its own tests pin.
 		if err == nil && strings.HasPrefix(want.Crash, "_Constant") {
 			t.Errorf("%s: the Python raises %s, and this read %v", name, want.Crash, typedAll(parsed.Documents))
 		}

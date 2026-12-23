@@ -55,6 +55,8 @@ is noted here too.
 - A ServiceNow error says why, as the instance does in its `detail` (an access control, or the
   business rule that refused a change), where it said only "Operation Failed". A refusal by a
   business rule gets its own hint, not the one for a missing role.
+- JSON nested more than 9,998 deep is said to be `Nested too deep to read`, at the start of
+  its document, as the Python `ldo` now says it.
 - The Defender table `DisruptionAndResponseEvents` has the columns Microsoft's reference now
   lists, read again on 2026-12-22: `DataSource` in place of `DataSources`, and `AlertId`,
   `ActionReason`, `FailureReason`, `AccountObjectId`, `ApplicationId`, `ApplicationObjectId` and

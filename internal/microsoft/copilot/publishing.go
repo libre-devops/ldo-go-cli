@@ -121,6 +121,9 @@ func packageManifest(files *bundle) (value.Object, error) {
 		return nil, errs.Inputf("%s: %s is not JSON: it is not UTF-8 text", path, appManifest)
 	}
 	document, err := jsontext.Loads(text)
+	if jsontext.TooDeep(err) {
+		return nil, errs.Inputf("%s: %s is nested too deep to read", path, appManifest)
+	}
 	if err != nil {
 		return nil, errs.Inputf("%s: %s is not JSON: %s", path, appManifest, err)
 	}

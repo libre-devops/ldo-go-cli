@@ -226,19 +226,19 @@ func zipped(t *testing.T, data string, change func(*zip.FileHeader)) string {
 }
 
 func TestAZipThatIsNotWhatItSaysIsRefused(t *testing.T) {
-	const wrongSum, wrongSize = "manifest.json does not match its checksum", "manifest.json is not the size it says it is"
+	const wrongSum, wrongSize = "Bad CRC-32 for file 'manifest.json'", "manifest.json is not the size it says it is"
 	for name, tc := range map[string]struct {
 		change func(*zip.FileHeader)
 		want   string
 	}{
 		"its sum":            {func(h *zip.FileHeader) { h.CRC32++ }, wrongSum},
 		"no sum":             {func(h *zip.FileHeader) { h.CRC32 = 0 }, wrongSum},
-		"longer than it is":  {func(h *zip.FileHeader) { h.UncompressedSize64 = 1 }, wrongSize},
+		"longer than it is":  {func(h *zip.FileHeader) { h.UncompressedSize64 = 1 }, wrongSum},
 		"shorter than it is": {func(h *zip.FileHeader) { h.UncompressedSize64 = 100 }, wrongSize},
-		"nothing in it":      {func(h *zip.FileHeader) { h.UncompressedSize64 = 0 }, wrongSize},
+		"nothing in it":      {func(h *zip.FileHeader) { h.UncompressedSize64 = 0 }, wrongSum},
 		"cut short":          {func(h *zip.FileHeader) { h.Method = zip.Deflate }, wrongSize},
-		"encrypted":          {func(h *zip.FileHeader) { h.Flags = encryptedFlag }, "manifest.json is encrypted"},
-		"another method":     {func(h *zip.FileHeader) { h.Method = 14 }, "manifest.json is compressed with method 14, which this does not read"},
+		"encrypted":          {func(h *zip.FileHeader) { h.Flags = encryptedFlag }, "File 'manifest.json' is encrypted, password required for extraction"},
+		"another method":     {func(h *zip.FileHeader) { h.Method = 14 }, "That compression method is not supported"},
 		"a name of no text":  {func(h *zip.FileHeader) { h.Name, h.Flags = "\xff.json", 0x800 }, "a file's name in it is not UTF-8"},
 	} {
 		path := zipped(t, "{}", tc.change)

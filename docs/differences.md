@@ -49,10 +49,10 @@ is below.
 - **Where the Python stops with a traceback, `ldo-go` answers.** A few inputs make the
   Python `ldo` fail with an error of Python's own rather than a message: `NaN` or `Infinity`
   run into a longer word (`NaNx`) under `json check` or `--repair`, a whole number of more
-  than 4,300 digits, JSON nested about 10,000 deep, a path whose item number is that long, a
-  merge or patch of a document nested about 1,000 deep, hundreds of `? ` in a row inside
-  YAML's `[ ]`, and input that is not UTF-8 on stdin. `ldo-go` reads what can be read (the
-  long number, the deep document) and gives an error with its place for the rest.
+  than 4,300 digits, a path whose item number is that long, a merge or patch of a document
+  nested about 1,000 deep, hundreds of `? ` in a row inside YAML's `[ ]`, and input that is
+  not UTF-8 on stdin. `ldo-go` reads what can be read (the long number, the deep document)
+  and gives an error with its place for the rest.
 - **Half a surrogate pair.** `"\ud800"` alone is not a character. Python keeps it and Go's
   text cannot, so it is read as U+FFFD, as Go's own JSON reader reads it, and two keys that
   differ only in such halves are one key.
@@ -120,11 +120,15 @@ is below.
 
 ## Copilot agents
 
-- **Where the Python stops with a traceback, `ldo-go` answers.** A zip that names a file in
-  bytes that are not UTF-8 is an error naming the zip, a link to nothing in a folder searched
-  is passed over, and a `--tables` file whose column type is a list is an error.
-- **Why a file cannot be read** is in each tool's own words, for a zip that is encrypted,
-  damaged or packed in a way neither reads, and for JSON nested too deep.
+- **Zips.** An encrypted or damaged one is refused as the Python refuses it, but the reason
+  names the file in it, where the Python gives its zip reader's own words. `ldo-go` also
+  refuses a file packed with bzip2 or LZMA, which the Python reads, one shorter than the zip
+  says it is, which the Python takes, and a file's name in bytes that are not UTF-8, which
+  stops the Python with a traceback.
+- **An address that cannot be read** (`https://[bad`) is a finding wherever a package names a
+  file. The Python passes over one in a plugin, or for a language's or a connector's file.
+- **A link to nothing** in a folder searched is passed over, and a `--tables` file whose
+  column type is a list is an error. The Python stops with a traceback at both.
 - **What is published is what was checked.** `copilot apps publish` reads the zip once,
   checks those bytes and sends them, and refuses a zip of more than 64 MB. The Python reads
   the file a second time to check it.

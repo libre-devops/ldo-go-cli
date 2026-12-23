@@ -383,9 +383,7 @@ func (c *appCheck) plugin(path string) {
 func (c *appCheck) namedFile(base, named string, where value.Path, missing string, file fileReport) {
 	found, inside := resolvePath(base, named)
 	switch {
-	case splitAddress(named).malformed:
-		file.fail(where, "missing-file", named+" is not a web address")
-	case !inside:
+	case !inside && !splitAddress(named).malformed:
 	case c.bundle.has(found):
 		c.referenced[found] = true
 	default:

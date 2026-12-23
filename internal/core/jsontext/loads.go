@@ -18,6 +18,13 @@ func (e *DecodeError) Error() string {
 	return fmt.Sprintf("%s: line %d column %d (char %d)", e.Message, e.Line, e.Column, e.Char)
 }
 
+// TooDeep reports whether err is of text nested deeper than Python reads, for the callers
+// whose Python words that another way.
+func TooDeep(err error) bool {
+	var failed *DecodeError
+	return errors.As(err, &failed) && failed.Message == tooDeep
+}
+
 // Loads is the one value text holds, read as Python's json.loads reads it: an object
 // keeps its keys in order (one given twice stays where it first stood and holds what it
 // was last given), a whole number is a json.Number and any other a float64, and NaN,

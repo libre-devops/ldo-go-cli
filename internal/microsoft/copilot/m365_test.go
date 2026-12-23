@@ -128,7 +128,7 @@ func TestJSONThatIsNoObjectOrIsNestedTooDeepFails(t *testing.T) {
 	plugged := copilotfake.Package().With(agentWith(t, "[{id: hunts, file: plugin.json}]", "actions")).With(copilotfake.Files{"plugin.json": copilotfake.Plugin, "openapi.yaml": "openapi: 3.0.0\n"})
 	deep := strings.Repeat("[", 100_000)
 	for text, want := range map[string]string{"[]": "it does not hold a JSON object", "null": "it does not hold a JSON object",
-		deep: "it is not JSON: Nested more than ", `{"version": ` + deep: "it is not JSON: Nested more than "} {
+		deep: "it is not JSON this reads: it is nested too deep", `{"version": ` + deep: "it is not JSON this reads: it is nested too deep"} {
 		for _, name := range []string{"manifest.json", "declarativeAgent.json", "plugin.json"} {
 			path := folderOf(t, "app", plugged.With(copilotfake.Files{name: text}))
 			failed := []Finding{}
@@ -137,14 +137,14 @@ func TestJSONThatIsNoObjectOrIsNestedTooDeepFails(t *testing.T) {
 					failed = append(failed, one)
 				}
 			}
-			if len(failed) != 1 || failed[0].Rule != "parse" || failed[0].File != filepath.Join(path, name) || !strings.HasPrefix(failed[0].Message, want) {
+			if len(failed) != 1 || failed[0].Rule != "parse" || failed[0].File != filepath.Join(path, name) || failed[0].Message != want {
 				t.Errorf("%.20s in %s: %+v", text, name, failed)
 			}
 		}
 	}
 	for _, text := range []string{deep, `{"id": ` + deep} {
 		path := zipOf(t, "app.zip", copilotfake.Files{"manifest.json": text})
-		if _, err := ReadPackage(path); err == nil || !strings.HasPrefix(err.Error(), path+": manifest.json is not JSON: Nested more than ") {
+		if _, err := ReadPackage(path); err == nil || err.Error() != path+": manifest.json is nested too deep to read" {
 			t.Errorf("to publish: %v", err)
 		}
 	}

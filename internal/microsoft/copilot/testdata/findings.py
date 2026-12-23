@@ -4,9 +4,9 @@ tests folder on the path for the agents to start from (fakes/copilot.py):
 
     PYTHONPATH=../ldo-cli/tests ../ldo-cli/.venv/bin/python findings.py [OUT] [SEED] [HOW MANY]
 
-A case the Python fails on with a traceback is left out, and said. So is one with something
-that is not a map before a map in a list of capabilities, agent definitions or inputs: the
-Python counts the maps alone, and gives the wrong item's number.
+A case the Python fails on with a traceback is left out, and said. So is a plugin that names
+a file by an address that cannot be read (https://[bad), and an app manifest that names a
+language's or a connector's so: the Go fails those, and the Python passes over them.
 """
 
 import base64
@@ -30,6 +30,7 @@ SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 20
 MANY = int(sys.argv[3]) if len(sys.argv) > 3 else 1000
 rng = random.Random(SEED)
 
+UNREADABLE = ["https://[bad", "https://1]/a", "https://[1.2.3.4]"]
 ODD = [
     None, "", " ", "x", "a b", "a.b", 0, 1, -1, 1.5, True, False, [], {}, [1], ["x"], [None], {"a": 1}, "LDO.TriageAgent",
     "LDO.TriageAgent.Nothing", "Other.Skill", "RecentSignIns", "\u00a0", "caf\u00e9", "it's", 'say "x"', "back\\slash", "a\nb", "\u200bx",
@@ -50,10 +51,11 @@ WORTH = {
     "name": ["WebSearch", "OneDriveAndSharePoint", "GraphConnectors", "Email", "People", "TeamsMessages", "Meetings", "Dataverse", "EmbeddedKnowledge",
              "ScenarioModels", "CodeInterpreter", "write-hunts", "Write-Hunts", "-x", "x--y", "a" * 65],
     "url": ["https://example.com/a/b", "https://example.com/a/b/c", "https://example.com/a?q=1", "openapi.yaml", "./openapi.yaml", "../openapi.yaml",
-            "sub//openapi.yaml", "/openapi.yaml", "a\\b.yaml", "HTTP:x", "1x:y", "//host/a/b/c", "https://example.com/a#b/c/d?e", " https://example.com/a/b/c"],
-    "file": ["declarativeAgent.json", "./declarativeAgent.json", "../declarativeAgent.json", "plugin.json", "color.png", "", ".", "nothing.json", "a/../plugin.json"],
-    "color": ["outline.png", "color.png", "./color.png", "x.png", "manifest.json", "https://example.com/x.png"], "outline": ["color.png", "plain.png"],
-    "folder": ["skills/write-hunts", "skills/write-hunts/", "./skills/write-hunts", "skills\\write-hunts", "../skills", "/skills", "skills", "nothing", "."],
+            "sub//openapi.yaml", "/openapi.yaml", "a\\b.yaml", "HTTP:x", "1x:y", "//host/a/b/c", "https://example.com/a#b/c/d?e", " https://example.com/a/b/c",
+            *UNREADABLE, "https://[::1]:80/a/b/c"],
+    "file": [UNREADABLE[0], "declarativeAgent.json", "./declarativeAgent.json", "../declarativeAgent.json", "plugin.json", "color.png", "", ".", "nothing.json", "a/../plugin.json"],
+    "color": [UNREADABLE[0], "outline.png", "color.png", "./color.png", "x.png", "manifest.json", "https://example.com/x.png"], "outline": ["color.png", "plain.png"],
+    "folder": [UNREADABLE[0], "skills/write-hunts", "skills/write-hunts/", "./skills/write-hunts", "skills\\write-hunts", "../skills", "/skills", "skills", "nothing", "."],
     "manifestVersion": ["1.18", "1.5", "0.9", "v1.18", "1.32", "2.0", "devPreview", "1.19.0", *schemas.versions(schemas.APP_MANIFEST)],
     "schema_version": ["v2.1", "v2.2", "v2.3", "v2.4", "v2.0", "v3.1", "2.4", "v2"], "version": ["v1.6", "v1.7", "v1.8", "v1.9", "v1.5", "v2.0", "1.9", "v1", "1.0.0"],
     "SupportedAuthTypes": [["None"], ["APIKey"], ["ApiKey", "AAD"], ["Wrong"], "None"], "Type": ["APIKey", "AAD", "Nope"], "type": ["CopilotAgent", "SentinelLake", "Other"],
@@ -118,6 +120,11 @@ def app_package():
     """An app package's files, its manifest, agent and plugin each perhaps broken."""
     agent = made.agent(rng.choice(["v1.6", "v1.7", "v1.8", "v1.9", "v1.9"]))
     agent["capabilities"] = [{"name": name} for name in rng.sample(WORTH["name"][:11], rng.randint(0, 3))] or agent["capabilities"]
+    if rng.random() < 0.3:
+        sites = [{"url": address} for address in rng.sample(WORTH["url"], 3)]
+        agent["capabilities"].insert(0, {"name": "WebSearch", "sites": rng.sample([*sites, "x", None], 4)})
+    if rng.random() < 0.2:
+        agent["capabilities"].insert(rng.randint(0, 1), rng.choice(["x", None, 1]))
     files = {"color.png": ["png", 192, 192, True], "outline.png": ["png", 32, 32, True]}
     if rng.random() < 0.6:
         agent["actions"] = [{"id": "hunts", "file": "plugin.json"}]
@@ -153,6 +160,8 @@ def app_package():
             files[name] = "x"
     elif roll < 0.33:
         files["declarativeAgent.json"] = rng.choice(["{", "", "nul", '{"a": 1,}', "\ufeff{}", '{"version": "v1.9", "version": "v1.6"}'])
+    elif roll < 0.38:
+        files[rng.choice([name for name in ("manifest.json", "declarativeAgent.json", "plugin.json") if name in files])] = rng.choice(["[]", "null", '"x"', "1"])
     return files
 
 
@@ -192,6 +201,8 @@ def case():
         listing = {"manifest": [{"id": "triage-agent", "description": "Triages.", "type": "CopilotAgent"}], "schema": {"version": "1.0.0"}}
         files = {"PackageManifest.yaml": dumped(broken(listing, rng.choice([0, 1, 1, 2])), "x.yaml"),
                  "agent/AgentManifest.yaml": dumped(security_copilot(), "x.yaml"), "agent/openapispec_1.yaml": "openapi: 3.0.0\n"}
+        if rng.random() < 0.1:
+            files["PackageManifest.yaml"] = rng.choice(["null\n", "", "- a\n", "x\n", "# nothing\n"])
         if rng.random() < 0.2:
             files[rng.choice(["__MACOSX/x", ".hidden", "other/AgentManifest.yaml"])] = "a: 1\n"
         return rng.choice(["zip", "folder"]), files
@@ -202,27 +213,25 @@ def case():
         ("declarativeAgent.json", made.agent()), ("plugin.json", made.plugin()), ("app.json", made.manifest()), ("x.txt", {}), ("x.json", {"a": 1}), ("x.yaml", [1]),
     ])
     if rng.random() < 0.1:
-        return "file", {name: rng.choice(["{", "", "a: [", "a: 1\n---\nb: 2\n", "\ufeff{}"])}
+        return "file", {name: rng.choice(["{", "", "a: [", "a: 1\n---\nb: 2\n", "\ufeff{}", "[]", "null"])}
     if rng.random() < 0.2:
         return "zip", {"inside/manifest.json": "{}", "inside/x": "x"} if rng.random() < 0.5 else {"x": "x"}
     return "file", {name: dumped(broken(document, rng.choice([0, 1, 2])), name)}
 
 
-def miscounted(files):
-    """Whether the Python numbers an item wrongly in one of the files."""
-    for name, held in files.items():
-        if not isinstance(held, str) or not name.endswith((".json", ".yaml", ".yml")):
+def passed_over(files):
+    """Whether a file names another by an address that cannot be read, in one of the places
+    where the Python says nothing of it."""
+    for name in ("plugin.json", "manifest.json"):
+        text = files.get(name, "")
+        if not any(address in text for address in UNREADABLE):
             continue
-        try:
-            document = yaml.safe_load(held)
-        except (yaml.YAMLError, ValueError):
-            continue
-        for holder, key in places(document):
-            items = holder[key]
-            if key in ("capabilities", "AgentDefinitions", "Inputs") and isinstance(items, list):
-                kinds = [isinstance(item, dict) for item in items]
-                if kinds != sorted(kinds, reverse=True):
-                    return True
+        if name == "plugin.json":
+            return True
+        manifest = json.loads(text)
+        named = json.dumps([manifest.get("agentConnectors"), manifest.get("localizationInfo")]) if isinstance(manifest, dict) else ""
+        if any(address in named for address in UNREADABLE):
+            return True
     return False
 
 
@@ -241,7 +250,7 @@ def write(root, kind, files):
 cases, crashes, rules = [], collections.Counter(), collections.Counter()
 while len(cases) < MANY:
     kind, files = case()
-    if miscounted(files):
+    if passed_over(files):
         continue
     store = rng.random() < 0.5
     entry = {"kind": kind, "store": store, "files": files}

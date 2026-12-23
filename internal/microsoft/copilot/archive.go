@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // maxUnpacked is the most a zip's files may come to between them: four of the biggest files
@@ -114,15 +115,16 @@ func notZip(err error) error {
 	return err
 }
 
-// unpacked is one file's data: an error when it is encrypted, compressed in a way this does
-// not read, or not what the zip says it is.
+// unpacked is one file's data: an error, in the Python's words where it has any fit to show,
+// when it is encrypted, compressed in a way this does not read, or not what the zip says
+// it is.
 func unpacked(entry *zip.File, name string) ([]byte, error) {
 	if entry.Flags&encryptedFlag != 0 {
-		return nil, errs.Inputf("%s is encrypted", name)
+		return nil, errs.Inputf("File %s is encrypted, password required for extraction", util.PythonRepr(name))
 	}
 	reader, err := entry.Open()
 	if errors.Is(err, zip.ErrAlgorithm) {
-		return nil, errs.Inputf("%s is compressed with method %d, which this does not read", name, entry.Method)
+		return nil, errs.Inputf("That compression method is not supported")
 	}
 	if err != nil {
 		return nil, errs.Inputf("%s cannot be unpacked", name)
@@ -131,19 +133,17 @@ func unpacked(entry *zip.File, name string) ([]byte, error) {
 	size := int(entry.UncompressedSize64) // no more than maxFile
 	data := make([]byte, size+1)
 	held, err := io.ReadFull(reader, data)
+	ended := errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
 	switch {
-	case errors.Is(err, zip.ErrChecksum):
-		return nil, errs.Inputf("%s does not match its checksum", name)
-	case held != size, errors.Is(err, zip.ErrFormat):
-		if err == nil || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, zip.ErrFormat) {
-			return nil, errs.Inputf("%s is not the size it says it is", name)
-		}
-		return nil, errs.Inputf("%s cannot be unpacked", name)
+	case ended && held < size:
+		return nil, errs.Inputf("%s is not the size it says it is", name)
 	// The reader takes a sum of 0 for one not given, and passes the file.
-	case crc32.ChecksumIEEE(data[:size]) != entry.CRC32:
-		return nil, errs.Inputf("%s does not match its checksum", name)
+	case ended && crc32.ChecksumIEEE(data[:size]) == entry.CRC32:
+		return data[:size:size], nil
+	case ended, err == nil, errors.Is(err, zip.ErrChecksum), errors.Is(err, zip.ErrFormat):
+		return nil, errs.Inputf("Bad CRC-32 for file %s", util.PythonRepr(name))
 	}
-	return data[:size:size], nil
+	return nil, errs.Inputf("%s cannot be unpacked", name)
 }
 
 // entryName is a file's name in a zip: UTF-8, or the character set zips had before it (code

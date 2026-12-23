@@ -47,11 +47,9 @@ internal/core/          vendor-neutral: errs, config, brand, httpx, network and 
 internal/microsoft/     the shared Microsoft layer: clouds, profiles, tokens, API clients;
                         identity and azcli are its helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, ...
-deactivate a role of the signed-in user's own, `copilot apps publish --write`, which
-publishes an app package to the organisation's catalog, `snow sir raise --write`, which
-raises a ServiceNow security incident, `terraform sort` and `docs`, which change a module's
-own files (`--check` only reads), and `logicapp export`, which writes files. Never add a
-command that changes a tenant or an instance without being asked.
+internal/microsoft/devices/  a composite, using entra, xdr and intune
+internal/microsoft/copilot/  a composite, using detections (its Kusto emulator tests)
+internal/servicenow/    the ServiceNow vendor, with instance/ and securityincidents/ on it
 internal/atlassian/     the Atlassian vendor, with jira/ and confluence/ on it
 internal/terraform/     modules as files: the HCL splitter and the tools, with sort/ and docs/
 internal/cli/           the ldo-go command: parses, calls a client, renders. No logic here.

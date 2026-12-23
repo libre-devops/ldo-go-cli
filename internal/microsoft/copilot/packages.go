@@ -335,6 +335,9 @@ func kindOf(document any) kind {
 func load(name, text string) (any, error) {
 	if strings.HasSuffix(name, ".json") {
 		document, err := jsontext.Loads(text)
+		if jsontext.TooDeep(err) {
+			return nil, errs.Inputf("it is not JSON this reads: it is nested too deep")
+		}
 		if err != nil {
 			return nil, errs.Inputf("it is not JSON: %s", err)
 		}
