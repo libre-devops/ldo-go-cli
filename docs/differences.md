@@ -123,6 +123,8 @@ is below.
 - **Where the Python stops with a traceback, `ldo-go` answers.** A zip that names a file in
   bytes that are not UTF-8 is an error naming the zip, a link to nothing in a folder searched
   is passed over, and a `--tables` file whose column type is a list is an error.
+- **Why a file cannot be read** is in each tool's own words, for a zip that is encrypted,
+  damaged or packed in a way neither reads, and for JSON nested too deep.
 - **What is published is what was checked.** `copilot apps publish` reads the zip once,
   checks those bytes and sends them, and refuses a zip of more than 64 MB. The Python reads
   the file a second time to check it.

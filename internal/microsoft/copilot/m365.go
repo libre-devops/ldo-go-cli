@@ -323,7 +323,7 @@ func checkWebSearch(agent value.Object, file fileReport) {
 			where := value.Path{"capabilities", number, "sites", siteNumber, "url"}
 			parts := splitAddress(address)
 			if parts.malformed {
-				file.fail(where, "agent-web-search", "is not an address that can be read")
+				file.fail(where, "agent-web-search", "is not a web address")
 				continue
 			}
 			if parts.query != "" {
@@ -384,7 +384,7 @@ func (c *appCheck) namedFile(base, named string, where value.Path, missing strin
 	found, inside := resolvePath(base, named)
 	switch {
 	case splitAddress(named).malformed:
-		file.fail(where, "missing-file", named+" is not an address that can be read")
+		file.fail(where, "missing-file", named+" is not a web address")
 	case !inside:
 	case c.bundle.has(found):
 		c.referenced[found] = true

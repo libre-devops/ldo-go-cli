@@ -119,6 +119,11 @@ func (b *bundle) has(path string) bool {
 	return known
 }
 
+// tooBig reports whether the package has a file path that was too big to read.
+func (b *bundle) tooBig(path string) bool {
+	return !b.has(path) && slices.ContainsFunc(b.skipped, func(big skipped) bool { return big.path == path })
+}
+
 // data is the file path's bytes, and nothing when the package has no such file.
 func (b *bundle) data(path string) []byte {
 	if index, known := b.at[path]; known {
@@ -129,7 +134,7 @@ func (b *bundle) data(path string) []byte {
 
 // text is the file path as text: an Input error when it is too big to read, or not UTF-8.
 func (b *bundle) text(path string) (string, error) {
-	if !b.has(path) && slices.ContainsFunc(b.skipped, func(big skipped) bool { return big.path == path }) {
+	if b.tooBig(path) {
 		return "", errs.Inputf("%s is too big to check", b.name(path))
 	}
 	text, isText := textOf(b.data(path))

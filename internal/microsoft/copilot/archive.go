@@ -50,10 +50,11 @@ func badZip(path string, err error) error {
 	return errs.Inputf("%s cannot be read as a zip: %s", path, err)
 }
 
-// zipTarget is a zip's files as the package the file at its root says it is.
+// zipTarget is a zip's files as the package the file at its root says it is, one too big to
+// read included.
 func zipTarget(found *bundle) target {
 	for _, marker := range markers {
-		if found.has(marker.file) {
+		if found.has(marker.file) || found.tooBig(marker.file) {
 			return target{kind: marker.kind, bundle: found}
 		}
 	}

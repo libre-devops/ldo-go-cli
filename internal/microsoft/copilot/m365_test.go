@@ -161,7 +161,7 @@ func TestAnAddressThatCannotBeReadIsAFinding(t *testing.T) {
 	}
 	sayPlaces(t, "sites", placesOf(found), []place{{Fail, "agent-web-search", "$.capabilities[1].sites[1].url"}, {Fail, "agent-web-search", "$.capabilities[1].sites[3].url"}})
 	for _, one := range found {
-		if one.Message != "is not an address that can be read" {
+		if one.Message != "is not a web address" {
 			t.Errorf("said %q", one.Message)
 		}
 	}

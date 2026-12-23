@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -263,10 +264,9 @@ func TestAPackagesOwnManifestTooBigToReadIsSaidToBe(t *testing.T) {
 	lowered(t, &maxFile, 10)
 	for name, files := range map[string]copilotfake.Files{appManifest: copilotfake.Package(), storeManifest: storePackageFiles()} {
 		folder, archive := folderOf(t, "app", files), zipOf(t, "app.zip", files)
-		// The kind of a package is told by a file that was read, so the zip's is not known.
-		for path, want := range map[string]string{folder: filepath.Join(folder, name) + " is too big to check", archive: "is not an app package"} {
+		for path, named := range map[string]string{folder: filepath.Join(folder, name), archive: archive + "!" + name} {
 			found := validated(t, false, path)
-			if len(found) == 0 || found[0].Level != Fail || !strings.HasPrefix(found[0].Message, want) {
+			if len(found) == 0 || !slices.Contains(found, Finding{File: named, Level: Fail, Rule: "parse", Message: named + " is too big to check"}) {
 				t.Errorf("%s in %s: %+v", name, path, found)
 			}
 		}

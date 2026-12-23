@@ -109,10 +109,8 @@ func readPackageFile(path string) ([]byte, error) {
 // packageManifest is the manifest.json at the root of a zip.
 func packageManifest(files *bundle) (value.Object, error) {
 	path := files.shown
-	for _, big := range files.skipped {
-		if big.path == appManifest {
-			return nil, errs.Inputf("%s: %s is too big to read", path, appManifest)
-		}
+	if files.tooBig(appManifest) {
+		return nil, errs.Inputf("%s: %s is too big to read", path, appManifest)
 	}
 	if !files.has(appManifest) {
 		return nil, errs.Inputf("%s has no %s at its root", path, appManifest).
