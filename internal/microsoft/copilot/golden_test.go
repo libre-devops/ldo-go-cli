@@ -47,8 +47,19 @@ func brokenAgents(t *testing.T, path string) []brokenAgent {
 	return held.Cases
 }
 
-// namesClash reports whether two of the agent's files differ in case alone, which a folder on
-// Windows holds one of.
+// ignoresCase reports whether a folder here takes "Z" and "z" for one file, as Windows and macOS
+// do unless told otherwise.
+func ignoresCase(t *testing.T) bool {
+	t.Helper()
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "z"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := os.Stat(filepath.Join(folder, "Z"))
+	return err == nil
+}
+
+// namesClash reports whether two of the agent's files differ in case alone.
 func (b brokenAgent) namesClash() bool {
 	seen := map[string]bool{}
 	for name := range b.Files {
@@ -103,8 +114,9 @@ var pathWritten = regexp.MustCompile(`ROOT[^\s:!]*`)
 func compareAgents(t *testing.T, agents []brokenAgent) {
 	t.Helper()
 	wrong := 0
+	oneCase := ignoresCase(t)
 	for index, agent := range agents {
-		if runtime.GOOS == "windows" && agent.Kind == "folder" && agent.namesClash() {
+		if oneCase && agent.Kind == "folder" && agent.namesClash() {
 			continue
 		}
 		folder := t.TempDir()
