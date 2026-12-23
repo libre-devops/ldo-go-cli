@@ -28,15 +28,21 @@ In scope:
 - ServiceNow sign-in (`internal/servicenow`): any way for a password, client secret or
   token to be logged, printed without `--raw`, or sent to a host other than the profile's
   instance; for the browser sign-in to accept an address from another sign-in (its `state`
-  and PKCE checks); and for a kept sign-in to be used for another instance or profile.
+  and PKCE checks), or the `sdk` sign-in a code from one (its PKCE check); for a public
+  client's or the `sdk` sign-in to send a client secret; and for a kept sign-in to be used
+  for another instance, application or profile. The `snow` commands only read, apart from
+  `snow sir raise` with `--write`, which makes one security incident and changes nothing
+  else.
 - The HTTP client (`internal/core/httpx`), including its host pinning for next links,
   redirect handling and TLS verification, and the network rules (`internal/core/network`):
   the proxy, `no_proxy`, the certificates, and the bundle written for the Azure CLI.
 - Commands that write (`planner add-news` and `add-rollup`; `xdr incidents assign`,
   `status`, `classify`, `close`, `comment` and `tag`; `jira assign`, `transition`, `label`
-  and `comment`; `pim activate` and `deactivate`): any way for one to change anything
-  without `--write`, or for an incident, Jira or PIM command to change more in one run than
-  `--max-changes` allows.
+  and `comment`; `pim activate` and `deactivate`; `snow sir raise`): any way for one to
+  change anything without `--write`, or for an incident, Jira or PIM command to change more
+  in one run than `--max-changes` allows; and any way for `snow sir raise` to make more than
+  one security incident in a run, or a second while one with the same short description is
+  open.
 - PIM: any way for `pim activate` or `deactivate` to act for anyone but whoever is signed
   in, to send anything but the request that activates or deactivates a role they are
   eligible for, or to send it twice; and any way for any `pim` command to assign a role,

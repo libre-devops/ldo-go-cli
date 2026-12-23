@@ -234,7 +234,7 @@ func TestAWrongClientSecretOrPasswordIsExplained(t *testing.T) {
 	if _, err := oauth.GetToken(ctx, "", ""); err == nil || !strings.Contains(errs.As(err).Hint, "username and password") {
 		t.Error(err)
 	}
-	if hint := grantHint("HTTP 500: busy"); !strings.Contains(hint, "is active") {
+	if hint := grantHint("HTTP 500: busy", OAuthApp{}); !strings.Contains(hint, "is active") {
 		t.Error(hint)
 	}
 }
@@ -317,10 +317,11 @@ func TestTheFactorySaysWhatIsMissing(t *testing.T) {
 		{func(p *Profile) { p.Auth = "basic" }, map[string]string{"SNOW_INSTANCE_PASSWORD": "x"}, "has no username"},
 		{func(p *Profile) { p.Auth, p.Username = "basic", "ana" }, nil, "needs a password"},
 		{nil, nil, "has no OAuth client id"},
+		{nil, nil, `Or sign_in = "sdk"`},
 		{func(p *Profile) { p.ClientID, p.SignIn = "c", "password" }, nil, "has no username"},
 	} {
 		_, err := CredentialFor(profile(test.change), CredentialOptions{Getenv: environment(test.env), Store: tokenstore.NewMemory()})
-		if !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), test.message) {
+		if !errs.Is(err, errs.Auth) || !strings.Contains(err.Error()+" "+errs.As(err).Hint, test.message) {
 			t.Errorf("%s: %v", test.message, err)
 		}
 	}
@@ -381,5 +382,201 @@ func TestTheCredentialNeedsAClientIDAndAUsernameForThePasswordGrant(t *testing.T
 	app.Instance = "http://dev12345.service-now.com"
 	if _, err := NewOAuth(app, OAuthOptions{Key: key}); err == nil {
 		t.Error("plain http was taken")
+	}
+}
+
+// Signing in through the ServiceNow SDK's application, and public clients.
+
+// person signs in for a profile: what they were shown, asked and answer with.
+type person struct {
+	shown, asked, opened []string
+	answer               func(link string) (string, error)
+}
+
+func (p *person) ask(question string, hide bool) (string, error) {
+	p.asked = append(p.asked, fmt.Sprintf("%s %v", question, hide))
+	return p.answer(authorizeLink.FindString(p.shown[len(p.shown)-1]))
+}
+
+// signingIn is the credential for profile, whose person answers with answer.
+func signingIn(t *testing.T, instance *snowfake.Fake, of Profile, answer func(string) (string, error), opts CredentialOptions) (*OAuth, *person, *httpfake.Transport) {
+	t.Helper()
+	client, transport := httpfake.Client(instance.Handler)
+	signer := &person{answer: answer}
+	opts.HTTPClient, opts.Ask = client, signer.ask
+	opts.Notify = func(text string) { signer.shown = append(signer.shown, text) }
+	opts.OpenBrowser = func(link string) error { signer.opened = append(signer.opened, link); return nil }
+	if opts.HasBrowser == nil {
+		opts.HasBrowser = func() bool { return false }
+	}
+	if opts.Getenv == nil {
+		opts.Getenv = environment(nil)
+	}
+	if opts.Store == nil {
+		opts.Store = tokenstore.NewMemory()
+	}
+	made, err := CredentialFor(of, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return made.(*OAuth), signer, transport
+}
+
+func approve(instance *snowfake.Fake) func(string) (string, error) {
+	return func(link string) (string, error) { return instance.Approve(link, false) }
+}
+
+func always(text string) func(string) (string, error) {
+	return func(string) (string, error) { return text, nil }
+}
+
+func lastForm(t *testing.T, transport *httpfake.Transport) url.Values {
+	t.Helper()
+	seen := transport.Seen()
+	form, err := url.ParseQuery(seen[len(seen)-1].Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return form
+}
+
+var (
+	sdkProfile    = profile(func(p *Profile) { p.SignIn = "sdk" })
+	publicProfile = profile(func(p *Profile) { p.ClientID, p.PublicClient = snowfake.PublicClientID, true })
+)
+
+func TestTheSDKSignInUsesTheInstancesOwnApplicationAndTheShownCode(t *testing.T) {
+	if SDKClientID != snowfake.SDKClientID {
+		t.Fatal("the fake's application is not the SDK's")
+	}
+	instance := snowfake.New()
+	store := tokenstore.NewMemory()
+	// A client id and secret in the environment are for another profile: never sent.
+	env := environment(map[string]string{"SNOW_CLIENT_ID": "stale", "SNOW_CLIENT_SECRET": "stale"})
+	oauth, signer, transport := signingIn(t, instance, sdkProfile, instance.ShownCode, CredentialOptions{Getenv: env, Store: store})
+	token, err := oauth.GetToken(ctx, "", "")
+	if err != nil || !instance.Issued(token.Token) {
+		t.Fatal(err)
+	}
+	links := instance.Authorised()
+	link := links[len(links)-1]
+	if scope, sent := link["scope"]; link.Get("client_id") != SDKClientID || link.Get("redirect_uri") != SDKRedirectURI || !sent || scope[0] != "" {
+		t.Error(link)
+	}
+	exchange := lastForm(t, transport)
+	if _, secret := exchange["client_secret"]; secret || exchange.Get("client_id") != SDKClientID || exchange.Get("redirect_uri") != SDKRedirectURI {
+		t.Error(exchange)
+	}
+	if strings.Join(signer.asked, "|") != "The code the page shows true" || !strings.Contains(signer.shown[0], SDKRole) {
+		t.Error(signer.asked, signer.shown)
+	}
+	name := "servicenow|dev12345.service-now.com|" + SDKClientID + "|dev"
+	if kept, found, _ := store.Load(name); !found || strings.Contains(kept, "client_secret") {
+		t.Error(kept)
+	}
+	// The kept sign-in refreshes without a secret, and without asking.
+	again, signer, transport := signingIn(t, instance, sdkProfile, instance.ShownCode, CredentialOptions{Store: store})
+	if token, err := again.GetToken(ctx, "", ""); err != nil || !instance.Issued(token.Token) {
+		t.Fatal(err)
+	}
+	refresh := lastForm(t, transport)
+	if _, secret := refresh["client_secret"]; secret || refresh.Get("grant_type") != "refresh_token" || len(signer.asked) != 0 {
+		t.Error(refresh, signer.asked)
+	}
+}
+
+func TestTheSDKSignInAlsoTakesThePagesWholeAddress(t *testing.T) {
+	instance := snowfake.New()
+	oauth, _, _ := signingIn(t, instance, sdkProfile, approve(instance), CredentialOptions{})
+	if token, err := oauth.GetToken(ctx, "", ""); err != nil || !instance.Issued(token.Token) {
+		t.Fatal(err)
+	}
+}
+
+func TestABadPasteIntoTheSDKSignInFails(t *testing.T) {
+	for name, test := range map[string]struct{ answer, message string }{
+		"garbage":      {"not a code at all", "not the code from the sign-in page"},
+		"too long":     {strings.Repeat("a", 2049), "not the code from the sign-in page"},
+		"nothing":      {"", "not the code from the sign-in page"},
+		"forged":       {SDKRedirectURI + "?code=abcdefgh&state=forged", "state does not match"},
+		"refused":      {SDKRedirectURI + "?error=access_denied", "sign-in failed: access_denied"},
+		"unknown code": {"abcdefgh1234", "invalid_grant"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			oauth, _, _ := signingIn(t, snowfake.New(), sdkProfile, always(test.answer), CredentialOptions{})
+			if _, err := oauth.GetToken(ctx, "", ""); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), test.message) {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+func TestABadPasteSaysWhichRoleThePageNeedsAndNotWhatWasPasted(t *testing.T) {
+	oauth, _, _ := signingIn(t, snowfake.New(), sdkProfile, always("no code"), CredentialOptions{})
+	_, err := oauth.GetToken(ctx, "", "")
+	if err == nil || !strings.Contains(errs.As(err).Hint, SDKRole) || strings.Contains(err.Error(), "no code") {
+		t.Error(err)
+	}
+}
+
+func TestAnInstanceWithoutTheSDKApplicationIsExplained(t *testing.T) {
+	instance := snowfake.New()
+	instance.NoSDK = true
+	oauth, _, _ := signingIn(t, instance, sdkProfile, instance.ShownCode, CredentialOptions{})
+	if _, err := oauth.GetToken(ctx, "", ""); err == nil || !strings.Contains(errs.As(err).Hint, "no active ServiceNow SDK application") {
+		t.Error(err)
+	}
+}
+
+func TestAPublicClientSignsInWithoutASecret(t *testing.T) {
+	instance := snowfake.New()
+	store := tokenstore.NewMemory()
+	env := environment(map[string]string{"SNOW_CLIENT_SECRET": "for-another-profile"})
+	oauth, signer, transport := signingIn(t, instance, publicProfile, approve(instance), CredentialOptions{Getenv: env, Store: store})
+	if token, err := oauth.GetToken(ctx, "", ""); err != nil || !instance.Issued(token.Token) {
+		t.Fatal(err)
+	}
+	if _, secret := lastForm(t, transport)["client_secret"]; secret || oauth.App.ClientSecret != "" {
+		t.Error("a public client sent a secret")
+	}
+	if strings.Join(signer.asked, "|") != "The address you landed on false" {
+		t.Error(signer.asked)
+	}
+	if _, sent := instance.Authorised()[0]["scope"]; sent {
+		t.Error("a scope nobody asked for was sent")
+	}
+	if kept, found, _ := store.Load(oauth.opts.Key); !found || strings.Contains(kept, "client_secret") {
+		t.Error(kept)
+	}
+}
+
+func TestAPublicClientTheInstanceDoesNotKnowIsExplained(t *testing.T) {
+	instance := snowfake.New()
+	// ClientID is a confidential entry, so without its secret the instance refuses it.
+	confidential := profile(func(p *Profile) { p.ClientID, p.PublicClient = snowfake.ClientID, true })
+	oauth, _, _ := signingIn(t, instance, confidential, approve(instance), CredentialOptions{})
+	if _, err := oauth.GetToken(ctx, "", ""); err == nil || !strings.Contains(errs.As(err).Hint, "is a public client") {
+		t.Error(err)
+	}
+}
+
+func TestTheLinkOpensInABrowserWhenThereIsOne(t *testing.T) {
+	instance := snowfake.New()
+	for name, test := range map[string]struct {
+		profile Profile
+		answer  func(string) (string, error)
+	}{
+		"sdk":     {sdkProfile, instance.ShownCode},
+		"browser": {publicProfile, approve(instance)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			oauth, signer, _ := signingIn(t, instance, test.profile, test.answer, CredentialOptions{HasBrowser: func() bool { return true }})
+			if token, err := oauth.GetToken(ctx, "", ""); err != nil || !instance.Issued(token.Token) {
+				t.Fatal(err)
+			}
+			if len(signer.opened) != 1 || !strings.Contains(signer.opened[0], "/oauth_auth.do?") {
+				t.Error(signer.opened)
+			}
+		})
 	}
 }

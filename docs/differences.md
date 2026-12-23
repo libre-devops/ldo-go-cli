@@ -142,9 +142,9 @@ thousands of generated inputs each, and the cases both tools share
 ## Commands that write
 
 `xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag`, `jira assign`,
-`transition`, `label` and `comment`, and `pim activate` and `deactivate` plan, refuse, send
-and report as the Python's do: the same table, notes, warnings, exit codes and requests, and
-the incident commands pass the cases both tools share. What differs:
+`transition`, `label` and `comment`, `pim activate` and `deactivate`, and `snow sir raise` plan,
+refuse, send and report as the Python's do: the same table, notes, warnings, exit codes and
+requests, and the incident commands pass the cases both tools share. What differs:
 
 - **An option a command needs.** One left out is refused as `invalid value for --to: --to is
   required`, where Typer says `Missing option '--to'`, and `give one of --to, --me or
@@ -165,6 +165,11 @@ the incident commands pass the cases both tools share. What differs:
   object id: "..."`, and the reason a scope is no Azure scope), and `--for` in another
   script's digits (`²h`) is refused as a duration that cannot be read, where the Python says
   it has no unit.
+- **ServiceNow.** Two values the Python asks the instance about are refused here first. One
+  that starts `javascript:` in a short description or a name: an instance runs it as a script
+  rather than looking for it. And an empty name (`-s assigned_to=`), which would find the one
+  person who has no email. A table a reference points into that cannot be read is said to be
+  missing without the Python's hint that Security Incident Response is not installed.
 
 ## Logs
 

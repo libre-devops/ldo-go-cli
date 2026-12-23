@@ -25,6 +25,10 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `planner add-news --write`, `add-rollup --write` | Graph | `Tasks.ReadWrite` (and `ServiceMessage.Read.All`) | no |
 | `jira ...`, `confluence ...` | Atlassian | an API token, reading what its account may in Jira's and Confluence's own permissions | yes |
 | `jira assign`, `transition`, `label`, `comment` with `--write` | Atlassian | the same token, and the project's own permission for the change: Assign Issues, Transition Issues, Edit Issues or Add Comments | yes |
+| `snow ...` | ServiceNow | what the account's roles let it read; `instance` and `apps` need admin | yes |
+| `snow sir fields`, `choices` | ServiceNow | a role that may read `sys_dictionary` and `sys_choice` (admin on a default instance) | yes |
+| `snow sir list` | ServiceNow | `sn_si.read`, `sn_si.analyst` or above | yes |
+| `snow sir raise` with `--write` | ServiceNow | `sn_si.analyst` or above, and whatever the instance's business rules ask of the values | yes |
 | `xdr analyzer`, `xdr detections check` and `test`, `xdr hunts test`, `logicapp check`, `diff`, `params` and the others that read files | none: local files | nothing | yes |
 | `logicapp validate` | ARM | `Microsoft.Logic/locations/workflows/validate/action` (Logic App Contributor) | yes |
 | `keyvault expiry` | Key Vault | Key Vault Reader, and a firewall that lets you in | yes |

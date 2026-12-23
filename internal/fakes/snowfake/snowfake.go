@@ -3,7 +3,9 @@
 //
 // It checks sign-ins as the real one does (basic, or a bearer token it issued), answers
 // the encoded queries the tool sends, and runs the password, refresh token and
-// authorisation code (with PKCE) grants. Approve plays the person in the browser.
+// authorisation code (with PKCE) grants, for the entry ClientID (with its secret), a
+// public client and the ServiceNow SDK's application (neither with one). Approve plays the
+// person in the browser. AddSecurityIncidents gives it Security Incident Response.
 package snowfake
 
 import (
@@ -11,7 +13,9 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -29,9 +33,13 @@ const (
 	ClientID     = "0123456789abcdef0123456789abcdef"
 	ClientSecret = "snow-client-secret"
 	Redirect     = "http://localhost:8765/callback"
-	UserID       = "6816f79cc0a8016401c5a33be04be441"
-	BuildTag     = "glide-yokohama-12-18-2024__patch4-06-25-2025"
-	War          = "glide-zurich-07-01-2025__patch10-05-22-2026_06-12-2026_2311.zip"
+	// PublicClientID is an entry that is a public client: it has no secret.
+	PublicClientID = "fedcba9876543210fedcba9876543210"
+	// SDKClientID is the ServiceNow SDK's application, the same on every instance.
+	SDKClientID = "543e5655f77746a28228c6009a599dfb"
+	UserID      = "6816f79cc0a8016401c5a33be04be441"
+	BuildTag    = "glide-yokohama-12-18-2024__patch4-06-25-2025"
+	War         = "glide-zurich-07-01-2025__patch10-05-22-2026_06-12-2026_2311.zip"
 )
 
 // closed are the tables the real instance closes to the REST API, even to admin.
@@ -61,11 +69,20 @@ type Fake struct {
 	Denied       map[string]bool
 	// NoAccessToken leaves the access token out of the token endpoint's answers.
 	NoAccessToken bool
-	access        map[string]bool
-	refresh       map[string]bool
-	codes         map[string][2]string // code: challenge, redirect
-	grants        []string
+	// NoSDK is an instance whose ServiceNow SDK application is not active.
+	NoSDK bool
+	// AbortInserts is a business rule's name, to refuse every insert with.
+	AbortInserts string
+	access       map[string]bool
+	refresh      map[string]bool
+	codes        map[string]issued
+	grants       []string
+	authorised   []url.Values
+	inserted     []Row
 }
+
+// issued is what an authorisation code was given for.
+type issued struct{ challenge, redirect, client string }
 
 // New is an instance with Ana, her roles, the release, two applications and two tables.
 func New() *Fake {
@@ -86,7 +103,7 @@ func New() *Fake {
 			"sys_db_object": {{"name": "incident"}, {"name": "sys_user"}},
 		},
 		BasicAllowed: true, Denied: map[string]bool{}, access: map[string]bool{}, refresh: map[string]bool{},
-		codes: map[string][2]string{},
+		codes: map[string]issued{},
 	}
 }
 
@@ -95,6 +112,20 @@ func (f *Fake) Grants() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.grants...)
+}
+
+// Authorised are the parameters of each sign-in link opened, in order.
+func (f *Fake) Authorised() []url.Values {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]url.Values(nil), f.authorised...)
+}
+
+// Inserted are the records made, as they were sent, in order.
+func (f *Fake) Inserted() []Row {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Row(nil), f.inserted...)
 }
 
 // Issued reports whether token is an access token the fake gave out.
@@ -112,20 +143,36 @@ func (f *Fake) Approve(authorizeURL string, deny bool) (string, error) {
 		return "", err
 	}
 	query := parsed.Query()
-	if parsed.Path != "/oauth_auth.do" || query.Get("client_id") != ClientID || query.Get("code_challenge_method") != "S256" {
+	client := query.Get("client_id")
+	known := client == ClientID || client == PublicClientID || client == SDKClientID
+	if parsed.Path != "/oauth_auth.do" || !known || query.Get("code_challenge_method") != "S256" {
 		return "", fmt.Errorf("not an authorisation link: %s", authorizeURL)
 	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.authorised = append(f.authorised, query)
 	params := url.Values{"state": {query.Get("state")}}
 	if deny {
 		params.Set("error", "access_denied")
 	} else {
 		code := randomHex()
-		f.mu.Lock()
-		f.codes[code] = [2]string{query.Get("code_challenge"), query.Get("redirect_uri")}
-		f.mu.Unlock()
+		f.codes[code] = issued{query.Get("code_challenge"), query.Get("redirect_uri"), client}
 		params.Set("code", code)
 	}
 	return query.Get("redirect_uri") + "?" + params.Encode(), nil
+}
+
+// ShownCode signs in through the SDK's application, and is the code its page shows.
+func (f *Fake) ShownCode(authorizeURL string) (string, error) {
+	landed, err := f.Approve(authorizeURL, false)
+	if err != nil {
+		return "", err
+	}
+	page, err := url.Parse(landed)
+	if err != nil {
+		return "", err
+	}
+	return page.Query().Get("code"), nil
 }
 
 // Handler answers one request.
@@ -137,6 +184,8 @@ func (f *Fake) Handler(request *http.Request) httpfake.Reply {
 	case request.URL.Path == "/oauth_token.do":
 		_ = request.ParseForm()
 		return f.token(request.PostForm)
+	case strings.HasPrefix(request.URL.Path, "/api/now/table/") && request.Method == http.MethodPost:
+		return f.insert(request, strings.TrimPrefix(request.URL.Path, "/api/now/table/"))
 	case strings.HasPrefix(request.URL.Path, "/api/now/table/"):
 		return f.table(request, strings.TrimPrefix(request.URL.Path, "/api/now/table/"))
 	}
@@ -188,6 +237,37 @@ func (f *Fake) table(request *http.Request, name string) httpfake.Reply {
 	return httpfake.Reply{Status: 200, Body: Row{"result": page}, Headers: map[string]string{"X-Total-Count": strconv.Itoa(len(matched))}}
 }
 
+// insert makes a record, as the instance does: with a number, a state and an id of its own.
+func (f *Fake) insert(request *http.Request, name string) httpfake.Reply {
+	if !f.authenticated(request) {
+		return failure(401, "User is not authenticated", "Required to provide Auth information")
+	}
+	if f.AbortInserts != "" {
+		return failure(403, "Operation Failed", fmt.Sprintf("Operation against file '%s' was aborted by Business Rule '%s^0123'. "+
+			"Business Rule Stack:%s", name, f.AbortInserts, f.AbortInserts))
+	}
+	sent, err := io.ReadAll(request.Body)
+	values := Row{}
+	if err == nil {
+		err = json.Unmarshal(sent, &values)
+	}
+	if err != nil {
+		return failure(400, "Exception while reading request", err.Error())
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.inserted = append(f.inserted, values)
+	record := Row{
+		"sys_id": randomHex() + strings.Repeat("0", 20), "number": fmt.Sprintf("SIR%07d", 10000+len(f.Tables[name])+1), "state": "10",
+		"active": "true", "opened_at": "2026-12-20 09:00:00",
+	}
+	for key, value := range values {
+		record[key] = value
+	}
+	f.Tables[name] = append(f.Tables[name], record)
+	return httpfake.Reply{Status: 201, Body: Row{"result": record}}
+}
+
 // pick is row with only the fields asked for (all of them when none are).
 func pick(row Row, wanted string) Row {
 	if wanted == "" {
@@ -207,7 +287,7 @@ func (f *Fake) token(form url.Values) httpfake.Reply {
 	f.mu.Lock()
 	f.grants = append(f.grants, grant)
 	f.mu.Unlock()
-	if form.Get("client_id") != ClientID || form.Get("client_secret") != ClientSecret {
+	if !f.knows(form) {
 		return httpfake.Status(401, Row{"error": "invalid_client", "error_description": "invalid_client"})
 	}
 	if refused := f.refused(grant, form); refused != "" {
@@ -228,6 +308,20 @@ func (f *Fake) token(form url.Values) httpfake.Reply {
 	return httpfake.JSON(body)
 }
 
+// knows reports whether the client is one of the instance's: a public one sends no secret.
+func (f *Fake) knows(form url.Values) bool {
+	_, secret := form["client_secret"]
+	switch form.Get("client_id") {
+	case SDKClientID:
+		return !f.NoSDK && !secret
+	case PublicClientID:
+		return !secret
+	case ClientID:
+		return form.Get("client_secret") == ClientSecret
+	}
+	return false
+}
+
 // refused is the error a grant is refused with, or "".
 func (f *Fake) refused(grant string, form url.Values) string {
 	f.mu.Lock()
@@ -242,10 +336,11 @@ func (f *Fake) refused(grant string, form url.Values) string {
 			return "invalid_grant"
 		}
 	case "authorization_code":
-		issued := f.codes[form.Get("code")]
+		code := f.codes[form.Get("code")]
 		delete(f.codes, form.Get("code"))
 		digest := sha256.Sum256([]byte(form.Get("code_verifier")))
-		if issued[0] == "" || base64.RawURLEncoding.EncodeToString(digest[:]) != issued[0] || form.Get("redirect_uri") != issued[1] {
+		given := issued{base64.RawURLEncoding.EncodeToString(digest[:]), form.Get("redirect_uri"), form.Get("client_id")}
+		if code.challenge == "" || given != code {
 			return "invalid_grant"
 		}
 	default:
@@ -262,6 +357,9 @@ func matches(row Row, query string) bool {
 	}
 	var groups [][]string
 	for _, term := range strings.Split(query, "^") {
+		if strings.HasPrefix(term, "ORDERBY") {
+			continue
+		}
 		if rest, ok := strings.CutPrefix(term, "OR"); ok && len(groups) > 0 {
 			groups[len(groups)-1] = append(groups[len(groups)-1], rest)
 		} else {

@@ -5,6 +5,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/servicenow"
 	"github.com/libre-devops/ldo-go-cli/internal/servicenow/instance"
+	"github.com/libre-devops/ldo-go-cli/internal/servicenow/securityincidents"
 )
 
 // The run's ServiceNow state: profiles, sign-ins and clients, made as they are needed.
@@ -162,13 +163,28 @@ func (r *Runtime) SnowInstance(profile servicenow.Profile) (*instance.Client, er
 	return &instance.Client{Tables: tables}, nil
 }
 
+// SnowSecurityIncidents is a security incident client for the profile called name (from -p,
+// or as SnowProfile chooses it), and the profile.
+func (r *Runtime) SnowSecurityIncidents(name string) (*securityincidents.Client, servicenow.Profile, error) {
+	profile, err := r.SnowProfile(name)
+	if err != nil {
+		return nil, profile, err
+	}
+	tables, err := r.SnowTables(profile)
+	if err != nil {
+		return nil, profile, err
+	}
+	return securityincidents.New(tables), profile, nil
+}
+
 // snowOAuthHint is how to move a profile from basic sign-in to OAuth.
 func snowOAuthHint(profile servicenow.Profile) string {
 	if profile.Name == servicenow.EnvProfile {
 		return "set " + servicenow.ClientIDEnv + " to the application registry entry's client id (and " +
 			servicenow.ClientSecretEnv + ", or let sign-in ask for it)"
 	}
-	return `set auth = "oauth" and a client_id on the profile (see ` + brand.Docs("servicenow") + ")"
+	return `set auth = "oauth" on the profile, with sign_in = "sdk" or the client_id of an application registry entry (see ` +
+		brand.Docs("servicenow") + ")"
 }
 
 func snowSetupHint() string {

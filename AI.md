@@ -18,7 +18,8 @@ Everything reads, apart from `ldo-go az use`, which switches the Azure CLI's acc
 `xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag` with `--write`,
 which change incidents, `jira assign`, `transition`, `label` and `comment` with `--write`,
 which change Jira issues, `pim activate` and `deactivate` with `--write`, which activate and
-deactivate a role of the signed-in user's own, `terraform sort` and `docs`, which change a
+deactivate a role of the signed-in user's own, `snow sir raise --write`, which raises a
+ServiceNow security incident, `terraform sort` and `docs`, which change a
 module's own files (`--check` only reads), and `logicapp export`, which writes files. Never
 add a command that changes a tenant or an instance without being asked.
 
@@ -46,7 +47,7 @@ internal/microsoft/     the shared Microsoft layer: clouds, profiles, tokens, AP
                         identity and azcli are its helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, ...
 internal/microsoft/devices/  the one composite, using entra, xdr and intune
-internal/servicenow/    the ServiceNow vendor, with instance/ on it
+internal/servicenow/    the ServiceNow vendor, with instance/ and securityincidents/ on it
 internal/atlassian/     the Atlassian vendor, with jira/ and confluence/ on it
 internal/terraform/     modules as files: the HCL splitter and the tools, with sort/ and docs/
 internal/cli/           the ldo-go command: parses, calls a client, renders. No logic here.

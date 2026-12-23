@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,7 +42,7 @@ func TestSnowWhoamiAsJSONSaysWhichFeaturesTheRolesCover(t *testing.T) {
 	}
 	roles, _ := json.Marshal(record["roles"])
 	covers, _ := json.Marshal(record["covers"])
-	if string(roles) != `["admin","itil"]` || string(covers) != `{"instance release and applications":true}` || record["sign_in"] != nil {
+	if string(roles) != `["admin","itil"]` || string(covers) != `{"instance release and applications":true,"raise security incidents":true,"read security incidents":true}` || record["sign_in"] != nil {
 		t.Error(record)
 	}
 }
@@ -84,6 +85,41 @@ func TestSnowSignInInABrowserOnAHeadlessMachine(t *testing.T) {
 	// Kept, with the typed-in secret, so later commands need nothing in the environment.
 	h.rt.Interactive = func() bool { return false }
 	h.ok("snow", "whoami")
+}
+
+func TestSnowSignInThroughTheSDKApplicationNeedsNoClientOfYourOwn(t *testing.T) {
+	instance := snowfake.New()
+	h := snowHarness(t, instance, nil)
+	h.config(testConfig + "\n[servicenow]\ndefault_profile = \"work\"\n\n[servicenow.profiles.work]\ninstance = \"" +
+		snowfake.Instance + "\"\nsign_in = \"sdk\"\n")
+	var asked []string
+	var code string
+	h.rt.Interactive = func() bool { return true }
+	h.rt.HasBrowser = func() bool { return false }
+	h.rt.Ask = func(question string, hide bool) (string, error) {
+		asked = append(asked, fmt.Sprintf("%s %v", question, hide))
+		var err error
+		code, err = instance.ShownCode(snowLink.FindString(h.err.String()))
+		return code, err
+	}
+	h.ok("snow", "sign-in")
+	contains(t, h.err.String(), "Signed in to dev12345.service-now.com as ana")
+	// Only the code is asked for, hidden: no client secret, no address.
+	if strings.Join(asked, "|") != "The code the page shows true" {
+		t.Error(asked)
+	}
+	if code == "" || strings.Contains(h.out.String()+h.err.String(), code) {
+		t.Error("the code was shown")
+	}
+	h.rt.Interactive = func() bool { return false }
+	contains(t, h.ok("snow", "whoami"), "oauth (sdk)")
+}
+
+func TestSnowSignInOnABasicProfileInTheFileOffersTheSDKSignIn(t *testing.T) {
+	h := snowHarness(t, snowfake.New(), snowBasic)
+	h.config(testConfig + "\n[servicenow.profiles.dev]\ninstance = \"" + snowfake.Instance + "\"\nauth = \"basic\"\nusername = \"" +
+		snowfake.Username + "\"\n")
+	contains(t, h.fails(1, "snow", "sign-in", "-p", "dev"), `with sign_in = "sdk" or the client_id of an application registry entry`)
 }
 
 func TestSnowWithoutAKeptSignInAndNoTerminalSaysToSignIn(t *testing.T) {

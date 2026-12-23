@@ -23,6 +23,8 @@ var changeResultColours = map[string]string{
 	changes.Failed: "red", changes.NotAttempted: "yellow",
 }
 
+const writeHelp = "Make the changes, rather than only say which."
+
 // changeFlags are what every command that changes something takes.
 type changeFlags struct {
 	write bool
@@ -34,7 +36,7 @@ func (f *changeFlags) add(cmd *cobra.Command) {
 	flags := cmd.Flags()
 	flags.IntVar(&f.limit, "max-changes", changes.MaxChanges,
 		"The most one run changes. With more than that to change, --write changes none.")
-	flags.BoolVar(&f.write, "write", false, "Make the changes, rather than only say which.")
+	flags.BoolVar(&f.write, "write", false, writeHelp)
 }
 
 // check is a usage error for a limit that allows nothing.

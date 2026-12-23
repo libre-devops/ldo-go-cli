@@ -44,6 +44,8 @@ func TestTheBatteryIsReadOnly(t *testing.T) {
 	// And for the two that activate and deactivate a role: one flag from giving the person
 	// running the battery a role, in a tenant that may email its approvers.
 	writes = append(writes, "pim activate", "pim deactivate")
+	// And for the one that raises a security incident, which people would be called out for.
+	writes = append(writes, "snow sir raise")
 	for _, one := range selfTestCases() {
 		line := strings.Join(one.args, " ")
 		for _, write := range writes {
@@ -78,7 +80,7 @@ func TestSelfTestRunsTheCasesChosenAndSaysWhatEachDid(t *testing.T) {
 func TestSelfTestSaysWhichCasesNeedNames(t *testing.T) {
 	h := newHarness(t, nil)
 	h.ok("self-test", "--only", "devices check", "--only", "snow", "--only", "welcome")
-	contains(t, h.err.String(), "running 1 commands", "4 more need --device, --group, --snow: give them to run those too")
+	contains(t, h.err.String(), "running 1 commands", "6 more need --device, --group, --snow: give them to run those too")
 }
 
 func TestARefusalIsExplainedAndACrashIsFoundWithItsLines(t *testing.T) {

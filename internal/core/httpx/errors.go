@@ -69,8 +69,9 @@ func FromResponse(name string, response *http.Response, body []byte, hints map[s
 }
 
 // errorFields is the (code, message, request id) of an error body, in the shapes
-// services send: Graph, Defender, ARM and Key Vault send {"error": {"code", "message"}};
-// the Entra token endpoint {"error": "<code>", "error_description": "..."}; Jira
+// services send: Graph, Defender, ARM and Key Vault send {"error": {"code", "message"}},
+// and ServiceNow {"error": {"message", "detail"}}, whose detail is added; the Entra token
+// endpoint {"error": "<code>", "error_description": "..."}; Jira
 // {"errorMessages": [...], "errors": {"<field>": "..."}}, and Confluence
 // {"errors": [{"title", "detail"}]}. Kusto and Log Analytics nest the specific reason in
 // "innererror", which is taken instead (kustoFields). raw is the body as it was sent, for
@@ -88,6 +89,11 @@ func errorFields(body any, raw []byte) (code, message, requestID string) {
 		}
 		code, _ = value["code"].(string)
 		message, _ = value["message"].(string)
+		detail, _ := value["detail"].(string)
+		if detail = strings.TrimSpace(detail); message != "" && detail != "" && detail != message {
+			// ServiceNow's message is general ("Operation Failed"); its detail says why.
+			message += ": " + detail
+		}
 		if inner, isObject := value["innerError"].(map[string]any); isObject {
 			requestID, _ = inner["request-id"].(string)
 		}
@@ -239,11 +245,11 @@ func Readable(message string) string {
 	if flat != "" {
 		parts = append(parts, flat)
 	}
-	readable := strings.Join(parts, ": ")
+	readable := []rune(strings.Join(parts, ": "))
 	if len(readable) > 400 {
-		return readable[:397] + "..."
+		return string(readable[:397]) + "..."
 	}
-	return readable
+	return string(readable)
 }
 
 func generalHint(status int, text string) string {

@@ -75,9 +75,15 @@ func TestBadProfilesAreRefused(t *testing.T) {
 		message string
 	}{
 		{map[string]any{"auth": "saml"}, "auth must be one of oauth, basic"},
-		{map[string]any{"sign_in": "magic"}, "sign_in must be one of browser, password"},
+		{map[string]any{"sign_in": "magic"}, "sign_in must be one of browser, password, sdk"},
 		{map[string]any{"redirect_uri": "http://corp.example/cb"}, "redirect_uri must be"},
 		{map[string]any{"auth": "basic", "sign_in": "browser"}, `apply to auth = "oauth"`},
+		{map[string]any{"auth": "basic", "public_client": false}, `apply to auth = "oauth"`},
+		{map[string]any{"public_client": "yes"}, "public_client must be true or false"},
+		{map[string]any{"sign_in": "password", "public_client": true}, "needs a client secret"},
+		{map[string]any{"sign_in": "sdk", "client_id": "abc"}, "so it takes no client_id"},
+		{map[string]any{"sign_in": "sdk", "redirect_uri": DefaultRedirectURI, "public_client": true}, "so it takes no redirect_uri, public_client"},
+		{map[string]any{"sign_in": "sdk", "client_secret_env": "WORK_SECRET"}, "so it takes no client_secret_env"},
 		{map[string]any{"auth": "basic", "token_cache": "file"}, `token_cache applies to auth = "oauth"`},
 		{map[string]any{"token_cache": "disk"}, "token_cache must be one of"},
 		{map[string]any{"password_env": "not a name"}, "must be an environment variable name"},
@@ -89,6 +95,31 @@ func TestBadProfilesAreRefused(t *testing.T) {
 		if _, err := parse(t, test.profile); err == nil || !strings.Contains(err.Error(), test.message) {
 			t.Errorf("%v: %v", test.profile, err)
 		}
+	}
+}
+
+func TestTheSDKSignInNeedsNothingButTheInstance(t *testing.T) {
+	parsed, err := parse(t, map[string]any{"sign_in": "sdk"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev := parsed.Profiles["dev"]; dev.Auth != "oauth" || dev.SignIn != "sdk" || dev.ClientID != "" || dev.PublicClient {
+		t.Errorf("%+v", dev)
+	}
+}
+
+func TestAPublicClientIsRead(t *testing.T) {
+	parsed, err := parse(t, map[string]any{"client_id": "abc", "public_client": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev := parsed.Profiles["dev"]; dev.SignIn != "browser" || !dev.PublicClient {
+		t.Errorf("%+v", dev)
+	}
+	// Saying it is not one is the same as leaving it out, a password sign-in included.
+	parsed, err = parse(t, map[string]any{"client_id": "abc", "sign_in": "password", "public_client": false})
+	if err != nil || parsed.Profiles["dev"].PublicClient {
+		t.Error(parsed, err)
 	}
 }
 

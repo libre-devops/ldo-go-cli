@@ -1,6 +1,6 @@
 // Package servicenow is ServiceNow: sign-in, the Table API, and the features built on
 // them. Laid out like the Microsoft package: this shared layer (config, auth, tables,
-// roles) depends on core only, and each feature (instance) on this layer.
+// roles) depends on core only, and each feature (instance, securityincidents) on this layer.
 package servicenow
 
 import (
@@ -21,9 +21,10 @@ import (
 // Each profile is one instance and one account on it. Sign-in is OAuth by default,
 // through an OAuth application registry entry on the instance: in a browser (single
 // sign-on and MFA included, and headless too, by pasting back the address the browser
-// lands on), or with a password once. Either way the refresh token is kept, so later
-// commands sign in by themselves. basic (the password with every request) is there for
-// instances that allow it.
+// lands on), or with a password once. sign_in = "sdk" signs in in a browser too, through
+// the ServiceNow SDK application that instances come with, so it needs no entry of your
+// own. Either way the refresh token is kept, so later commands sign in by themselves.
+// basic (the password with every request) is there for instances that allow it.
 //
 // Passwords and client secrets never go in the file. They come from environment variables
 // (SNOW_INSTANCE_PASSWORD and SNOW_CLIENT_SECRET unless a profile names others), or are
@@ -48,19 +49,30 @@ const (
 	DefaultRedirectURI = "http://localhost:8765/callback"
 )
 
+// The ServiceNow SDK application, which instances come with for the platform's own
+// developer tools: a public client (no secret), whose redirect is a page on the instance
+// that shows the code to paste back. Reading that page needs the SDKRole role.
+const (
+	SDKClientID    = "543e5655f77746a28228c6009a599dfb"
+	SDKRedirectURI = "/sdk-oauth.do"
+	SDKRole        = "sdk_support_admin"
+)
+
 // AuthMethods are oauth (a token and a kept refresh token, through an OAuth application
 // registry entry) and basic (the username and password with every request).
 var AuthMethods = []string{"oauth", "basic"}
 
 // SignIns are how an oauth profile signs in when it has no kept refresh token.
-var SignIns = []string{"browser", "password"}
+var SignIns = []string{"browser", "password", "sdk"}
 
 var (
 	envName      = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	instanceName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	sectionKeys  = []string{"default_profile", "profiles"}
 	profileKeys  = []string{"description", "instance", "username", "auth", "client_id", "sign_in", "redirect_uri",
-		"token_cache", "password_env", "client_secret_env"}
+		"token_cache", "password_env", "client_secret_env", "public_client"}
+	// sdkSets is what sign_in = "sdk" settles itself, so a profile may not set them too.
+	sdkSets = []string{"client_id", "redirect_uri", "client_secret_env", "public_client"}
 )
 
 // ConfigTemplate is the [servicenow] section config init writes.
@@ -79,7 +91,11 @@ instance = "https://` + PlaceholderHost + `"
 client_id = "<client id>"
 # sign_in = "browser"   the default: a link to open in any browser, where you sign in as
 #                       usual (single sign-on and MFA too); paste back where it lands
+# sign_in = "sdk"       the same, but through the ServiceNow SDK application the
+#                       instance comes with, not an entry of your own (no client_id):
+#                       paste back the code the page shows. Needs the ` + SDKRole + ` role
 # sign_in = "password"  the username and password, once (from ` + PasswordEnv + `, or asked)
+# public_client = true  the entry is a public client: no secret, PKCE alone
 # username = "admin"    needed for sign_in = "password" and auth = "basic"
 # redirect_uri = "` + DefaultRedirectURI + `"   must match the entry's Redirect URL
 # token_cache = "file"  where the refresh token is kept: file (the default), keychain
@@ -104,7 +120,9 @@ type Profile struct {
 	TokenCache      string
 	PasswordEnv     string
 	ClientSecretEnv string
-	Description     string
+	// PublicClient is that the entry has no secret; sign_in = "sdk" implies it.
+	PublicClient bool
+	Description  string
 }
 
 // Host is the instance's host name, from its URL.
@@ -242,6 +260,10 @@ func ProfileFromEnv(getenv func(string) string) (Profile, bool, error) {
 // profileFields are a profile's settings as the file gives them, before they are checked.
 type profileFields struct {
 	instance, auth, signIn, redirect, tokenCache string
+	// public is nil when public_client was not given.
+	public *bool
+	// sdkSets are the keys given that sign_in = "sdk" settles itself.
+	sdkSets []string
 }
 
 func parseProfile(name string, value any, path string) (Profile, error) {
@@ -263,6 +285,14 @@ func parseProfile(name string, value any, path string) (Profile, error) {
 			return Profile{}, err
 		}
 	}
+	if given.public, err = flag(data, "public_client", where); err != nil {
+		return Profile{}, err
+	}
+	for _, key := range sdkSets {
+		if _, present := data[key]; present {
+			given.sdkSets = append(given.sdkSets, key)
+		}
+	}
 	if err := checkProfile(given, where); err != nil {
 		return Profile{}, err
 	}
@@ -282,8 +312,15 @@ func checkProfile(given profileFields, where string) error {
 		return errs.Configf("%s: sign_in must be one of %s", where, strings.Join(SignIns, ", "))
 	case given.redirect != "" && !redirectOK(given.redirect):
 		return errs.Configf("%s: redirect_uri must be http://localhost... or an https:// URL", where)
-	case auth == "basic" && (given.signIn != "" || given.redirect != ""):
-		return errs.Configf(`%s: sign_in and redirect_uri apply to auth = "oauth"`, where)
+	case auth == "basic" && (given.signIn != "" || given.redirect != "" || given.public != nil):
+		return errs.Configf(`%s: sign_in, redirect_uri and public_client apply to auth = "oauth"`, where)
+	case given.signIn == "sdk" && len(given.sdkSets) > 0:
+		return errs.Configf(`%s: sign_in = "sdk" signs in through the instance's own ServiceNow SDK application, so it takes no %s`,
+			where, strings.Join(given.sdkSets, ", ")).
+			WithHint(`for an application registry entry of your own, use sign_in = "browser"`)
+	case given.signIn == "password" && given.public != nil && *given.public:
+		return errs.Configf(`%s: sign_in = "password" needs a client secret, which a public client does not have`, where).
+			WithHint(`a public client signs in with sign_in = "browser"`)
 	case given.tokenCache != "" && !slices.Contains(tokenstore.Caches, given.tokenCache):
 		return errs.Configf("%s: token_cache must be one of %s", where, strings.Join(tokenstore.Caches, ", "))
 	case given.tokenCache != "" && auth != "oauth":
@@ -301,6 +338,7 @@ func buildProfile(name string, data config.Table, given profileFields, where str
 	profile := Profile{
 		Name: name, Instance: instance, Auth: or(given.auth, "oauth"), SignIn: or(given.signIn, "browser"),
 		RedirectURI: or(given.redirect, DefaultRedirectURI), TokenCache: or(given.tokenCache, tokenstore.DefaultCache),
+		PublicClient: given.public != nil && *given.public,
 	}
 	for key, target := range map[string]*string{"username": &profile.Username, "client_id": &profile.ClientID,
 		"description": &profile.Description} {
@@ -315,6 +353,19 @@ func buildProfile(name string, data config.Table, given profileFields, where str
 		return Profile{}, err
 	}
 	return profile, nil
+}
+
+// flag is data[key] as true or false, nil when it is absent, or a Config error.
+func flag(data config.Table, key, where string) (*bool, error) {
+	value, present := data[key]
+	if !present {
+		return nil, nil
+	}
+	given, ok := value.(bool)
+	if !ok {
+		return nil, errs.Configf("%s: %s must be true or false", where, key)
+	}
+	return &given, nil
 }
 
 func redirectOK(uri string) bool {

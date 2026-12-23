@@ -6,8 +6,29 @@ is noted here too.
 
 ## Unreleased
 
+### Added
+
+- `ldo-go snow sir`: ServiceNow security incidents (Security Incident Response), as the Python
+  `ldo` has them. `list` shows them, newest first, open ones unless `--all`, with `--mine` and
+  an encoded `--query`. `fields` lists every field a security incident has as the instance
+  defines it, and `choices` the values and labels of one field or all of them. `raise` raises
+  one: the short description as its argument, `-d` for the description, and any other field
+  with `--set FIELD=VALUE`, a choice by its value or label, a reference by its sys_id or name.
+  Everything is checked against the instance before anything is sent. It sends nothing without
+  `--write` (a dry run exits 3), makes the security incident once, never again after a timeout,
+  and leaves alone an open one with the same short description. `snow whoami` says whether your
+  roles cover reading and raising them. See docs/servicenow.md and
+  docs/servicenow-sir-fields.md.
+- ServiceNow sign-in with no application registry entry of your own: `sign_in = "sdk"` signs
+  in in a browser through the ServiceNow SDK application the instance comes with, then takes
+  the code its page shows, hidden. It needs the `sdk_support_admin` role. `public_client =
+  true` signs in through an entry of your own that is a public client, with no secret.
+
 ### Changed
 
+- A ServiceNow error says why, as the instance does in its `detail` (an access control, or the
+  business rule that refused a change), where it said only "Operation Failed". A refusal by a
+  business rule gets its own hint, not the one for a missing role.
 - The Defender table `DisruptionAndResponseEvents` has the columns Microsoft's reference now
   lists, read again on 2026-12-22: `DataSource` in place of `DataSources`, and `AlertId`,
   `ActionReason`, `FailureReason`, `AccountObjectId`, `ApplicationId`, `ApplicationObjectId` and
