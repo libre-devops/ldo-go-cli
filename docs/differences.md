@@ -165,11 +165,6 @@ requests, and the incident commands pass the cases both tools share. What differ
   object id: "..."`, and the reason a scope is no Azure scope), and `--for` in another
   script's digits (`²h`) is refused as a duration that cannot be read, where the Python says
   it has no unit.
-- **ServiceNow.** Two values the Python asks the instance about are refused here first. One
-  that starts `javascript:` in a short description or a name: an instance runs it as a script
-  rather than looking for it. And an empty name (`-s assigned_to=`), which would find the one
-  person who has no email. A table a reference points into that cannot be read is said to be
-  missing without the Python's hint that Security Incident Response is not installed.
 
 ## Logs
 
