@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,6 +45,16 @@ func brokenAgents(t *testing.T, path string) []brokenAgent {
 		t.Fatal(err)
 	}
 	return held.Cases
+}
+
+// namesClash reports whether two of the agent's files differ in case alone, which a folder on
+// Windows holds one of.
+func (b brokenAgent) namesClash() bool {
+	seen := map[string]bool{}
+	for name := range b.Files {
+		seen[strings.ToLower(name)] = true
+	}
+	return len(seen) < len(b.Files)
 }
 
 // write writes the agent under folder, as its kind says, and is the path to check.
@@ -84,13 +97,22 @@ func TestAgentsAreCheckedAsThePythonChecksThem(t *testing.T) {
 	compareAgents(t, agents)
 }
 
+// pathWritten is a path in the folder an agent was written to.
+var pathWritten = regexp.MustCompile(`ROOT[^\s:!]*`)
+
 func compareAgents(t *testing.T, agents []brokenAgent) {
 	t.Helper()
 	wrong := 0
 	for index, agent := range agents {
+		if runtime.GOOS == "windows" && agent.Kind == "folder" && agent.namesClash() {
+			continue
+		}
 		folder := t.TempDir()
 		found, err := Validate([]string{agent.write(t, folder)}, agent.Store)
-		rooted := func(text string) string { return filepath.ToSlash(strings.ReplaceAll(text, folder, "ROOT")) }
+		// Only the path is written with forward slashes: a message can hold a backslash of its own.
+		rooted := func(text string) string {
+			return pathWritten.ReplaceAllStringFunc(strings.ReplaceAll(text, folder, "ROOT"), filepath.ToSlash)
+		}
 		if agent.Error != "" {
 			if err == nil || rooted(err.Error()) != agent.Error || errs.HintOf(err) != agent.Hint {
 				t.Errorf("agent %d: %v, want %q", index, err, agent.Error)
@@ -100,6 +122,12 @@ func compareAgents(t *testing.T, agents []brokenAgent) {
 		got := [][5]string{}
 		for _, one := range found {
 			got = append(got, [5]string{one.Level, rooted(one.File), one.Path, one.Rule, rooted(one.Message)})
+		}
+		if runtime.GOOS == "windows" {
+			// The files of a folder come in another order there, as they do for the Python.
+			for _, some := range [][][5]string{got, agent.Findings} {
+				slices.SortFunc(some, func(a, b [5]string) int { return slices.Compare(a[:], b[:]) })
+			}
 		}
 		if err != nil || !reflect.DeepEqual(got, agent.Findings) {
 			t.Errorf("agent %d (%s, store %t): %v\n%s", index, agent.Kind, agent.Store, err, difference(got, agent.Findings))
