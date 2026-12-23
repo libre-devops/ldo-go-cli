@@ -184,7 +184,12 @@ attributes.
   environment variable in its own help (`Default: $LDO_KUSTO_ENGINE, else ...`). A command
   line that cannot be read (an unknown option, a value out of range) is refused in cobra's
   words, with the Python's exit code, 2. cobra also takes what Typer refuses:
-  `--colour=false`, `-o=json`, and a root option written after the command.
+  `--colour=false`, `-o=json`, a root option written after the command, and `-p` on the
+  commands that use no profile (`profiles`, `az whoami`, `terraform sort`, `logicapp check`
+  and the like), which pass over it and leave it out of their help.
+- **Shell completion** comes from `ldo-go completion bash` (or `zsh`, `fish`, `powershell`),
+  which writes the script, where the Python has `--install-completion`. It completes commands
+  and options, and not the names of profiles, which the Python also completes.
 - **Whole numbers on the command line** are read as Go reads them: `--indent 010` is 8,
   where the Python reads 10.
 - **A request that gets no answer** is reported with Go's own words for why (`Post
