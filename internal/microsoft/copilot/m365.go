@@ -322,6 +322,10 @@ func checkWebSearch(agent value.Object, file fileReport) {
 			}
 			where := value.Path{"capabilities", number, "sites", siteNumber, "url"}
 			parts := splitAddress(address)
+			if parts.malformed {
+				file.fail(where, "agent-web-search", "is not an address that can be read")
+				continue
+			}
 			if parts.query != "" {
 				file.fail(where, "agent-web-search", "a site has no query string")
 			}
@@ -373,11 +377,14 @@ func (c *appCheck) plugin(path string) {
 	}
 }
 
-// namedFile notes that the file base names another: a Fail when it is not in the package,
-// and nothing for an address or a path that leaves it.
+// namedFile notes that the file base names another: a Fail when it is not in the package or
+// is an address that cannot be read, and nothing for any other address or a path that
+// leaves the package.
 func (c *appCheck) namedFile(base, named string, where value.Path, missing string, file fileReport) {
 	found, inside := resolvePath(base, named)
 	switch {
+	case splitAddress(named).malformed:
+		file.fail(where, "missing-file", named+" is not an address that can be read")
 	case !inside:
 	case c.bundle.has(found):
 		c.referenced[found] = true

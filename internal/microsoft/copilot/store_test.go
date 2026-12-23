@@ -2,6 +2,7 @@ package copilot
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -97,6 +98,27 @@ func TestTheSecurityStoresReview(t *testing.T) {
 		{Fail, "store-review", "$.SkillGroups[1].Skills[0].Settings.Template"}, {Fail, "store-review", "$.AgentDefinitions[0].Publisher"},
 		named, named, named, {Fail, "store-review", "$.AgentDefinitions[0].Settings[1].Name"},
 	})
+}
+
+func TestWhatIsNoMapIsStillCountedInTheStoresFindings(t *testing.T) {
+	capabilities := agentWith(t, "[x, {name: OneDriveAndSharePoint, items_by_url: [{url: 'https://a.example'}]}]", "capabilities")
+	sayPlaces(t, "a capability", but(placesOf(validated(t, true, folderOf(t, "app", copilotfake.Package().With(capabilities))), Fail), "schema"),
+		[]place{{Fail, "store-review", "$.capabilities[1].items_by_url"}})
+
+	inputs := securityManifestWith(t, set("[x, {Name: One, Description: first, Required: false}, {Name: Two, Required: false}]", kqlAt, "Inputs"))
+	definitions := securityManifestWith(t, set(edited(t, "[x]", passingDefinition(t), 1), nil, "AgentDefinitions"), set("[x, {Name: Look Back}]", nil, "AgentDefinitions", 1, "Settings"))
+	for text, want := range map[string]place{inputs: {Fail, "store-review", "$.SkillGroups[1].Skills[0].Inputs[2]"},
+		definitions: {Fail, "store-review", "$.AgentDefinitions[1].Settings[1].Name"}} {
+		if found := placesOf(inManifest(t, true, text), Fail); !slices.Contains(found, want) {
+			t.Errorf("want %v in %v", want, found)
+		}
+	}
+}
+
+// passingDefinition is the agent definition of the manifest that passes.
+func passingDefinition(t *testing.T) any {
+	t.Helper()
+	return listAt(objectOf(read(t, copilotfake.SecurityCopilot)), "AgentDefinitions")[0]
 }
 
 func TestTheSecurityStoresTextRulesAreWarnings(t *testing.T) {

@@ -127,8 +127,11 @@ func (b *bundle) data(path string) []byte {
 	return nil
 }
 
-// text is the file path as text: an Input error when it is not UTF-8.
+// text is the file path as text: an Input error when it is too big to read, or not UTF-8.
 func (b *bundle) text(path string) (string, error) {
+	if !b.has(path) && slices.ContainsFunc(b.skipped, func(big skipped) bool { return big.path == path }) {
+		return "", errs.Inputf("%s is too big to check", b.name(path))
+	}
 	text, isText := textOf(b.data(path))
 	if !isText {
 		return "", errs.Inputf("%s is not UTF-8 text", b.name(path))
@@ -434,7 +437,7 @@ func objectIn(from *bundle, path string, file fileReport) (value.Object, bool) {
 	document, isRead := oneDocument(from, path, file)
 	object, isObject := document.(value.Object)
 	if isRead && !isObject {
-		file.fail(nil, "parse", "it does not hold a map of keys")
+		file.fail(nil, "parse", "it does not hold a JSON object")
 	}
 	return object, isObject
 }

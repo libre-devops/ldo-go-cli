@@ -69,7 +69,7 @@ func ReadPackage(path string) (Package, error) {
 		return Package{}, errs.Inputf("%s is not a zip", path).WithHint("give the app package's .zip")
 	}
 	if err != nil {
-		return Package{}, errs.Inputf("%s cannot be read as a zip: %s", path, err)
+		return Package{}, badZip(path, err)
 	}
 	manifest, err := packageManifest(files)
 	if err != nil {

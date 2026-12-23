@@ -120,24 +120,12 @@ is below.
 
 ## Copilot agents
 
-- **Where the Python stops with a traceback, `ldo-go` answers.** A zip that is encrypted,
-  damaged, compressed in a way this does not read, or that names a file in bytes that are
-  not UTF-8 is an error naming the zip and why. JSON nested about 10,000 deep is a finding,
-  an address whose host cannot be read (`https://[bad`) is checked as any other is, and a
-  link to nothing in a folder searched is passed over. A `--tables` file whose column type
-  is a list is an error.
-- **A zip that unpacks to more than 512 MB** is refused. The Python limits each file to
-  64 MB, as `ldo-go` does, and not what they come to. A file that unpacks to more or less
-  than the zip says is damaged.
-- **A file that is not a map.** A `manifest.json`, declarative agent or plugin that holds a
-  list or `null`, or a `PackageManifest.yaml` that holds `null`, is a `FAIL`. The Python
-  finds nothing wrong with it, and passes it.
-- **Paths past an item that is not a map.** In a list of capabilities, inputs or agent
-  definitions, each finding's path has the item's own number. The Python counts only the
-  items that are maps, so its paths after one that is not are short.
+- **Where the Python stops with a traceback, `ldo-go` answers.** A zip that names a file in
+  bytes that are not UTF-8 is an error naming the zip, a link to nothing in a folder searched
+  is passed over, and a `--tables` file whose column type is a list is an error.
 - **What is published is what was checked.** `copilot apps publish` reads the zip once,
   checks those bytes and sends them, and refuses a zip of more than 64 MB. The Python reads
-  the file a second time to send it.
+  the file a second time to check it.
 
 ## Azure Policy offline
 

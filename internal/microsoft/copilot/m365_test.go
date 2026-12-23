@@ -1,6 +1,7 @@
 package copilot
 
 import (
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -120,6 +121,65 @@ func TestTheDeclarativeAgentMustBeThereAndReadable(t *testing.T) {
 	for name, text := range map[string]string{"broken": "{", "a list": "[]", "null": "null", "a value": "1"} {
 		sayPlaces(t, name, inPackage(t, copilotfake.Files{"declarativeAgent.json": text}), []place{{Fail, "parse", ""}})
 		sayPlaces(t, "a manifest: "+name, inPackage(t, copilotfake.Files{"manifest.json": text}), []place{{Fail, "parse", ""}})
+	}
+}
+
+func TestJSONThatIsNoObjectOrIsNestedTooDeepFails(t *testing.T) {
+	plugged := copilotfake.Package().With(agentWith(t, "[{id: hunts, file: plugin.json}]", "actions")).With(copilotfake.Files{"plugin.json": copilotfake.Plugin, "openapi.yaml": "openapi: 3.0.0\n"})
+	deep := strings.Repeat("[", 100_000)
+	for text, want := range map[string]string{"[]": "it does not hold a JSON object", "null": "it does not hold a JSON object",
+		deep: "it is not JSON: Nested more than ", `{"version": ` + deep: "it is not JSON: Nested more than "} {
+		for _, name := range []string{"manifest.json", "declarativeAgent.json", "plugin.json"} {
+			path := folderOf(t, "app", plugged.With(copilotfake.Files{name: text}))
+			failed := []Finding{}
+			for _, one := range validated(t, false, path) {
+				if one.Level == Fail {
+					failed = append(failed, one)
+				}
+			}
+			if len(failed) != 1 || failed[0].Rule != "parse" || failed[0].File != filepath.Join(path, name) || !strings.HasPrefix(failed[0].Message, want) {
+				t.Errorf("%.20s in %s: %+v", text, name, failed)
+			}
+		}
+	}
+	for _, text := range []string{deep, `{"id": ` + deep} {
+		path := zipOf(t, "app.zip", copilotfake.Files{"manifest.json": text})
+		if _, err := ReadPackage(path); err == nil || !strings.HasPrefix(err.Error(), path+": manifest.json is not JSON: Nested more than ") {
+			t.Errorf("to publish: %v", err)
+		}
+	}
+}
+
+func TestAnAddressThatCannotBeReadIsAFinding(t *testing.T) {
+	const bad = "https://[bad"
+	files := agentWith(t, "[x, {name: WebSearch, sites: [x, {url: 'https://[bad'}, {url: 'https://[::1]:80/a'}, {url: 'https://1]/a/b/c?d'}]}]", "capabilities")
+	found := []Finding{}
+	for _, one := range validated(t, false, folderOf(t, "app", copilotfake.Package().With(files))) {
+		if one.Rule == "agent-web-search" {
+			found = append(found, one)
+		}
+	}
+	sayPlaces(t, "sites", placesOf(found), []place{{Fail, "agent-web-search", "$.capabilities[1].sites[1].url"}, {Fail, "agent-web-search", "$.capabilities[1].sites[3].url"}})
+	for _, one := range found {
+		if one.Message != "is not an address that can be read" {
+			t.Errorf("said %q", one.Message)
+		}
+	}
+
+	manifest := copilotfake.Manifest("1.25")
+	sayPlaces(t, "an icon", but(inPackage(t, copilotfake.Files{"manifest.json": edited(t, manifest, bad, "icons", "color")}, Fail), "schema"),
+		[]place{{Fail, "missing-file", "$.icons.color"}})
+	sayPlaces(t, "an agent", but(inPackage(t, copilotfake.Files{"manifest.json": edited(t, manifest, bad, "copilotAgents", "declarativeAgents", 0, "file")}, Fail), "schema"),
+		[]place{{Fail, "missing-file", "$.copilotAgents.declarativeAgents[0].file"}})
+	sayPlaces(t, "a plugin", but(inPackage(t, agentWith(t, "[{id: a, file: 'https://[bad'}]", "actions"), Fail), "schema"),
+		[]place{{Fail, "missing-file", "$.actions[0].file"}})
+	sayPlaces(t, "a skill", but(inPackage(t, agentWith(t, "[{folder: 'https://[bad'}]", "agent_skills"), Fail), "schema"),
+		[]place{{Fail, "skill-folder", "$.agent_skills[0].folder"}})
+	// A plugin may name an address for its description, but not one that cannot be read.
+	files = agentWith(t, "[{id: hunts, file: plugin.json}]", "actions")
+	for address, want := range map[string][]place{bad: {{Fail, "missing-file", "$.runtimes[0].spec.url"}}, "https://good.example/a.yaml": nil} {
+		files["plugin.json"] = edited(t, copilotfake.Plugin, address, "runtimes", 0, "spec", "url")
+		sayPlaces(t, address, but(inPackage(t, files, Fail), "schema"), want)
 	}
 }
 

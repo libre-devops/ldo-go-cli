@@ -25,7 +25,8 @@ PIECES = [
     " ", " ", " ", " ", "  ", "\n", "\t", "\r\n", "\u00a0", "\u2003", "\u2028", "\x1c", "\x85", "\u200b", "\u200d", "\u00ad", "\ufeff", "\u202e", "\u2066", "\u0007", "\x7f", "\x9f", "\ufe0f",
     "\U0001f600", "\u2600", "\u231a", "\u23f0", "\u2b50", "\U0001faff", "\U0001fb00", "\u27c0", "\u4e00", "\u0301",
 ]
-STEPS = ["a", "b.json", "..", ".", "", "/", "/", "/", "//", "\\", ":", "https:", "C:", "file:", "a1+-.:", "1a:", "?", "?x=1", "#", "#y", "//host", "host", " ", "\t", "\n", "\u00e9", ".hidden", "__MACOSX", "x.Y"]
+STEPS = ["a", "b.json", "..", ".", "", "/", "/", "/", "//", "\\", ":", "https:", "C:", "file:", "a1+-.:", "1a:", "?", "?x=1", "#", "#y", "//host", "host", " ", "\t", "\n", "\u00e9", ".hidden", "__MACOSX", "x.Y",
+         "https://[", "//[", "[", "]", "]", "::1", "1.2.3.4", "v1.x", "@", ":80", "\uff0f", "\u2100", "\uff21", "%e"]
 
 
 # A look-back in a query, and a skill's name that is only a number: each part one of these.
@@ -71,11 +72,9 @@ paths = {}
 while len(paths) < MANY:
     base = "".join(rng.choice(STEPS[:9]) for _ in range(rng.randint(0, 4))) + "x.json"
     path = "".join(rng.choice(STEPS) for _ in range(rng.randint(0, 6)))
-    parts = address(path)
-    if parts is None or any(not char.isascii() for char in path) and "//" in path:
-        continue
+    parts = address(path)  # None for one the Python's urlsplit cannot read
     paths[base, path] = {
-        "base": base, "path": path, "address": parts, "found": m365.resolve(base, path),
+        "base": base, "path": path, "address": parts, "found": m365.resolve(base, path) if parts else None,
         "depth": packages.depth(path), "hidden": packages.hidden(path),
     }
 about = "Texts and paths, each with what the Python ldo's copilot rules say of it. Written by texts.py: do not edit."

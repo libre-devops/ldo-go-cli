@@ -225,37 +225,67 @@ func zipped(t *testing.T, data string, change func(*zip.FileHeader)) string {
 }
 
 func TestAZipThatIsNotWhatItSaysIsRefused(t *testing.T) {
-	const bad = "Bad CRC-32 for file 'manifest.json'"
+	const wrongSum, wrongSize = "manifest.json does not match its checksum", "manifest.json is not the size it says it is"
 	for name, tc := range map[string]struct {
 		change func(*zip.FileHeader)
 		want   string
 	}{
-		"its sum":            {func(h *zip.FileHeader) { h.CRC32++ }, bad},
-		"no sum":             {func(h *zip.FileHeader) { h.CRC32 = 0 }, bad},
-		"longer than it is":  {func(h *zip.FileHeader) { h.UncompressedSize64 = 1 }, bad},
-		"shorter than it is": {func(h *zip.FileHeader) { h.UncompressedSize64 = 100 }, bad},
-		"not deflated":       {func(h *zip.FileHeader) { h.Method = zip.Deflate }, bad},
-		"encrypted":          {func(h *zip.FileHeader) { h.Flags = encryptedFlag }, "'manifest.json' is encrypted"},
-		"another method":     {func(h *zip.FileHeader) { h.Method = 14 }, "'manifest.json' is compressed with method 14, which this does not read"},
+		"its sum":            {func(h *zip.FileHeader) { h.CRC32++ }, wrongSum},
+		"no sum":             {func(h *zip.FileHeader) { h.CRC32 = 0 }, wrongSum},
+		"longer than it is":  {func(h *zip.FileHeader) { h.UncompressedSize64 = 1 }, wrongSize},
+		"shorter than it is": {func(h *zip.FileHeader) { h.UncompressedSize64 = 100 }, wrongSize},
+		"nothing in it":      {func(h *zip.FileHeader) { h.UncompressedSize64 = 0 }, wrongSize},
+		"cut short":          {func(h *zip.FileHeader) { h.Method = zip.Deflate }, wrongSize},
+		"encrypted":          {func(h *zip.FileHeader) { h.Flags = encryptedFlag }, "manifest.json is encrypted"},
+		"another method":     {func(h *zip.FileHeader) { h.Method = 14 }, "manifest.json is compressed with method 14, which this does not read"},
 		"a name of no text":  {func(h *zip.FileHeader) { h.Name, h.Flags = "\xff.json", 0x800 }, "a file's name in it is not UTF-8"},
 	} {
 		path := zipped(t, "{}", tc.change)
 		if said := notFoundIn(t, path); said != path+" cannot be read as a zip: "+tc.want {
 			t.Errorf("%s: %s", name, said)
 		}
+		// Publishing one says the same.
+		if _, err := ReadPackage(path); err == nil || err.Error() != path+" cannot be read as a zip: "+tc.want {
+			t.Errorf("%s, to publish: %v", name, err)
+		}
 	}
-	path := filepath.Join(folderOf(t, "zips", copilotfake.Files{"a.zip": "not a zip"}), "a.zip")
+	path := zipped(t, "\xff\xff\xff\xff", func(h *zip.FileHeader) { h.Method = zip.Deflate })
+	if said := notFoundIn(t, path); said != path+" cannot be read as a zip: manifest.json cannot be unpacked" {
+		t.Errorf("not deflated: %s", said)
+	}
+	path = filepath.Join(folderOf(t, "zips", copilotfake.Files{"a.zip": "not a zip"}), "a.zip")
 	if said := notFoundIn(t, path); said != path+" cannot be read as a zip: File is not a zip file" {
 		t.Errorf("not a zip: %s", said)
 	}
 }
 
+func TestAPackagesOwnManifestTooBigToReadIsSaidToBe(t *testing.T) {
+	lowered(t, &maxFile, 10)
+	for name, files := range map[string]copilotfake.Files{appManifest: copilotfake.Package(), storeManifest: storePackageFiles()} {
+		folder, archive := folderOf(t, "app", files), zipOf(t, "app.zip", files)
+		// The kind of a package is told by a file that was read, so the zip's is not known.
+		for path, want := range map[string]string{folder: filepath.Join(folder, name) + " is too big to check", archive: "is not an app package"} {
+			found := validated(t, false, path)
+			if len(found) == 0 || found[0].Level != Fail || !strings.HasPrefix(found[0].Message, want) {
+				t.Errorf("%s in %s: %+v", name, path, found)
+			}
+		}
+	}
+}
+
 func TestAZipThatUnpacksToTooMuchIsRefused(t *testing.T) {
+	if maxUnpacked != 256<<20 {
+		t.Errorf("the limit is %d", maxUnpacked)
+	}
 	lowered(t, &maxUnpacked, 5<<20)
 	files := copilotfake.Files{"a": strings.Repeat("a", 3<<20), "b": strings.Repeat("b", 3<<20)}
 	path := zipOf(t, "bomb.zip", files)
-	if said := notFoundIn(t, path); said != path+" cannot be read as a zip: it unpacks to more than 5 MB" {
-		t.Errorf("said %s", said)
+	_, toCheck := find(path)
+	_, toPublish := ReadPackage(path)
+	for _, err := range []error{toCheck, toPublish} {
+		if !errs.Is(err, errs.Input) || err.Error() != path+" is too big to check" || errs.HintOf(err) != "it unpacks to more than 5 MB" {
+			t.Errorf("%v, hint %q", err, errs.HintOf(err))
+		}
 	}
 	delete(files, "b")
 	seenIn(t, zipOf(t, "fine.zip", files))

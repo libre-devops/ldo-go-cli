@@ -2,8 +2,8 @@ package copilot
 
 // Zips, which are another's input: read into memory and never written out, so a path in
 // one (../../x, or one from the root) is a name and nothing more. What one holds is taken
-// from the data, not from what its directory says of it: a file longer than it says is a
-// bad zip, and one that unpacks to more than any package could be is refused.
+// from the data, not from what its directory says of it: a zip with a file longer than it
+// says cannot be read, and one that unpacks to more than any package could be is refused.
 
 import (
 	"archive/zip"
@@ -15,12 +15,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
-	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
-// maxUnpacked is the most a zip's files may come to between them: eight of the biggest
-// files read, and ten times what an Agent Builder upload may be.
-var maxUnpacked int64 = 512 << 20
+// maxUnpacked is the most a zip's files may come to between them: four of the biggest files
+// read, and five times what an Agent Builder upload may be.
+var maxUnpacked int64 = 256 << 20
 
 // encryptedFlag marks a file of a zip that needs a password.
 const encryptedFlag = 0x1
@@ -38,9 +37,17 @@ func readZip(path string) (target, error) {
 	}
 	found, err := unpackAt(path, file, info.Size())
 	if err != nil {
-		return target{}, errs.Inputf("%s cannot be read as a zip: %s", path, err)
+		return target{}, badZip(path, err)
 	}
 	return zipTarget(found), nil
+}
+
+// badZip is the error for a zip that unpackAt could not read.
+func badZip(path string, err error) error {
+	if errors.Is(err, errTooBig) {
+		return errs.Inputf("%s is too big to check", path).WithHint("it unpacks to more than %d MB", maxUnpacked>>20)
+	}
+	return errs.Inputf("%s cannot be read as a zip: %s", path, err)
 }
 
 // zipTarget is a zip's files as the package the file at its root says it is.
@@ -79,19 +86,23 @@ func unpack(found *bundle, from io.ReaderAt, size int64) error {
 			found.skipped = append(found.skipped, skipped{name, size})
 			continue
 		}
+		// What it says it holds is what it is held to.
+		if left -= int64(entry.UncompressedSize64); left < 0 {
+			return errTooBig
+		}
 		data, err := unpacked(entry, name)
 		if err != nil {
 			return err
-		}
-		if left -= int64(len(data)); left < 0 {
-			return errs.Inputf("it unpacks to more than %d MB", maxUnpacked>>20)
 		}
 		found.add(name, data)
 	}
 	return nil
 }
 
-var errNotZip error = errs.Inputf("File is not a zip file")
+var (
+	errNotZip error = errs.Inputf("File is not a zip file")
+	errTooBig error = errs.Inputf("it unpacks to more than any package holds")
+)
 
 // notZip is why a file cannot be read as a zip, in the Python's words for one that is not a
 // zip at all.
@@ -106,28 +117,32 @@ func notZip(err error) error {
 // not read, or not what the zip says it is.
 func unpacked(entry *zip.File, name string) ([]byte, error) {
 	if entry.Flags&encryptedFlag != 0 {
-		return nil, errs.Inputf("%s is encrypted", util.PythonRepr(name))
+		return nil, errs.Inputf("%s is encrypted", name)
 	}
 	reader, err := entry.Open()
 	if errors.Is(err, zip.ErrAlgorithm) {
-		return nil, errs.Inputf("%s is compressed with method %d, which this does not read", util.PythonRepr(name), entry.Method)
+		return nil, errs.Inputf("%s is compressed with method %d, which this does not read", name, entry.Method)
 	}
 	if err != nil {
-		return nil, badData(name)
+		return nil, errs.Inputf("%s cannot be unpacked", name)
 	}
 	defer reader.Close()
-	data := make([]byte, entry.UncompressedSize64) // no more than maxFile
-	_, err = io.ReadFull(reader, data)
-	longer, ended := reader.Read(make([]byte, 1))
+	size := int(entry.UncompressedSize64) // no more than maxFile
+	data := make([]byte, size+1)
+	held, err := io.ReadFull(reader, data)
+	switch {
+	case errors.Is(err, zip.ErrChecksum):
+		return nil, errs.Inputf("%s does not match its checksum", name)
+	case held != size, errors.Is(err, zip.ErrFormat):
+		if err == nil || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, zip.ErrFormat) {
+			return nil, errs.Inputf("%s is not the size it says it is", name)
+		}
+		return nil, errs.Inputf("%s cannot be unpacked", name)
 	// The reader takes a sum of 0 for one not given, and passes the file.
-	if err != nil || longer > 0 || !errors.Is(ended, io.EOF) || crc32.ChecksumIEEE(data) != entry.CRC32 {
-		return nil, badData(name)
+	case crc32.ChecksumIEEE(data[:size]) != entry.CRC32:
+		return nil, errs.Inputf("%s does not match its checksum", name)
 	}
-	return data, nil
-}
-
-func badData(name string) error {
-	return errs.Inputf("Bad CRC-32 for file %s", util.PythonRepr(name))
+	return data[:size:size], nil
 }
 
 // entryName is a file's name in a zip: UTF-8, or the character set zips had before it (code

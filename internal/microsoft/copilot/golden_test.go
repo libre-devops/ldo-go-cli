@@ -148,7 +148,7 @@ type textsAndPaths struct {
 	}
 	Paths []struct {
 		Base, Path string
-		Address    [3]string
+		Address    *[3]string
 		Found      *string
 		Depth      int
 		Hidden     bool
@@ -203,7 +203,9 @@ func compareTexts(t *testing.T, held textsAndPaths) {
 		}
 	}
 	for _, want := range held.Paths {
-		if got := splitAddress(want.Path); got != (address{want.Address[0], want.Address[1], want.Address[2]}) {
+		if got := splitAddress(want.Path); got.malformed != (want.Address == nil) {
+			t.Errorf("%q is malformed: %t, want %q", want.Path, got.malformed, want.Address)
+		} else if !got.malformed && [3]string{got.scheme, got.path, got.query} != *want.Address {
 			t.Errorf("%q splits into %+v, want %q", want.Path, got, want.Address)
 		}
 		if got, inside := resolvePath(want.Base, want.Path); inside != (want.Found != nil) || inside && got != *want.Found {

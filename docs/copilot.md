@@ -43,8 +43,8 @@ the day they were read, are listed in `internal/microsoft/copilot/schemas/index.
 ([Files from Microsoft](development.md#files-from-microsoft)).
 
 A zip is read in memory and nothing in it is written to disk, whatever its files are called.
-One that is encrypted or damaged is refused, and so is one that unpacks to more than 512 MB,
-or that holds a file of more than 64 MB.
+One that is encrypted or damaged is refused, and so is one that unpacks to more than 256 MB.
+A file of more than 64 MB is not read, in a zip or in a folder.
 
 ### The store rules
 
