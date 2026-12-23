@@ -146,6 +146,65 @@ func TestADeviceCodeSignInIsKeptForTheNextCommand(t *testing.T) {
 	}
 }
 
+// refusing is login, with the token endpoint refusing a scope that names api, as Entra
+// words it.
+func refusing(t *testing.T, requests *[]string, api, description string) httpfake.Handler {
+	t.Helper()
+	usual := login(t, requests)
+	return func(r *http.Request) httpfake.Reply {
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/token") {
+			_ = r.ParseForm()
+			if strings.Contains(r.PostForm.Get("scope"), api) {
+				return httpfake.Status(400, map[string]any{"error": "invalid_grant", "error_description": description})
+			}
+		}
+		return usual(r)
+	}
+}
+
+func TestAnAPITheAppMayNotUseKeepsTheSignInAndAsksForNoOther(t *testing.T) {
+	var requests, shown []string
+	httpClient, _ := httpfake.Client(refusing(t, &requests, "management.azure.com",
+		"AADSTS65001: The user or administrator has not consented to use it. Trace ID: 1\r\nTimestamp: 2"))
+	provider, err := For(profile("device-code"), Options{HTTPClient: httpClient, Store: tokenstore.NewMemory(),
+		Notify: func(text string) { shown = append(shown, text) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant); err != nil {
+		t.Fatal(err)
+	}
+	_, err = provider.GetToken(context.Background(), "https://management.azure.com/", tenant)
+	if err == nil || !strings.Contains(err.Error(), "has no permission for https://management.azure.com/") ||
+		!strings.Contains(errs.HintOf(err), "administrator consent") {
+		t.Fatalf("%v, hint %q", err, errs.HintOf(err))
+	}
+	if len(shown) != 1 {
+		t.Errorf("asked to sign in again: %v", shown)
+	}
+	if names, _ := provider.(*Delegated).SignedIn(context.Background()); len(names) != 1 {
+		t.Errorf("the sign-in was not kept: %v", names)
+	}
+}
+
+func TestARefusedSignInSaysWhatEntraSaid(t *testing.T) {
+	for description, want := range map[string]string{
+		"AADSTS50076: You must use multi-factor authentication.":        "multi-factor authentication is now required",
+		"AADSTS7000218: The request must contain a secret. Trace ID: 1": "sign-in failed: AADSTS7000218: The request must contain a secret.",
+	} {
+		var requests []string
+		httpClient, _ := httpfake.Client(refusing(t, &requests, "graph.microsoft.com", description))
+		provider, err := For(profile("device-code"), Options{HTTPClient: httpClient, Store: tokenstore.NewMemory()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant)
+		if err == nil || !strings.HasSuffix(err.Error(), want) {
+			t.Errorf("%v, want %q", err, want)
+		}
+	}
+}
+
 func TestAWorkloadIdentityReadsItsTokenFile(t *testing.T) {
 	var requests []string
 	httpClient, _ := httpfake.Client(login(t, &requests))
