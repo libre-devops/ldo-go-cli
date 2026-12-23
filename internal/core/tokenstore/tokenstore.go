@@ -246,7 +246,10 @@ func (f *File) lock() (func(), error) {
 			}
 			return func() { os.Remove(path) }, nil
 		}
-		if !errors.Is(err, fs.ErrExist) {
+		// Windows refuses access to a lock file that another command is just taking away, as it
+		// does to a folder that cannot be written to: only the second goes on.
+		letGo := runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) && time.Now().Before(deadline)
+		if !errors.Is(err, fs.ErrExist) && !letGo {
 			return nil, errs.Authf("cannot lock %s: %v", f.Path, err)
 		}
 		if info, statErr := os.Stat(path); statErr == nil && time.Since(info.ModTime()) > time.Minute {
