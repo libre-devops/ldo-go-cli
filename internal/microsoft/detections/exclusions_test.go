@@ -189,7 +189,7 @@ func TestAnEntryWithNoKindSaysSo(t *testing.T) {
 func TestAKindOrDateLeftEmptySaysSo(t *testing.T) {
 	text := strings.Replace(strings.Replace(exclusionEntry, "kind: accounts", "kind:", 1), "expires: 2027-06-30", "expires:", 1)
 	rows := placedRows(loadedExclusions(t, text).Notes)
-	if len(rows) != 2 || !strings.HasPrefix(rows[0][3].(string), "kind is an entity mapping group, one of accounts, amazon_resources") ||
+	if len(rows) != 2 || !strings.HasPrefix(rows[0][3].(string), "kind is an entity mapping group, one of accounts, ai_agents") ||
 		rows[1][3] != "expires is a date, such as 2027-03-31, not None" {
 		t.Errorf("notes %v", rows)
 	}

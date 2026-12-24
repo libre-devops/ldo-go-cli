@@ -1,0 +1,76 @@
+{
+  "@odata.type": "#microsoft.graph.security.detectionRule",
+  "id": "impossible-parent-process",
+  "displayName": "Impossible parent process",
+  "description": "",
+  "status": "enabled",
+  "queryCondition": {
+    "queryText": "DeviceProcessEvents\n| where InitiatingProcessFileName =~ \"spoolsv.exe\"\n| project Timestamp, ReportId, DeviceId, AccountSid, ProcessCommandLine"
+  },
+  "schedule": {
+    "period": "1H",
+    "frequency": "PT1H",
+    "lookback": "P7D",
+    "nextRunDateTime": "2026-09-25T11:00:00Z"
+  },
+  "detectionAction": {
+    "responseActions": [],
+    "automatedActions": {
+      "isolateDevices": [],
+      "runAntivirusScans": []
+    },
+    "organizationalScope": {
+      "scopeType": null,
+      "scopeNames": [],
+      "deviceGroups": [],
+      "logAnalyticsWorkspaceIds": [
+        "11111111-2222-3333-4444-555555555555"
+      ]
+    },
+    "incidentConfiguration": {
+      "isExcludedFromIncidentCorrelation": true,
+      "alertGroupingConfiguration": {
+        "isEnabled": true,
+        "lookbackDuration": "PT12H",
+        "matchingMethod": "selected",
+        "groupByEntities": "user,machine",
+        "groupByAlertFields": "displayName,severity",
+        "groupByCustomFields": [
+          "CommandLine"
+        ]
+      }
+    },
+    "alertTemplate": {
+      "title": "Impossible parent process",
+      "description": "The print spooler started a process.",
+      "severity": "high",
+      "recommendedActions": "",
+      "eventGroupingKind": "singleAlert",
+      "tactics": [
+        {
+          "tactic": "Execution",
+          "techniques": []
+        }
+      ],
+      "customDetails": {
+        "CommandLine": "ProcessCommandLine"
+      },
+      "entityMappings": {
+        "accounts": [
+          {
+            "sidColumn": "AccountSid",
+            "upnColumn": "",
+            "puidColumn": ""
+          }
+        ],
+        "hosts": [
+          {
+            "deviceIdColumn": "DeviceId",
+            "osFamilyColumn": ""
+          }
+        ],
+        "registryKeys": []
+      }
+    }
+  }
+}

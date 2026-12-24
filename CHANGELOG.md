@@ -8,6 +8,12 @@ is noted here too.
 
 ### Fixed
 
+- `ldo-go xdr detections export` writes a rule's `lookback`, `event_grouping_kind`, `incident` and
+  `log_analytics_workspace_ids`, where they are not what Defender does by itself, as the Python
+  `ldo` does. They were left out of the file, and
+  `terraform-msgraph-xdr-custom-detection-rules` sets back what a file does not give.
+- An exclusion may name the entity kinds `ai_agents`, `registry_keys` and `teams_messages`, which the
+  Terraform module now maps.
 - Output that cannot be written, as on a full disk, is an error that says why, with exit code 1.
   A table, JSON or a page was lost without a word, and the exit code was the command's own.
 - A table on a terminal is cut to `COLUMNS` where that is set, and to 80 columns where the

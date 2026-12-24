@@ -28,6 +28,9 @@ import (
 //   - The rule's server id is kept, since the module keys rules by it, so terraform
 //     import addresses and later plans line up. Leaving it out is for a backup meant to
 //     create the rules anew, in this tenant or another.
+//   - A look-back, or a way of grouping events, alerts or incidents, is written only where
+//     it is not what Defender gives a rule that names none, which is what the module sends
+//     too.
 //   - A rule written the old way (a schedule period, category and mitreTechniques,
 //     impactedAssets, responseActions) is converted where it can be, and what cannot be
 //     becomes a TODO(export) comment in the file, never dropped quietly.
@@ -51,6 +54,33 @@ var Tactics = []string{"Reconnaissance", "ResourceDevelopment", "InitialAccess",
 // names are the one family of Graph names whose snake case is not the camelCase split:
 // oAuth, which the module writes as oauth.
 var names = map[string]string{"oAuthApplications": "oauth_applications", "oAuthAppIdColumn": "oauth_app_id_column"}
+
+// lookbacks are the look-back Graph gives a rule that names none, by its frequency.
+var lookbacks = map[string]string{"PT1H": "PT4H", "PT3H": "PT12H", "PT12H": "P2D", "PT24H": "P30D", "P1D": "P30D"}
+
+// grouping is what alerts can be grouped by, in Graph's name and the module's, that of its
+// entity mappings.
+var grouping = map[string]string{
+	"url":                 "urls",
+	"user":                "accounts",
+	"file":                "files",
+	"machine":             "hosts",
+	"ip":                  "ips",
+	"process":             "processes",
+	"mailbox":             "mailboxes",
+	"mailCluster":         "mail_clusters",
+	"mailMessage":         "mail_messages",
+	"securityGroup":       "security_groups",
+	"registryValue":       "registry_values",
+	"cloudApplication":    "cloud_applications",
+	"oAuthApplication":    "oauth_applications",
+	"azureResource":       "azure_resources",
+	"amazonResource":      "amazon_resources",
+	"googleCloudResource": "google_cloud_resources",
+	"teamsMessage":        "teams_messages",
+	"dns":                 "dns",
+	"aiAgent":             "ai_agents",
+}
 
 var (
 	camel   = regexp.MustCompile(`([a-z0-9])([A-Z])`)
@@ -117,14 +147,26 @@ func RuleSpec(data fields.Object, keepID bool) (yamltext.Ordered, []string) {
 	if description := fields.Text(data, "description"); description != "" {
 		spec = append(spec, yamltext.Pair{Key: "description", Value: description})
 	}
+	status := exportStatus(data, &notes)
+	frequency := exportFrequency(data, &notes)
 	spec = append(spec,
-		yamltext.Pair{Key: "status", Value: exportStatus(data, &notes)},
-		yamltext.Pair{Key: "frequency", Value: exportFrequency(data, &notes)},
+		yamltext.Pair{Key: "status", Value: status},
+		yamltext.Pair{Key: "frequency", Value: frequency})
+	if lookback := fields.Text(fields.Map(data["schedule"]), "lookback"); lookback != "" && lookback != lookbacks[frequency] && frequency != "PT0S" {
+		spec = append(spec, yamltext.Pair{Key: "lookback", Value: lookback})
+	}
+	spec = append(spec,
 		yamltext.Pair{Key: "query", Value: fields.Text(fields.Map(data["queryCondition"]), "queryText")},
 		yamltext.Pair{Key: "alert", Value: exportAlert(AlertTemplate(data), &notes)})
 	action := fields.Map(data["detectionAction"])
 	if groups := deviceGroups(action); len(groups) > 0 {
 		spec = append(spec, yamltext.Pair{Key: "device_groups", Value: groups})
+	}
+	if workspaces := listed(fields.Map(action["organizationalScope"])["logAnalyticsWorkspaceIds"]); len(workspaces) > 0 {
+		spec = append(spec, yamltext.Pair{Key: "log_analytics_workspace_ids", Value: workspaces})
+	}
+	if incident := exportIncident(action, &notes); len(incident) > 0 {
+		spec = append(spec, yamltext.Pair{Key: "incident", Value: incident})
 	}
 	if actions := automatedActions(action, &notes); len(actions) > 0 {
 		spec = append(spec, yamltext.Pair{Key: "automated_actions", Value: actions})
@@ -162,6 +204,9 @@ func exportAlert(template fields.Object, notes *[]string) yamltext.Ordered {
 		}
 	}
 	alert = append(alert, yamltext.Pair{Key: "severity", Value: fields.Text(template, "severity")})
+	if fields.Text(template, "eventGroupingKind") == "singleAlert" {
+		alert = append(alert, yamltext.Pair{Key: "event_grouping_kind", Value: "singleAlert"})
+	}
 	if actions := fields.Text(template, "recommendedActions"); actions != "" {
 		alert = append(alert, yamltext.Pair{Key: "recommended_actions", Value: actions})
 	}
@@ -252,6 +297,76 @@ func deviceGroups(action fields.Object) []string {
 	var found []string
 	for _, group := range items {
 		if text := fields.String(group); text != "" {
+			found = append(found, text)
+		}
+	}
+	return found
+}
+
+// exportIncident is how the rule's alerts become incidents, where that is not Defender's own
+// way.
+func exportIncident(action fields.Object, notes *[]string) yamltext.Ordered {
+	config := fields.Map(action["incidentConfiguration"])
+	settings := fields.Map(config["alertGroupingConfiguration"])
+	incident := yamltext.Ordered{}
+	if config["isExcludedFromIncidentCorrelation"] == true {
+		incident = append(incident, yamltext.Pair{Key: "is_excluded_from_incident_correlation", Value: true})
+	}
+	if settings["isEnabled"] != true {
+		return incident
+	}
+	found := yamltext.Ordered{}
+	if lookback := fields.Text(settings, "lookbackDuration"); lookback != "" {
+		found = append(found, yamltext.Pair{Key: "lookback_duration", Value: lookback})
+	}
+	method := fields.Text(settings, "matchingMethod")
+	if method != "" {
+		found = append(found, yamltext.Pair{Key: "matching_method", Value: method})
+	}
+	if method == "selected" {
+		var kinds, unknown []string
+		for _, kind := range flags(settings, "groupByEntities") {
+			if name, ok := grouping[kind]; ok {
+				kinds = append(kinds, name)
+			} else {
+				unknown = append(unknown, kind)
+			}
+		}
+		if len(unknown) > 0 {
+			*notes = append(*notes, "alerts are also grouped by "+strings.Join(unknown, ", ")+", which has no mapping.")
+		}
+		for _, chosen := range []struct {
+			key    string
+			values []string
+		}{
+			{"group_by_entities", kinds},
+			{"group_by_alert_fields", flags(settings, "groupByAlertFields")},
+			{"group_by_custom_fields", listed(settings["groupByCustomFields"])},
+		} {
+			if len(chosen.values) > 0 {
+				found = append(found, yamltext.Pair{Key: chosen.key, Value: chosen.values})
+			}
+		}
+	}
+	return append(incident, yamltext.Pair{Key: "alert_grouping", Value: found})
+}
+
+// flags is Graph's several values in one text (user,machine), of which none is no value.
+func flags(source fields.Object, key string) []string {
+	var found []string
+	for _, name := range strings.Split(fields.Text(source, key), ",") {
+		if name = strings.TrimSpace(name); name != "" && name != "none" {
+			found = append(found, name)
+		}
+	}
+	return found
+}
+
+// listed is the texts of a list, without the empty ones.
+func listed(value any) []string {
+	var found []string
+	for _, item := range fields.Items(value) {
+		if text := fields.String(item); text != "" {
 			found = append(found, text)
 		}
 	}

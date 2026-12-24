@@ -255,10 +255,10 @@ ldo-go xdr detections export ./backup --no-id      # a backup that creates the r
 With Sentinel run from the Defender portal, detections live there as custom detection rules:
 an Advanced Hunting query on a schedule, and the alert (and any automated response) it
 raises. The old Sentinel REST API's analytics rules belong to the Azure portal it is leaving,
-so `ldo-go` reads these through Microsoft Graph (`security/rules/detectionRules`), which is still
-beta only.
+so `ldo-go` reads these through Microsoft Graph (`security/rules/detectionRules`), in beta: `v1.0`
+leaves a rule's look-back and how it groups events and alerts out of its answers.
 
-**What the API no longer says.** On 1 October 2026 Microsoft removes the legacy properties
+**What not to rely on.** Microsoft announced for 1 October 2026 the removal of the legacy properties
 (`isEnabled`, `detectorId`, `lastRunDetails` and others), and with `lastRunDetails` goes the
 only report of how each run went. `ldo-go` uses none of them. The sign left is a rule's
 `status`: `autoDisabled` means Defender turned the rule off itself, usually after its query
@@ -278,6 +278,8 @@ module's own schema:
 - A rule written the old way (a schedule period, a category and technique list, impacted
   assets, response actions) is converted where it can be; what cannot be is a `TODO(export)`
   comment, never dropped. So is a rule that maps no entities, which the schema requires.
+- A look-back, or a way of grouping events, alerts or incidents, is written where it is not what
+  Defender does by itself, since the module sets back what a file does not give.
 - A rule carrying automated actions is noted, since the module call then needs
   `allow_automated_actions = true`.
 - Files already there are kept unless `--force`, and two rules whose names make the same file

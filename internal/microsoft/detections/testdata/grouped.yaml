@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/libre-devops/terraform-msgraph-xdr-custom-detection-rules/main/schema/custom-detection.schema.json
+#
+# Exported from Microsoft Defender XDR by ldo-go xdr detections export on 2026-09-25 10:00Z.
+# The id is the server assigned rule id, kept on purpose: the Terraform module keys
+# rules by id, so terraform import addresses and later plans line up. New rules
+# authored by hand should omit id. Review this file before committing.
+id: impossible-parent-process
+display_name: Impossible parent process
+status: enabled
+frequency: PT1H
+lookback: P7D
+query: |-
+  DeviceProcessEvents
+  | where InitiatingProcessFileName =~ "spoolsv.exe"
+  | project Timestamp, ReportId, DeviceId, AccountSid, ProcessCommandLine
+alert:
+  title: Impossible parent process
+  description: The print spooler started a process.
+  severity: high
+  event_grouping_kind: singleAlert
+  mitre:
+    - tactic: Execution
+  custom_details:
+    CommandLine: ProcessCommandLine
+  entity_mappings:
+    accounts:
+      - sid_column: AccountSid
+    hosts:
+      - device_id_column: DeviceId
+log_analytics_workspace_ids:
+  - "11111111-2222-3333-4444-555555555555"
+incident:
+  is_excluded_from_incident_correlation: true
+  alert_grouping:
+    lookback_duration: PT12H
+    matching_method: selected
+    group_by_entities:
+      - accounts
+      - hosts
+    group_by_alert_fields:
+      - displayName
+      - severity
+    group_by_custom_fields:
+      - CommandLine

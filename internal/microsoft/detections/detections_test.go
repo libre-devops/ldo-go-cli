@@ -34,7 +34,7 @@ func fixture(t *testing.T, name string) fields.Object {
 }
 
 func TestTheExportIsThePythonOnes(t *testing.T) {
-	for _, name := range []string{"modern", "legacy", "auto"} {
+	for _, name := range []string{"modern", "legacy", "auto", "grouped"} {
 		want, _ := os.ReadFile(filepath.Join("testdata", name+".yaml"))
 		wantPath, _ := os.ReadFile(filepath.Join("testdata", name+".path"))
 		found := ExportRule(fixture(t, name), true, now, "ldo-go xdr detections export")
@@ -44,6 +44,31 @@ func TestTheExportIsThePythonOnes(t *testing.T) {
 		if found.Path != string(wantPath) {
 			t.Errorf("%s: %s, want %s", name, found.Path, wantPath)
 		}
+	}
+}
+
+func TestWhatDefenderDoesByItselfIsLeftOut(t *testing.T) {
+	plain := ExportRule(fixture(t, "modern"), true, now, "x").Text
+	rule := fixture(t, "modern")
+	schedule := fields.Map(rule["schedule"])
+	action := fields.Map(rule["detectionAction"])
+	schedule["lookback"] = lookbacks[fields.Text(schedule, "frequency")]
+	fields.Map(action["alertTemplate"])["eventGroupingKind"] = "alertPerEvent"
+	fields.Map(action["organizationalScope"])["logAnalyticsWorkspaceIds"] = []any{}
+	grouped := fields.Object{"isEnabled": false, "lookbackDuration": "PT5H", "matchingMethod": "allEntities", "groupByEntities": "none"}
+	action["incidentConfiguration"] = fields.Object{"isExcludedFromIncidentCorrelation": false, "alertGroupingConfiguration": grouped}
+	if found := ExportRule(rule, true, now, "x").Text; schedule["lookback"] == "" || found != plain {
+		t.Errorf("got:\n%s\nwant:\n%s", found, plain)
+	}
+
+	schedule["frequency"], schedule["lookback"] = "PT0S", "PT1H"
+	if found := ExportRule(rule, true, now, "x").Text; strings.Contains(found, "lookback:") {
+		t.Errorf("a continuous rule has a look-back:\n%s", found)
+	}
+	grouped["isEnabled"], grouped["matchingMethod"], grouped["groupByEntities"] = true, "selected", "machine,somethingNew"
+	found := ExportRule(rule, true, now, "x")
+	if !strings.Contains(found.Text, "    group_by_entities:\n      - hosts\n") || len(found.Notes) != 1 || !strings.Contains(found.Notes[0], "also grouped by somethingNew") {
+		t.Errorf("%v\n%s", found.Notes, found.Text)
 	}
 }
 

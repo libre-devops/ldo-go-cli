@@ -55,9 +55,10 @@ var (
 	// ExclusionKinds is the Terraform module's entity mapping groups, each a kind of entity
 	// a rule can map.
 	ExclusionKinds = []string{
-		"accounts", "amazon_resources", "azure_resources", "cloud_applications", "dns", "files",
-		"google_cloud_resources", "hosts", "ips", "mail_clusters", "mail_messages", "mailboxes",
-		"oauth_applications", "processes", "registry_values", "security_groups", "urls",
+		"accounts", "ai_agents", "amazon_resources", "azure_resources", "cloud_applications", "dns",
+		"files", "google_cloud_resources", "hosts", "ips", "mail_clusters", "mail_messages",
+		"mailboxes", "oauth_applications", "processes", "registry_keys", "registry_values",
+		"security_groups", "teams_messages", "urls",
 	}
 	// ExclusionRequired is the keys every exclusion has.
 	ExclusionRequired = []string{"kind", "values", "rules", "reason", "expires"}

@@ -3,6 +3,7 @@
   "version": 1,
   "kinds": [
     "accounts",
+    "ai_agents",
     "amazon_resources",
     "azure_resources",
     "cloud_applications",
@@ -16,8 +17,10 @@
     "mailboxes",
     "oauth_applications",
     "processes",
+    "registry_keys",
     "registry_values",
     "security_groups",
+    "teams_messages",
     "urls"
   ],
   "cases": [
