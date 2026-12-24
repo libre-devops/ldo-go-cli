@@ -220,6 +220,11 @@ command line.
   refused`), where the Python names its exception (`ConnectionError`).
 - **Ctrl-C** ends a command with `error: interrupted`, where the Python says nothing. Both
   exit 130.
+- **Output that is not taken.** When what reads it ends first, as `head` does, a signal ends
+  `ldo-go`, which a shell shows as 141, where the Python exits 1. With stderr on a full disk
+  the Python stops at its first message, and `ldo-go` goes on without them.
+- **The page `-o html` writes from a terminal** can be read by its owner alone (mode 600),
+  where the Python's has the mode of any new file.
 - **Programs on `PATH`.** One found through a part of `PATH` that is empty or relative, such
   as `.`, is not run, as Go has it, so that a folder cannot bring a program of its own: the
   error is the one for a program that is not on `PATH`. The Python runs it.

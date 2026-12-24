@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -13,6 +14,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/logging"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
+	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 )
 
 // Exit codes, the same for every command, so scripts can branch on them.
@@ -168,8 +170,12 @@ func execute(rt *Runtime, args []string) (int, error) {
 	rt.args = args
 	rt.Console.Report = &render.Report{Command: shellJoin(append([]string{brand.Command}, args...)), Heading: commandName(root, args)}
 	err := root.ExecuteContext(rt.Ctx())
-	if finishErr := finishReport(rt); err == nil {
-		err = finishErr
+	// That something needs attention is no use without the page that says what.
+	if pageErr := finishReport(rt); pageErr != nil && (err == nil || errors.As(err, new(*ExitStatus))) {
+		err = pageErr
+	}
+	if lost := rt.Console.Lost; lost != nil {
+		err = errs.Commandf("cannot write the output: %s", textfiles.Reason(lost))
 	}
 	return exitCode(rt, root, args, err), err
 }
@@ -250,14 +256,18 @@ func commandName(root *cobra.Command, args []string) string {
 	return strings.TrimSpace(path)
 }
 
+// shellSafe is an argument that every shell reads as it stands.
+var shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
+
+// shellJoin is args as one command line, for a shell to read back: quoted as Python's
+// shlex.join quotes them.
 func shellJoin(args []string) string {
 	quoted := make([]string, len(args))
 	for index, arg := range args {
-		if arg == "" || strings.ContainsAny(arg, " \t\n'\"$`\\|&;<>()*?[]#~") {
-			quoted[index] = "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
-		} else {
-			quoted[index] = arg
+		if !shellSafe.MatchString(arg) {
+			arg = "'" + strings.ReplaceAll(arg, "'", `'"'"'`) + "'"
 		}
+		quoted[index] = arg
 	}
 	return strings.Join(quoted, " ")
 }

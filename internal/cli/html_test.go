@@ -35,6 +35,26 @@ func TestThePageWritesEntitiesAsThePythonDoes(t *testing.T) {
 	}
 }
 
+// Each is as Python's shlex.join writes it.
+func TestTheCommandLineOnAPageCanBeGivenToAShellAgain(t *testing.T) {
+	for arg, want := range map[string]string{
+		"a-b_c.d/e:f,g=h+i@j%K9": "a-b_c.d/e:f,g=h+i@j%K9",
+		"":                       "''",
+		"two words":              "'two words'",
+		"a\n":                    "'a\n'",
+		"it's":                   `'it'"'"'s'`,
+		"r\u00e8gles":            "'r\u00e8gles'",
+		"caf\xe9":                "'caf\xe9'",
+		"{a}":                    "'{a}'",
+		"~":                      "'~'",
+		"a!b^c":                  "'a!b^c'",
+	} {
+		if got := shellJoin([]string{brand.Command, arg, "x"}); got != brand.Command+" "+want+" x" {
+			t.Errorf("%q: %s", arg, got)
+		}
+	}
+}
+
 // The page says when it was written in UTC, as the Python's does, whatever zone the clock
 // is in: it is made to be passed on.
 func TestThePageSaysWhenItWasWrittenInUTC(t *testing.T) {

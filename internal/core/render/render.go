@@ -10,12 +10,15 @@ package render
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"regexp"
+	"runtime"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -99,11 +102,40 @@ type Console struct {
 	Report *Report
 	// Now is time.Now when nil, for relative ages.
 	Now func() time.Time
+	// Lost is the first error in writing to stdout, as on a full disk. Not every place that
+	// writes there looks at its own, so the run looks at this once it is over.
+	Lost error
 }
 
 // Stdio is a console on the process's own stdout and stderr.
 func Stdio() *Console {
-	return &Console{Out: os.Stdout, Err: os.Stderr, OutFile: os.Stdout, ErrFile: os.Stderr}
+	console := &Console{Err: os.Stderr, OutFile: os.Stdout, ErrFile: os.Stderr}
+	console.Out = watched{os.Stdout, &console.Lost}
+	return console
+}
+
+// watched keeps the first error in writing through it.
+type watched struct {
+	to   io.Writer
+	lost *error
+}
+
+func (w watched) Write(data []byte) (int, error) {
+	written, err := w.to.Write(data)
+	if err != nil && readerGone(err) {
+		return len(data), nil
+	}
+	if err != nil && *w.lost == nil {
+		*w.lost = err
+	}
+	return written, err
+}
+
+// readerGone reports whether err only says that what reads the output has stopped, as head
+// does, so that nobody wants the rest. Anywhere but on Windows a signal ends the program then.
+func readerGone(err error) bool {
+	const brokenPipe, noData = syscall.Errno(109), syscall.Errno(232)
+	return runtime.GOOS == "windows" && (errors.Is(err, brokenPipe) || errors.Is(err, noData))
 }
 
 func (c *Console) now() time.Time {
@@ -210,8 +242,8 @@ func (c *Console) PrintJSON(data any) error {
 	if c.ColourOut() {
 		text = colour.JSON(text)
 	}
-	fmt.Fprintln(c.Out, text)
-	return nil
+	_, err = fmt.Fprintln(c.Out, text)
+	return err
 }
 
 // Emit writes data in the chosen shape: rows for a table, CSV, TSV or HTML, records for
@@ -236,7 +268,7 @@ func (c *Console) Emit(output Output, headers []string, rows [][]Cell, records a
 	case TSV:
 		_, err = io.WriteString(c.Out, TSVText(rows))
 	default:
-		fmt.Fprintln(c.Out, c.Table(headers, rows))
+		_, err = fmt.Fprintln(c.Out, c.Table(headers, rows))
 	}
 	return err
 }

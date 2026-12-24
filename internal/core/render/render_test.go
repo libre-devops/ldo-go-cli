@@ -2,10 +2,19 @@ package render
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
+	"os"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
+	"unicode/utf8"
+
+	"golang.org/x/term"
+
+	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
 )
 
 func console() (*Console, *bytes.Buffer, *bytes.Buffer) {
@@ -28,6 +37,26 @@ func TestTheLastColumnIsCutToFitAWindow(t *testing.T) {
 	last := strings.Split(got, "\n")[2]
 	if len([]rune(last)) != 40 || !strings.HasSuffix(last, "…") {
 		t.Fatalf("%q", last)
+	}
+}
+
+// A pseudo-terminal that a program made has no width until it is given one.
+func TestTheWidthOfATerminalIsWhatCOLUMNSSaysOrTheWindows(t *testing.T) {
+	file, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
+	if err != nil {
+		t.Skip(err)
+	}
+	defer func() { _ = file.Close() }()
+	if width, _, err := term.GetSize(int(file.Fd())); err != nil || width != 0 {
+		t.Skipf("a new terminal is %d wide here (%v)", width, err)
+	}
+	for columns, want := range map[string]int{"": 80, "57": 57, " 57 ": 57, "0": 80, "-5": 80, "many": 80} {
+		t.Setenv("COLUMNS", columns)
+		c := &Console{OutFile: file}
+		lines := strings.Split(colour.Strip(c.Table([]string{"A", "DETAIL"}, [][]Cell{Cells("a", strings.Repeat("x", 200))})), "\n")
+		if got := utf8.RuneCountInString(lines[2]); got != want {
+			t.Errorf("COLUMNS %q: %d columns, want %d", columns, got, want)
+		}
 	}
 }
 
@@ -104,6 +133,42 @@ func TestAnotherProgramsWordsAreARecordInAStructuredLog(t *testing.T) {
 	c.ToolOutput("Failure!\n  on line 3")
 	if got := errOut.String(); !strings.Contains(got, `"level":"WARN","msg":"Failure!\n  on line 3"`) {
 		t.Fatal(got)
+	}
+}
+
+// shut is a file that takes nothing: each write gives the next of its errors.
+type shut struct{ errs []error }
+
+func (s *shut) Write([]byte) (int, error) {
+	err := s.errs[0]
+	s.errs = s.errs[1:]
+	return 0, err
+}
+
+func TestTheFirstErrorInWritingIsKeptAndEveryShapeStopsAtIt(t *testing.T) {
+	full, later := errors.New("no space left on device"), errors.New("another")
+	for _, shape := range []Output{Table, JSON, CSV, TSV} {
+		c := Stdio()
+		c.Out = watched{&shut{[]error{full, later}}, &c.Lost}
+		if err := c.Emit(shape, []string{"FILE"}, [][]Cell{Cells("a")}, []string{"a"}); !errors.Is(err, full) {
+			t.Errorf("%s: %v", shape, err)
+		}
+		c.Println("more")
+		if !errors.Is(c.Lost, full) {
+			t.Errorf("%s: kept %v", shape, c.Lost)
+		}
+	}
+}
+
+// Windows has no signal to end a program whose output nobody reads any more.
+func TestOutputThatNobodyReadsIsNotLost(t *testing.T) {
+	for _, gone := range []error{syscall.Errno(109), syscall.Errno(232)} {
+		c := Stdio()
+		c.Out = watched{&shut{[]error{gone}}, &c.Lost}
+		c.Println("more")
+		if quiet := c.Lost == nil; quiet != (runtime.GOOS == "windows") {
+			t.Errorf("kept %v", c.Lost)
+		}
 	}
 }
 

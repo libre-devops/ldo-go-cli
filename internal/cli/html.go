@@ -16,6 +16,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
+	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 )
 
 // The page -o html writes is one self-contained, styled HTML file. No font, style or
@@ -188,7 +189,9 @@ func writeHTML(rt *Runtime, report *render.Report) error {
 		return err
 	}
 	if err := os.WriteFile(path, []byte(page), 0o600); err != nil {
-		return err
+		// The Python says this while the run still goes by what it was told about colour.
+		rt.Console.Error("cannot write "+path+": "+textfiles.Reason(err), "")
+		return &ExitStatus{Code: ExitError}
 	}
 	rt.Console.Note("wrote %s", path)
 	// No browser here (a server, a container): the path is noted, which is enough.

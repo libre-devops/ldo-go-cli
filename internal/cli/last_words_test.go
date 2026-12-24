@@ -3,12 +3,15 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/kustofake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/terraformfake"
 )
 
 // The error a command ends with, and its hint, are coloured by where they go alone. The
@@ -85,4 +88,60 @@ func TestTheLastErrorOffATerminalHoldsNoCodesAndALogTakesARecord(t *testing.T) {
 	}
 	stderr := h.fails(ExitError, "--log-format", "json", "xdr", "detections", "check", filepath.Join(t.TempDir(), "nowhere"))
 	contains(t, stderr, `"level":"error"`, `"hint":"name rule files or a folder of them"`, `"logger":"`+brand.Command+`"`)
+}
+
+// finding is a harness in a folder with one finding, for a command whose exit code is 3 when
+// what it found can be written.
+func finding(t *testing.T) *harness {
+	t.Helper()
+	h := policyHarness(t)
+	change(t, policyFile, terraformfake.Policy{Name: "Wrong"}.Text())
+	h.policy(3, "lint")
+	h.out.Reset()
+	h.err.Reset()
+	return h
+}
+
+// A file that is open for reading alone refuses what is written to it, as a full disk does.
+func TestOutputThatCannotBeWrittenIsAnErrorWhateverWasFound(t *testing.T) {
+	h := finding(t)
+	refuses, err := os.Open(policyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout := os.Stdout
+	os.Stdout = refuses
+	defer func() {
+		os.Stdout = stdout
+		_ = refuses.Close()
+	}()
+	for _, args := range [][]string{{"-o", "table"}, {"-o", "json"}, {"-o", "csv"}, {"-o", "tsv"}, {"-o", "html"}, {"--help"}} {
+		h.err.Reset()
+		h.rt.Console = render.Stdio()
+		h.rt.Console.Err, h.rt.Console.ErrFile = h.err, nil
+		code, _ := execute(h.rt, append([]string{"terraform", "policy", "lint"}, args...))
+		said := h.err.String()
+		if code != ExitError || !strings.Contains(said, "error: cannot write the output: ") || strings.Count(said, "error: ") != 1 {
+			t.Errorf("%v: exit %d, %s", args, code, said)
+		}
+	}
+}
+
+func TestAPageThatCannotBeWrittenIsAnErrorWhateverWasFound(t *testing.T) {
+	h := finding(t)
+	console := terminal(t)
+	h.rt.Console = &render.Console{Out: h.out, Err: h.err, OutFile: console, ErrFile: console, Now: h.rt.Now}
+	t.Setenv("PATH", "") // with no browser on it to open the page, were it written
+	page, err := filepath.Abs(brand.Command + "-terraform-policy-lint-20260924-120000.html")
+	if err == nil {
+		err = os.Mkdir(page, 0o700) // where the page would go
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The run goes by what it was told about colour until it is over.
+	code, _ := execute(h.rt, []string{"--no-colour", "terraform", "policy", "lint", "-o", "html"})
+	if want := "\nerror: cannot write " + page + ": "; code != ExitError || !strings.Contains(h.err.String(), want) {
+		t.Errorf("exit %d, %q", code, h.err)
+	}
 }

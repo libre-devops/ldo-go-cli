@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-// signals skips a test where a program cannot be sent one, and makes sure that the two are not
+// signals skips a test where a program cannot be sent one, and makes sure that none of them is
 // ignored, as they are when the tests themselves run under nohup.
 func signals(t *testing.T) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no signals to send")
 	}
-	both := []os.Signal{syscall.SIGTERM, syscall.SIGHUP}
-	signal.Notify(make(chan os.Signal, 1), both...)
-	signal.Reset(both...)
+	all := []os.Signal{syscall.SIGTERM, syscall.SIGHUP, syscall.SIGPIPE}
+	signal.Notify(make(chan os.Signal, 1), all...)
+	signal.Reset(all...)
 }
 
 // raise sends this program a signal.
@@ -47,7 +47,7 @@ func ends(t *testing.T, ctx context.Context) {
 
 func TestACommandThatIsToldToStopClearsUpFirst(t *testing.T) {
 	signals(t)
-	for number, want := range map[syscall.Signal]int{syscall.SIGTERM: 143, syscall.SIGHUP: 129} {
+	for number, want := range map[syscall.Signal]int{syscall.SIGTERM: 143, syscall.SIGHUP: 129, syscall.SIGPIPE: 141} {
 		cleared := false
 		_, err := clearingUp(t.Context(), func(ctx context.Context) (string, error) {
 			defer func() { cleared = true }()

@@ -4,6 +4,17 @@ Every change a user would notice goes under `## Unreleased`, which becomes the v
 section at a release. `ldo-go` follows the Python `ldo`: a change there that `ldo-go` takes
 is noted here too.
 
+## Unreleased
+
+### Fixed
+
+- Output that cannot be written, as on a full disk, is an error that says why, with exit code 1.
+  A table, JSON or a page was lost without a word, and the exit code was the command's own.
+- A table on a terminal is cut to `COLUMNS` where that is set, and to 80 columns where the
+  terminal does not say how wide it is, as the Python `ldo` cuts it.
+- The command line on a page (`-o html`) can be given to a shell again whatever is in it. One
+  with braces, `!` or a letter outside ASCII was not quoted.
+
 ## 0.21.0
 
 ### Added
