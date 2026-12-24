@@ -1,0 +1,539 @@
+{
+  "about": "Terraform policy files read as far as the checks need: the attributes and blocks of a text, with each attribute's value as it is written, each block's type, labels and first line, and what is wrong with a text that cannot be read. Attributes are in no order; blocks are in the order of the text.",
+  "cases": [
+    {
+      "name": "a comparison",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = attrs.a == \"b\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "attrs.a == \"b\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "brackets over several lines",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = (\n  # a comment with ) in it\n  attrs.a ||\n  attrs.b\n)\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "(\n  # a comment with ) in it\n  attrs.a ||\n  attrs.b\n)",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "braces in a string",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"} { \\\" ${attrs.a == \"}\" ? \"x\" : \"y\"}\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"} { \\\" ${attrs.a == \"}\" ? \"x\" : \"y\"}\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "an escaped template",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"$${not a template} %%{ nor this }\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"$${not a template} %%{ nor this }\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a percent sign and a dollar sign on their own",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"100% of $5\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"100% of $5\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a template directive",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"%{ if attrs.a }yes%{ endif }\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"%{ if attrs.a }yes%{ endif }\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a call with a for expression",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = core::alltrue([for r in attrs.rules : r.action != \"Allow\"])\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "core::alltrue([for r in attrs.rules : r.action != \"Allow\"])",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "an object over several lines",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = {\n  a = 1\n  b = { c = \"}\" }\n}\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "{\n  a = 1\n  b = { c = \"}\" }\n}",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a heredoc",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = <<-EOT\n  } not the end\n  ${attrs.a}\n  EOT\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "<<-EOT\n  } not the end\n  ${attrs.a}\n  EOT",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a heredoc that is not indented",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = <<EOT\n\"open\nEOT\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "<<EOT\n\"open\nEOT",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a division",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = attrs.a / 2\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "attrs.a / 2",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "less than",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = attrs.a < 2\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "attrs.a < 2",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "an index",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = attrs.a[\"b}\"][0]\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "attrs.a[\"b}\"][0]",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a string that ends in a backslash",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"C:\\\\\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"C:\\\\\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a template over several lines",
+      "text": "block \"one\" \"two\" {\n  before = 1\n  it = \"${core::join(\",\", [\n  \"a\",\n])}\"\n  after = 2\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "before": "1",
+            "it": "\"${core::join(\",\", [\n  \"a\",\n])}\"",
+            "after": "2"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "a template in a label",
+      "text": "block \"x${\"y\"}z\" {\n  a = 1\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "x${\"y\"}z"
+          ],
+          "line": 1,
+          "attributes": {
+            "a": "1"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "comments of all three kinds",
+      "text": "a = 1 # one\nb = 2 // two\n/* { */ c = 3\n/* over\n   lines } */\nd = 4\n",
+      "attributes": {
+        "a": "1",
+        "b": "2",
+        "c": "3",
+        "d": "4"
+      },
+      "blocks": []
+    },
+    {
+      "name": "comments after a value, before a brace and between two parts of one",
+      "text": "a = 1 /* one */  \nb { c = [ # none\n  2 ] /* two */ }\nd = 1 /* and */ + 2 // three\n",
+      "attributes": {
+        "a": "1",
+        "d": "1 /* and */ + 2"
+      },
+      "blocks": [
+        {
+          "type": "b",
+          "labels": [],
+          "line": 2,
+          "attributes": {
+            "c": "[ # none\n  2 ]"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "comments between the parts of a line",
+      "text": "block /* one */ \"two\" /* three */ {\n  a /* b */ = /* c */ 1\n}\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "block",
+          "labels": [
+            "two"
+          ],
+          "line": 1,
+          "attributes": {
+            "a": "1"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "names that differ only in case",
+      "text": "a = 1\nA = 2\n",
+      "attributes": {
+        "a": "1",
+        "A": "2"
+      },
+      "blocks": []
+    },
+    {
+      "name": "blocks in blocks, on one line and on several",
+      "text": "policy {\n  required_providers {\n    random = { source = \"a/b\" }\n  }\n}\n\nempty {}\nlabelled one \"two\" { x = 1 }\n",
+      "attributes": {},
+      "blocks": [
+        {
+          "type": "policy",
+          "labels": [],
+          "line": 1,
+          "attributes": {},
+          "blocks": [
+            {
+              "type": "required_providers",
+              "labels": [],
+              "line": 2,
+              "attributes": {
+                "random": "{ source = \"a/b\" }"
+              },
+              "blocks": []
+            }
+          ]
+        },
+        {
+          "type": "empty",
+          "labels": [],
+          "line": 7,
+          "attributes": {},
+          "blocks": []
+        },
+        {
+          "type": "labelled",
+          "labels": [
+            "one",
+            "two"
+          ],
+          "line": 8,
+          "attributes": {
+            "x": "1"
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "Windows line ends",
+      "text": "a = 1\r\nb {\r\n  c = \"x\"\r\n}\r\n",
+      "attributes": {
+        "a": "1"
+      },
+      "blocks": [
+        {
+          "type": "b",
+          "labels": [],
+          "line": 2,
+          "attributes": {
+            "c": "\"x\""
+          },
+          "blocks": []
+        }
+      ]
+    },
+    {
+      "name": "no line end after the last line",
+      "text": "a = 1",
+      "attributes": {
+        "a": "1"
+      },
+      "blocks": []
+    },
+    {
+      "name": "an empty file",
+      "text": "",
+      "attributes": {},
+      "blocks": []
+    },
+    {
+      "name": "only a comment",
+      "text": "# nothing here\n",
+      "attributes": {},
+      "blocks": []
+    },
+    {
+      "name": "a name with letters other than English ones",
+      "text": "größe = 1\n",
+      "attributes": {
+        "größe": "1"
+      },
+      "blocks": []
+    },
+    {
+      "name": "an open string",
+      "text": "a = 1\nb = \"open\n",
+      "error": "line 2: a string is not closed"
+    },
+    {
+      "name": "an open string with others after it",
+      "text": "a = \"x\"\nb = \"open\nc = \"y\"\nd = \"z\"\n",
+      "error": "line 2: a string is not closed"
+    },
+    {
+      "name": "an open template in a label",
+      "text": "a = 1\nblock \"x${y\" \"z\" {\n  b = 2\n}\n",
+      "error": "line 2: a string is not closed"
+    },
+    {
+      "name": "an open bracket",
+      "text": "a = 1\n\nb = (1\n",
+      "error": "line 3: a bracket is not closed"
+    },
+    {
+      "name": "an open template inside a bracket",
+      "text": "a = [\n  \"${b\n",
+      "error": "line 2: a bracket is not closed"
+    },
+    {
+      "name": "an open block",
+      "text": "a {\n  b = 1\n",
+      "error": "line 1: a block is not closed"
+    },
+    {
+      "name": "an open comment",
+      "text": "a = 1\nb = 2 /* never\n",
+      "error": "line 2: a heredoc or a comment is not closed"
+    },
+    {
+      "name": "an open heredoc",
+      "text": "a = 1\nb = <<EOT\nnever\n",
+      "error": "line 2: a heredoc or a comment is not closed"
+    },
+    {
+      "name": "a stray brace",
+      "text": "a = 1\n}\n",
+      "error": "line 2: '}' starts neither an attribute nor a block"
+    },
+    {
+      "name": "a name alone",
+      "text": "a = 1\nb\n",
+      "error": "line 2: 'b' is followed by neither '=' nor '{'"
+    },
+    {
+      "name": "a name alone at the end",
+      "text": "a = 1\nb",
+      "error": "line 2: 'b' has no value"
+    }
+  ]
+}

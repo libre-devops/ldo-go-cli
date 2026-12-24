@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	tfpolicy "github.com/libre-devops/ldo-go-cli/internal/terraform/policy"
 )
 
 var (
@@ -110,6 +112,26 @@ func TestEveryExampleInTheDocsIsARealCommand(t *testing.T) {
 		if code != ExitOK {
 			t.Errorf("%s: exit %d\n%s", name, code, h.err)
 		}
+	}
+}
+
+// Every rule of terraform policy lint, and every other finding of a check, has a row in the
+// docs that says what it is.
+func TestEveryFindingOfAPolicyCheckIsExplained(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "terraform.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := strings.ReplaceAll(string(data), "`", "")
+	for _, rule := range tfpolicy.Rules {
+		contains(t, page, "\n| "+rule.Name+" | "+rule.Asks)
+	}
+	for finding, check := range map[string]string{
+		tfpolicy.NotFormatted: "fmt", tfpolicy.NotValid: "validate", tfpolicy.TestsFail: "test", tfpolicy.NoTests: "test",
+		tfpolicy.TestsNeverRun: "test", tfpolicy.ConditionCanBeTrue: "test", tfpolicy.ConditionCanBeFalse: "test",
+		tfpolicy.FilterCanBeTrue: "test", tfpolicy.EnforcesNothing: "test",
+	} {
+		contains(t, page, "\n| "+finding+" | "+check+" | ")
 	}
 }
 

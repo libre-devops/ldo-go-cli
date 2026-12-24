@@ -1,7 +1,7 @@
 // Package terraform is Terraform (and OpenTofu) modules, as files: their configuration
 // read as far as sorting it needs, and the command line tools run on them (terraform or
-// tofu to format a module, and terraform-docs for its README). Nothing here signs in
-// anywhere, plans or applies. It depends only on core.
+// tofu to format a module, terraform-docs for its README, and tfpolicy for its policies).
+// Nothing here signs in anywhere, plans or applies. It depends only on core.
 package terraform
 
 import (

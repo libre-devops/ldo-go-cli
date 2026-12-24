@@ -5,7 +5,9 @@ package render
 // Report gathers nothing.
 type Report struct {
 	Tables []ReportTable
-	Notes  [][2]string
+	// Notes are each a kind and a text: note, warning, error, or output for another
+	// program's words. The last two keep their lines.
+	Notes [][2]string
 	// Heading is the command's name (xdr machines); Command is its whole command line.
 	Heading string
 	Command string

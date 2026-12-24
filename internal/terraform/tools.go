@@ -4,21 +4,31 @@ import (
 	"context"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
 )
 
 // The command line tools run on a module: terraform (or OpenTofu's tofu) to format it,
-// and terraform-docs to write its README's generated section. Neither ships with this
-// tool: each is found on PATH, and one that is missing says how to install it.
+// terraform-docs to write its README's generated section, and tfpolicy to judge its
+// policies. None ships with this tool: each is found on PATH, and one that is missing says
+// how to install it.
 
 // Formatters are the tools that format a module: terraform first, as the module's own
 // tool; OpenTofu's formats the same.
 var Formatters = []string{"terraform", "tofu"}
 
-// TerraformDocsHint is how to install terraform-docs.
-const TerraformDocsHint = "install terraform-docs: https://terraform-docs.io/user-guide/installation/"
+// How to install each of them.
+const (
+	TerraformHint     = "install terraform: https://developer.hashicorp.com/terraform/install"
+	TerraformDocsHint = "install terraform-docs: https://terraform-docs.io/user-guide/installation/"
+	TfpolicyHint      = "install tfpolicy: https://developer.hashicorp.com/terraform/policy/install"
+)
+
+// tfpolicyTimeout is long because tfpolicy downloads a provider the first time, to read its
+// schema.
+const tfpolicyTimeout = 15 * time.Minute
 
 // Formatter is terraform, else tofu, as found on PATH; nil when neither is there.
 func Formatter(lookPath process.LookPath, runner process.Runner) *process.Command {
@@ -28,6 +38,15 @@ func Formatter(lookPath process.LookPath, runner process.Runner) *process.Comman
 		}
 	}
 	return nil
+}
+
+// RequireFormatter is terraform, else tofu, as found on PATH: a Command error saying how to
+// install it when neither is there.
+func RequireFormatter(lookPath process.LookPath, runner process.Runner) (*process.Command, error) {
+	if tool := Formatter(lookPath, runner); tool != nil {
+		return tool, nil
+	}
+	return nil, errs.Commandf("neither terraform nor tofu is on PATH").WithHint("%s", TerraformHint)
 }
 
 // FormatCode formats each of targets (a folder, or a file) with the tool's fmt, and the
@@ -60,4 +79,14 @@ func TerraformDocs(lookPath process.LookPath, runner process.Runner) (*process.C
 		return nil, errs.Commandf("terraform-docs is not on PATH").WithHint("%s", TerraformDocsHint)
 	}
 	return &process.Command{Name: "terraform-docs", Executable: found, Runner: runner}, nil
+}
+
+// Tfpolicy is tfpolicy, as found on PATH: a Command error saying how to install it when it
+// is not.
+func Tfpolicy(lookPath process.LookPath, runner process.Runner) (*process.Command, error) {
+	found, err := lookPath("tfpolicy")
+	if err != nil {
+		return nil, errs.Commandf("tfpolicy is not on PATH").WithHint("%s", TfpolicyHint)
+	}
+	return &process.Command{Name: "tfpolicy", Executable: found, Runner: runner, Timeout: tfpolicyTimeout}, nil
 }

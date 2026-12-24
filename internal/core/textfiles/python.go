@@ -52,6 +52,25 @@ func Decode(data []byte) (text, fault string) {
 	return text, ""
 }
 
+// Readable is the text data holds, as Python decodes it with errors="replace": each part of it
+// that is not UTF-8 is one U+FFFD.
+func Readable(data string) string {
+	if utf8.ValidString(data) {
+		return data
+	}
+	var text strings.Builder
+	for rest := []byte(data); len(rest) > 0; {
+		size, reason := utf8Step(rest)
+		if reason == "" {
+			text.Write(rest[:size])
+		} else {
+			text.WriteRune(utf8.RuneError)
+		}
+		rest = rest[size:]
+	}
+	return text.String()
+}
+
 // utf8Fault is why data is not UTF-8, in the words Python's decoder has for it, or "" when
 // it is.
 func utf8Fault(data []byte) string {

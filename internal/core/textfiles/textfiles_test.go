@@ -61,9 +61,11 @@ func TestWhatCannotBeReadOrWrittenIsAnInputError(t *testing.T) {
 		t.Error(err)
 	}
 	binary := filepath.Join(folder, "image.tf")
-	_ = os.WriteFile(binary, []byte{0xff, 0xfe}, 0o600)
-	if _, err := Read(binary); err == nil || !strings.Contains(err.Error(), "is not UTF-8") {
-		t.Error(err)
+	_ = os.WriteFile(binary, []byte("a\r\n\u00e9\n\xff\xfe\n"), 0o600)
+	_, err := Read(binary)
+	var notText *NotTextError
+	if !errs.Is(err, errs.Input) || !strings.Contains(err.Error(), "is not UTF-8") || !errors.As(err, &notText) || notText.Line != 3 {
+		t.Errorf("%v %+v", err, notText)
 	}
 	if err := Write(File{Path: filepath.Join(folder, "no", "such.tf")}, "x"); err == nil || !strings.Contains(err.Error(), "cannot write in") {
 		t.Error(err)
@@ -92,10 +94,10 @@ func TestWhatCannotBeReadOrWrittenIsAnInputError(t *testing.T) {
 			t.Errorf("%q: %q, want %q", text, got, want)
 		}
 	}
-	if got := reason(&fs.PathError{Op: "open", Path: "x", Err: syscall.EISDIR}); got != "Is a directory" {
+	if got := Reason(&fs.PathError{Op: "open", Path: "x", Err: syscall.EISDIR}); got != "Is a directory" {
 		t.Error(got)
 	}
-	if got := reason(errors.New("plain")); got != "plain" {
+	if got := Reason(errors.New("plain")); got != "plain" {
 		t.Error(got)
 	}
 }

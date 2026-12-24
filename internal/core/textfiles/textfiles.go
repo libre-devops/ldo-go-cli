@@ -4,15 +4,16 @@
 package textfiles
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
-	"syscall"
 )
 
 const bom = "\xef\xbb\xbf"
@@ -25,14 +26,26 @@ type File struct {
 	Newline string
 }
 
-// Read is the file at path: an Input error when it cannot be read, or is not UTF-8.
+// NotTextError is a file that is not UTF-8 text: Line is the first that is not. It is an
+// Input error too.
+type NotTextError struct {
+	Line int
+	err  *errs.Error
+}
+
+func (e *NotTextError) Error() string { return e.err.Error() }
+
+func (e *NotTextError) Unwrap() error { return e.err }
+
+// Read is the file at path: an Input error when it cannot be read, and a NotTextError when
+// it is not UTF-8.
 func Read(path string) (File, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return File{}, errs.Inputf("cannot read %s: %s", path, reason(err))
+		return File{}, errs.Inputf("cannot read %s: %s", path, Reason(err))
 	}
 	if !utf8.Valid(data) {
-		return File{}, errs.Inputf("%s is not UTF-8 text", path)
+		return File{}, &NotTextError{Line: badLine(data), err: errs.Inputf("%s is not UTF-8 text", path)}
 	}
 	text, marked := strings.CutPrefix(string(data), bom)
 	newline := "\n"
@@ -40,6 +53,18 @@ func Read(path string) (File, error) {
 		newline = "\r\n"
 	}
 	return File{Path: path, Text: text, BOM: marked, Newline: newline}, nil
+}
+
+// badLine is the line of the first byte that is not UTF-8.
+func badLine(data []byte) int {
+	at := 0
+	for {
+		char, size := utf8.DecodeRune(data[at:])
+		if char == utf8.RuneError && size <= 1 {
+			return bytes.Count(data[:at], []byte("\n")) + 1
+		}
+		at += size
+	}
 }
 
 // rename moves the finished file into place; tests replace it to fail.
@@ -51,7 +76,7 @@ func Write(file File, text string) error {
 	folder := filepath.Dir(file.Path)
 	temporary, err := os.CreateTemp(folder, "."+filepath.Base(file.Path)+".*.tmp")
 	if err != nil {
-		return errs.Inputf("cannot write in %s: %s", folder, reason(err))
+		return errs.Inputf("cannot write in %s: %s", folder, Reason(err))
 	}
 	name := temporary.Name()
 	done := false
@@ -65,10 +90,10 @@ func Write(file File, text string) error {
 	}
 	if _, err := temporary.WriteString(text); err != nil {
 		_ = temporary.Close()
-		return errs.Inputf("cannot write %s: %s", file.Path, reason(err))
+		return errs.Inputf("cannot write %s: %s", file.Path, Reason(err))
 	}
 	if err := temporary.Close(); err != nil {
-		return errs.Inputf("cannot write %s: %s", file.Path, reason(err))
+		return errs.Inputf("cannot write %s: %s", file.Path, Reason(err))
 	}
 	mode := fs.FileMode(0o644)
 	if info, err := os.Stat(file.Path); err == nil {
@@ -77,15 +102,15 @@ func Write(file File, text string) error {
 	// A file system without modes keeps its own.
 	_ = os.Chmod(name, mode)
 	if err := rename(name, file.Path); err != nil {
-		return errs.Inputf("cannot write %s: %s", file.Path, reason(err))
+		return errs.Inputf("cannot write %s: %s", file.Path, Reason(err))
 	}
 	done = true
 	return nil
 }
 
-// reason is an operating system error without the path it repeats, in the system's own
+// Reason is an operating system error without the path it repeats, in the system's own
 // words for it (No such file or directory), as Python's strerror gives them.
-func reason(err error) string {
+func Reason(err error) string {
 	var number syscall.Errno
 	if errors.As(err, &number) {
 		return systemWords(number.Error())

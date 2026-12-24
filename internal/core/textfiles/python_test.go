@@ -45,6 +45,25 @@ func TestBytesAreDecodedAsPythonReadsATextFile(t *testing.T) {
 	}
 }
 
+// Each is what Python gives for the bytes with decode("utf-8", "replace").
+func TestEachPartThatIsNotUTF8IsOneMarkInItsPlace(t *testing.T) {
+	for data, want := range map[string]string{
+		"": "", "plain \u2502": "plain \u2502",
+		"caf\xe9 x":                        "caf\ufffd x",
+		"\xff\xfe\xfd":                     "\ufffd\ufffd\ufffd",
+		"\xe2\x82 \xe2\x82":                "\ufffd \ufffd",
+		"\xf0\x9f\xa6":                     "\ufffd",
+		"\xed\xa0\x80":                     "\ufffd\ufffd\ufffd",
+		"\xe2(\x82":                        "\ufffd(\ufffd",
+		"\xc3\xa9\xc0\xaf":                 "\u00e9\ufffd\ufffd",
+		"\xf0\x9f\xa6\x84\xf4\x90\x80\x80": "\U0001f984\ufffd\ufffd\ufffd\ufffd",
+	} {
+		if got := Readable(data); got != want {
+			t.Errorf("%q: %q, want %q", data, got, want)
+		}
+	}
+}
+
 func TestAnOperatingSystemErrorIsWordedAsPythonWordsOne(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has error numbers and words of its own")

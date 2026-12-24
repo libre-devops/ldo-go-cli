@@ -60,6 +60,10 @@ In scope:
   checked to write a file, have one outside it read, or exhaust memory past the size limits.
 - Files written (`terraform sort` and `docs`, `logicapp export`, `xdr detections export`):
   any way to write outside the folder named, or through a link.
+- Terraform policies (`internal/terraform/policy`): any way for `terraform policy fmt` to
+  change a file that is not a policy or a test, for the other `terraform policy` commands to
+  change any, or for one of them to stop a program that was not started from its own copy of
+  the policies.
 - Filter and path construction, where a name could alter an OData filter, a KQL query, an
   ARM path, an encoded query or the host a request goes to.
 - The workflows in `.github/workflows/`, including their permissions and the release job.

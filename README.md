@@ -65,6 +65,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go jira` | Jira Cloud: issues by JQL or project, one issue with its description as Markdown, projects; assign, transition, label and comment on issues, with `--write` | [atlassian](docs/atlassian.md) |
 | `ldo-go confluence` | Confluence Cloud: spaces, pages, one page as Markdown, CQL search | [atlassian](docs/atlassian.md) |
 | `ldo-go terraform` | a Terraform module's variables and outputs in name order, and its README from HEADER.md and terraform-docs | [terraform](docs/terraform.md) |
+| `ldo-go terraform policy` | Terraform policies and their tests offline: their layout, the Libre DevOps standard, tfpolicy's own checks, and whether a test would notice each policy going wrong | [terraform](docs/terraform.md#terraform-policies) |
 | `ldo-go az` | switch the Azure CLI between profiles | [signing in](docs/authentication.md) |
 | `ldo-go network test` | test the way out through a corporate proxy: the proxy, the certificates, each service | [network](docs/network.md) |
 | `ldo-go json` | show any JSON tidy or as YAML, get values out of it (`ldo-go json get rule.json query \| ldo-go xdr hunt`), check it (against a JSON Schema too), merge it, and repair what is nearly JSON | [json and yaml](docs/json-and-yaml.md) |
@@ -95,8 +96,8 @@ go install github.com/libre-devops/ldo-go-cli/cmd/ldo-go@latest
 ```
 
 Or from the source, with [just](https://github.com/casey/just): `just build` writes
-`bin/ldo-go`. The Azure CLI is needed only for `azure-cli` profiles, and terraform-docs only
-for `ldo-go terraform docs`.
+`bin/ldo-go`. The Azure CLI is needed only for `azure-cli` profiles, terraform-docs only for
+`ldo-go terraform docs`, and tfpolicy and terraform only for `ldo-go terraform policy`.
 
 ## Quickstart
 

@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -80,15 +81,29 @@ func TestNotesWarningsAndErrorsGoToStderr(t *testing.T) {
 	c.Report = &Report{}
 	c.Note("%d found", 3)
 	c.Warn("partial")
+	c.ToolOutput("Failure!\n  on line 3")
 	c.Error("it failed", "try again")
 	if out.Len() != 0 {
 		t.Fatal("stdout written")
 	}
-	if errOut.String() != "3 found\nwarning: partial\nerror: it failed\nhint: try again\n" {
+	if errOut.String() != "3 found\nwarning: partial\nFailure!\n  on line 3\nerror: it failed\nhint: try again\n" {
 		t.Fatalf("%q", errOut.String())
 	}
-	if len(c.Report.Notes) != 2 {
-		t.Fatal("notes not gathered for a page")
+	var kinds []string
+	for _, note := range c.Report.Notes {
+		kinds = append(kinds, note[0])
+	}
+	if strings.Join(kinds, ",") != "note,warning,output,error" {
+		t.Fatalf("gathered for a page: %v", kinds)
+	}
+}
+
+func TestAnotherProgramsWordsAreARecordInAStructuredLog(t *testing.T) {
+	c, _, errOut := console()
+	c.Structured, c.Logger = true, slog.New(slog.NewJSONHandler(errOut, nil))
+	c.ToolOutput("Failure!\n  on line 3")
+	if got := errOut.String(); !strings.Contains(got, `"level":"WARN","msg":"Failure!\n  on line 3"`) {
+		t.Fatal(got)
 	}
 }
 

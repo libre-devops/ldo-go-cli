@@ -4,16 +4,16 @@
 
 `ldo-go` was checked against the Python `ldo` side by side: the same commands against the same
 tenant, instance and files, and the same fixtures in the tests. Tables, CSV, KQL, YAML, what
-the `json` and `yaml` commands show, find and report, Terraform files and READMEs, rewritten
-Logic App definitions, a Logic App run offline, the offline tests of detections and hunts
-(against the same Kusto emulator), what `copilot validate` finds in an agent, what `copilot
-test` sends a Kusto engine and makes of its answers, Azure Policy definitions evaluated and
-tested offline and Message Center tasks come out byte for byte the same; JSON records hold the
-same keys and values; and `self-test` gives every command the same result in both. The code
-that reads JSON and YAML, checks them against a schema, evaluates Logic App expressions and
-checks KQL was also run against the Python's on hundreds of thousands of generated inputs
-each, and the cases both tools share (`internal/fakes/sharedcases`) pass in both. What differs
-is below.
+the `json` and `yaml` commands show, find and report, Terraform files and READMEs, what the
+`terraform policy` commands find, say and write, rewritten Logic App definitions, a Logic App
+run offline, the offline tests of detections and hunts (against the same Kusto emulator), what
+`copilot validate` finds in an agent, what `copilot test` sends a Kusto engine and makes of
+its answers, Azure Policy definitions evaluated and tested offline and Message Center tasks
+come out byte for byte the same; JSON records hold the same keys and values; and `self-test`
+gives every command the same result in both. The code that reads JSON, YAML and Terraform
+policies, checks JSON and YAML against a schema, evaluates Logic App expressions and checks
+KQL was also run against the Python's on hundreds of thousands of generated inputs each, and
+the cases both tools share (`internal/fakes/sharedcases`) pass in both. What differs is below.
 
 ## Signing in
 
@@ -43,6 +43,9 @@ is below.
   (`2026-09-24T12:00:00.123456+00:00`): `xdr pivot`'s `first_seen` and `last_seen` show it.
 - **Characters outside ASCII** are written as they are (`Zürich`), where the Python `ldo`
   writes them as `\u00fc` escapes when its output is piped. Both are the same JSON.
+- **A file name that is not UTF-8** has U+FFFD for each byte that is not, where the Python
+  writes half a surrogate pair (`\udce9`). It writes that in a message on stderr too, where
+  `ldo-go` writes the byte as it is.
 
 ## Reading JSON and YAML
 
@@ -150,6 +153,16 @@ is below.
   `Z` or an offset. The rarer forms Python's `fromisoformat` also takes, such as a week date
   (`2026-W05-6`), fail the evaluation.
 
+## Terraform policies
+
+- **Where the copies go.** `terraform policy test`, `check` and `fmt` work on copies in the
+  folder that `TMPDIR` names (`TMP` on Windows), or the system's own when it names none. One
+  that is not there, or that nothing can be written to, is an error that says so, where the
+  Python goes on to the next temporary folder it knows.
+- **Told to stop** while `test` or `check` runs the tests in the copies, `ldo-go` stops every
+  `tfpolicy` it has started and removes the copies. The Python first waits for those runs to
+  end, unless they are told to stop as well, as they are by Ctrl-C on a terminal.
+
 ## Commands that write
 
 `xdr incidents assign`, `status`, `classify`, `close`, `comment` and `tag`, `jira assign`,
@@ -182,7 +195,10 @@ What differs:
 
 OTLP records carry the message, its level, the attributes and the trace context as the
 Python's do, but not the Python's `code.function.name`, `code.line.number` or `exception.*`
-attributes.
+attributes. The `logger` of a JSON record and the scope of an OTLP one is `ldo-go`, where the
+Python's is the part of it that wrote the record. With `-vv`, a line about another program
+names it and its subcommand (`running tfpolicy test`), where the Python's gives its whole
+command line.
 
 ## Smaller things
 
@@ -202,6 +218,11 @@ attributes.
 - **A request that gets no answer** is reported with Go's own words for why (`Post
   "http://localhost:8080/v1/rest/mgmt": dial tcp 127.0.0.1:8080: connect: connection
   refused`), where the Python names its exception (`ConnectionError`).
+- **Ctrl-C** ends a command with `error: interrupted`, where the Python says nothing. Both
+  exit 130.
+- **Programs on `PATH`.** One found through a part of `PATH` that is empty or relative, such
+  as `.`, is not run, as Go has it, so that a folder cannot bring a program of its own: the
+  error is the one for a program that is not on `PATH`. The Python runs it.
 - **Case.** Sorting and matching fold case the way Go's `strings.ToLower` does, which agrees
   with Python's `casefold` for everything but a few letters such as `ß`.
 - **Paths on Windows.** The Python's answers were recorded on Linux, and on Windows a path

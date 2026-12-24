@@ -17,9 +17,9 @@ import (
 var kindNames = map[string]string{"variable": "variables", "output": "outputs"}
 
 func terraformCommand(rt *Runtime) *cobra.Command {
-	group := newGroup("terraform", "Terraform modules: their variables and outputs in name order, and their README from "+
-		"HEADER.md and terraform-docs. Changes only the files of the folders named.")
-	group.AddCommand(terraformSortCommand(rt), terraformDocsCommand(rt))
+	group := newGroup("terraform", "Terraform modules: their variables and outputs in name order, their README from HEADER.md "+
+		"and terraform-docs, and their policies checked. Changes only the files of the folders named.")
+	group.AddCommand(terraformSortCommand(rt), terraformDocsCommand(rt), terraformPolicyCommand(rt))
 	return group
 }
 

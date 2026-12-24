@@ -1,13 +1,15 @@
-// Package terraformfake is a made-up Terraform module on disk, and stand-ins for the
-// tools run on it: terraform fmt and terraform-docs, found on a fake PATH only when a test
-// says they are there.
+// Package terraformfake is a made-up Terraform module on disk, policies about one and their
+// tests, and stand-ins for the tools run on them: terraform fmt, terraform-docs and
+// tfpolicy, found on a fake PATH only when a test says they are there.
 package terraformfake
 
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -53,7 +55,22 @@ output "fqdn" {
 // example beneath it and a downloaded module in .terraform.
 func WriteModule(t testing.TB, folder string) string {
 	t.Helper()
-	write := func(path, text string) {
+	return write(t, folder, map[string]string{
+		"variables.tf":                          Variables,
+		"outputs.tf":                            Outputs,
+		"HEADER.md":                             Header,
+		"README.md":                             Readme,
+		"examples/minimal/variables.tf":         "variable \"b\" {}\nvariable \"a\" {}\n",
+		"examples/minimal/HEADER.md":            "# The minimal example\n",
+		".terraform/modules/other/variables.tf": "variable \"z\" {}\nvariable \"y\" {}\n",
+	})
+}
+
+// write writes files by their paths below folder, and gives the folder.
+func write(t testing.TB, folder string, files map[string]string) string {
+	t.Helper()
+	for name, text := range files {
+		path := filepath.Join(folder, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -61,20 +78,18 @@ func WriteModule(t testing.TB, folder string) string {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(folder, "variables.tf"), Variables)
-	write(filepath.Join(folder, "outputs.tf"), Outputs)
-	write(filepath.Join(folder, "HEADER.md"), Header)
-	write(filepath.Join(folder, "README.md"), Readme)
-	example := filepath.Join(folder, "examples", "minimal")
-	write(filepath.Join(example, "variables.tf"), "variable \"b\" {}\nvariable \"a\" {}\n")
-	write(filepath.Join(example, "HEADER.md"), "# The minimal example\n")
-	write(filepath.Join(folder, ".terraform", "modules", "other", "variables.tf"), "variable \"z\" {}\nvariable \"y\" {}\n")
 	return folder
 }
 
+// Refused is what the terraform fmt here cannot read, though it splits into attributes and
+// blocks.
+const Refused = "= ="
+
 // Tools stand in for PATH and for running a program: terraform fmt formats nothing (and
-// says Formatted), and terraform-docs writes Generated between a README's markers, or with
-// --output-check fails as the real one does when the README differs.
+// says Formatted), or with -list=false drops the blanks that end a line in .tf files;
+// terraform-docs writes Generated between a README's markers, or with --output-check fails
+// as the real one does when the README differs; and tfpolicy judges policies as the real one
+// does, with no provider and no network.
 type Tools struct {
 	mu        sync.Mutex
 	present   []string
@@ -110,6 +125,12 @@ func (t *Tools) Run(_ context.Context, request process.Request) (process.Result,
 	if strings.HasSuffix(request.Path, "terraform-docs") {
 		return t.docs(request.Args)
 	}
+	if strings.HasSuffix(request.Path, "tfpolicy") {
+		return judge(request.Args)
+	}
+	if slices.Contains(request.Args, "-list=false") {
+		return format(request)
+	}
 	var out strings.Builder
 	for _, file := range t.Formatted {
 		out.WriteString(file + "\n")
@@ -143,4 +164,44 @@ func (t *Tools) docs(args []string) (process.Result, error) {
 		return process.Result{}, err
 	}
 	return process.Result{Stdout: readme + " updated successfully\n"}, nil
+}
+
+// blanksAtLineEnd are what the fake terraform fmt takes away.
+var blanksAtLineEnd = regexp.MustCompile(`[ \t]+(\r?\n)`)
+
+// format formats the files in the folder that is the last argument. As the real one does, it
+// fails, once it has formatted the rest, when a file holds what terraform cannot read
+// (Refused), which it calls by the way there from PWD, and it passes over hidden files.
+func format(request process.Request) (process.Result, error) {
+	folder, here := request.Args[len(request.Args)-1], ""
+	for _, pair := range request.Env {
+		if value, is := strings.CutPrefix(pair, "PWD="); is {
+			here = value
+		}
+	}
+	var said strings.Builder
+	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case entry.IsDir() && path != folder && !slices.Contains(request.Args, "-recursive"):
+			return filepath.SkipDir
+		case entry.IsDir() || strings.HasPrefix(entry.Name(), ".") || !strings.HasSuffix(path, ".tf"):
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(data), Refused) {
+			way, _ := filepath.Rel(here, path)
+			said.WriteString("\x1b[31mError: Invalid expression\x1b[0m on " + way + " line 1\n")
+			return nil
+		}
+		return os.WriteFile(path, blanksAtLineEnd.ReplaceAll(data, []byte("$1")), 0o644)
+	})
+	if said.Len() > 0 {
+		return process.Result{ExitCode: 2, Stderr: said.String()}, err
+	}
+	return process.Result{}, err
 }

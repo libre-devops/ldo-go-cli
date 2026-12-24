@@ -14,9 +14,12 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
 )
 
 // Request is one run of a program.
@@ -32,8 +35,10 @@ type Request struct {
 
 // Result is what a run gave back.
 type Result struct {
-	Stdout   string
-	Stderr   string
+	Stdout string
+	Stderr string
+	// ExitCode is the program's own, or, when a signal stopped it, the signal's number
+	// below zero, as Python has it.
 	ExitCode int
 }
 
@@ -50,6 +55,12 @@ func (Exec) Run(ctx context.Context, request Request) (Result, error) {
 	command := exec.CommandContext(ctx, request.Path, request.Args...)
 	command.Env = append(os.Environ(), request.Env...)
 	command.Dir = request.Dir
+	// Once it is told to stop, a program it has started that holds on to its output is not
+	// waited for.
+	command.Cancel = func() error {
+		command.WaitDelay = time.Second
+		return command.Process.Kill()
+	}
 	var stdout, stderr bytes.Buffer
 	if request.Interactive {
 		command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -60,10 +71,33 @@ func (Exec) Run(ctx context.Context, request Request) (Result, error) {
 	result := Result{Stdout: stdout.String(), Stderr: stderr.String()}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
-		result.ExitCode = exitErr.ExitCode()
+		result.ExitCode = exitCode(exitErr)
 		return result, nil
 	}
 	return result, err
+}
+
+func exitCode(ended *exec.ExitError) int {
+	if status, ok := ended.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return -int(status.Signal())
+	}
+	return ended.ExitCode()
+}
+
+// Outcome is how a run ended: its exit Code, and what it wrote to stdout (Out) and to
+// stderr (Err), without the colour that some tools write even to a pipe.
+type Outcome struct {
+	Code int
+	Out  string
+	Err  string
+}
+
+// Text is all it wrote: stdout, then stderr. Read as one stream, their lines could mix.
+func (o Outcome) Text() string {
+	if o.Out == "" || o.Err == "" {
+		return o.Out + o.Err
+	}
+	return o.Out + "\n" + o.Err
 }
 
 // LookPath finds a program on PATH; tests give their own.
@@ -132,17 +166,64 @@ func (c *Command) RunInteractive(ctx context.Context, env []string, args ...stri
 }
 
 func (c *Command) run(ctx context.Context, interactive bool, extra []string, args []string) (string, error) {
+	result, err := c.start(ctx, interactive, extra, args)
+	switch {
+	case err != nil && isFinal(err):
+		return "", err
+	case err != nil:
+		return "", c.fail("cannot run %s: %v", c.label(args), err)
+	case result.ExitCode != 0:
+		detail := c.Clean(result.Stderr)
+		if detail == "" {
+			detail = "exit code " + strconv.Itoa(result.ExitCode)
+		}
+		failure := c.fail("%s failed: %s", c.label(args), detail)
+		if c.HintFor != nil {
+			failure.Hint = c.HintFor(detail)
+		}
+		return "", failure
+	}
+	return result.Stdout, nil
+}
+
+// Attempt runs the program with args and says how it ended, whatever its exit code, for
+// one whose exit code is its answer. The error is for a run that gave none: it could not be
+// started, took too long, or was stopped.
+func (c *Command) Attempt(ctx context.Context, args ...string) (Outcome, error) {
+	return c.AttemptWith(ctx, nil, args...)
+}
+
+// AttemptWith is Attempt with extra environment.
+func (c *Command) AttemptWith(ctx context.Context, env []string, args ...string) (Outcome, error) {
+	result, err := c.start(ctx, false, env, args)
+	switch {
+	case err != nil && isFinal(err):
+		return Outcome{}, err
+	case err != nil:
+		return Outcome{}, c.notRun(textfiles.Reason(err))
+	case result.ExitCode < 0:
+		return Outcome{}, c.notRun("it was stopped by signal " + strconv.Itoa(-result.ExitCode))
+	}
+	return Outcome{Code: result.ExitCode, Out: plain(result.Stdout), Err: plain(result.Stderr)}, nil
+}
+
+func (c *Command) notRun(why string) error {
+	return c.fail("%s could not be run: %s", c.Name, why).WithHint("check that %s works by itself", c.Name)
+}
+
+// start runs the program with args to its end. The error is to be passed on as it is when
+// isFinal says so; any other is the system's own, for a program that could not be started.
+func (c *Command) start(ctx context.Context, interactive bool, extra, args []string) (Result, error) {
 	path, err := c.Path()
 	if err != nil {
-		return "", err
+		return Result{}, err
 	}
-	label := c.label(args)
-	slog.Debug("running " + label)
+	slog.Debug("running " + c.label(args))
+	timeout := c.Timeout
+	if timeout == 0 {
+		timeout = 2 * time.Minute
+	}
 	if !interactive {
-		timeout := c.Timeout
-		if timeout == 0 {
-			timeout = 2 * time.Minute
-		}
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
@@ -156,25 +237,18 @@ func (c *Command) run(ctx context.Context, interactive bool, extra []string, arg
 		runner = Exec{}
 	}
 	result, err := runner.Run(ctx, Request{Path: path, Args: args, Env: append(env, extra...), Interactive: interactive})
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return "", c.fail("%s timed out", label)
+	switch ended := ctx.Err(); {
+	case errors.Is(ended, context.DeadlineExceeded):
+		return Result{}, c.fail("%s timed out after %gs", c.label(args), timeout.Seconds())
+	case ended != nil:
+		return Result{}, ended
 	}
-	if err != nil {
-		return "", c.fail("cannot run %s: %v", label, err)
-	}
-	if result.ExitCode != 0 {
-		detail := c.clean(result.Stderr)
-		if detail == "" {
-			detail = "exit code " + strconv.Itoa(result.ExitCode)
-		}
-		failure := c.fail("%s failed: %s", label, detail)
-		if c.HintFor != nil {
-			failure.Hint = c.HintFor(detail)
-		}
-		return "", failure
-	}
-	return result.Stdout, nil
+	return result, err
 }
+
+// isFinal reports whether an error of start says all there is to say: one of this tool's
+// own, or that the person stopped the whole run.
+func isFinal(err error) bool { return errs.As(err) != nil || errors.Is(err, context.Canceled) }
 
 // RunJSON runs the program and reads its stdout as JSON (nil for no output).
 func (c *Command) RunJSON(ctx context.Context, args ...string) (any, error) {
@@ -204,7 +278,9 @@ func (c *Command) label(args []string) string {
 	return strings.Join(words, " ")
 }
 
-func (c *Command) clean(stderr string) string {
+// Clean is the error message in what the program wrote to stderr: as CleanStderr finds it,
+// else its lines in one, cut to 1,000 characters.
+func (c *Command) Clean(stderr string) string {
 	if c.CleanStderr != nil {
 		return c.CleanStderr(stderr)
 	}
@@ -214,9 +290,13 @@ func (c *Command) clean(stderr string) string {
 			lines = append(lines, line)
 		}
 	}
-	joined := strings.Join(lines, " ")
-	if len(joined) > 1000 {
-		joined = joined[:1000]
-	}
-	return joined
+	joined := []rune(strings.Join(lines, " "))
+	return string(joined[:min(len(joined), 1000)])
+}
+
+// plain is what a program wrote to one stream, without colour or blank lines around it.
+func plain(text string) string {
+	text = textfiles.Readable(text)
+	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+	return strings.Trim(colour.Strip(text), "\n")
 }

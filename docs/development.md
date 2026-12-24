@@ -40,7 +40,8 @@ internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, logi
 internal/servicenow/    the ServiceNow layer (config, OAuth, the Table API), with instance/
                         and securityincidents/
 internal/atlassian/     the Atlassian layer (config, API tokens), with jira/ and confluence/
-internal/terraform/     modules as files (the HCL splitter, the tools), with sort/ and docs/
+internal/terraform/     modules as files (the HCL splitter, the tools), with sort/, docs/
+                        and policy/
 internal/cli/           the command: parses, calls a client, renders
 internal/fakes/         the test fakes, one package per concern
 internal/project/       tests of the project itself: layering, docs, dashes
@@ -66,7 +67,7 @@ clock, so an hour-long watch runs in microseconds:
 | `pimfake` | a tenant's PIM as whoever is signed in sees it: what Graph and Resource Manager list, and each request it is sent |
 | `snowfake` | a ServiceNow instance: the Table API, OAuth's grants and PKCE, a person approving a sign-in, and Security Incident Response with a few security incidents |
 | `atlassianfake` | a Jira and Confluence site, paged as the real ones page |
-| `terraformfake` | a module on disk, and terraform fmt and terraform-docs |
+| `terraformfake` | a module on disk, with its policies and their tests, and terraform fmt, terraform-docs and tfpolicy |
 | `certfake` | certificate authorities and the certificates they sign, for the TLS tests |
 | `workbookfake` | Excel workbooks built by hand |
 | `kustofake` | the Kusto emulator: its databases and tables, and the answer to each query |
@@ -77,10 +78,11 @@ clock, so an hour-long watch runs in microseconds:
 [LibreDevOpsHelpers](https://github.com/libre-devops/powershell-helpers) (its PowerShell
 twin) and `ldo-go`. They cover reading, repairing and checking JSON, field paths, merging,
 JSON Patch, writing, reading and checking YAML, checking either against a JSON Schema,
-Logic Apps' expressions, the checks of a detection rule, pivoting on an indicator, and what
-changing an incident plans and sends. Each file is a copy of the Python repository's
-`tests/fakes/shared`, and the tests of the package it names run every case, so the three
-agree exactly. A case changes in the Python repository first; then copy the folder here.
+reading and checking Terraform policies, Logic Apps' expressions, the checks of a detection
+rule, pivoting on an indicator, and what changing an incident plans and sends. Each file is a
+copy of the Python repository's `tests/fakes/shared`, and the tests of the package it names
+run every case, so the three agree exactly. A case changes in the Python repository first;
+then copy the folder here.
 
 `pivot.json` is partly recorded there: what each case of `xdr pivot` is given is written by
 hand, and what the Python makes of it (the indicators read, the query, a reply as it was
@@ -138,6 +140,7 @@ same config and inputs:
 diff <(ldo-go xdr timeline web01 --since 1h --show-query) <(ldo xdr timeline web01 --since 1h --show-query)
 diff <(ldo-go xdr pivot ip 203.0.113.7 --from 2026-09-17 --to 2026-09-24 --show-query) <(ldo xdr pivot ip 203.0.113.7 --from 2026-09-17 --to 2026-09-24 --show-query)
 diff <(ldo-go terraform sort ./module-a --check -o csv) <(ldo terraform sort ./module-b --check -o csv)
+diff <(ldo-go terraform policy check ./policies -o csv) <(ldo terraform policy check ./policies -o csv)
 diff <(ldo-go yaml check rules/ -o csv) <(ldo yaml check rules/ -o csv)
 ```
 

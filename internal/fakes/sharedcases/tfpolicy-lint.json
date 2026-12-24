@@ -1,0 +1,1323 @@
+{
+  "about": "What the Libre DevOps standard for Terraform policies (https://libredevops.org/docs/documents/terraform-policy-standards) finds in a folder of files. Each case gives the files, the folder of the policies and the folder of the tests (beside the policies when it is left out), any rules left out, and either the findings, by file and then in the order of the text, or part of the error. A finding about a whole file has no line.",
+  "cases": [
+    {
+      "name": "policies and tests that meet the standard",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"pinned\" {\n  meta = { version = \"5.2.0\" }\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"unpinned\" {\n  expect_failure = true\n  meta           = { version = null }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "tests in a folder of their own, with other files beside them",
+      "files": {
+        "policies/modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "tests/modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"pinned\" {\n  meta = { version = \"5.2.0\" }\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"unpinned\" {\n  expect_failure = true\n  meta           = { version = null }\n}\n",
+        "tests/policy.tftest.hcl": "not = \"read\"\n"
+      },
+      "policies": "policies",
+      "tests": "tests",
+      "findings": []
+    },
+    {
+      "name": "a hidden folder is not looked in",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"pinned\" {\n  meta = { version = \"5.2.0\" }\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"unpinned\" {\n  expect_failure = true\n  meta           = { version = null }\n}\n",
+        ".terraform/modules/x.policy.hcl": "not HCL {\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a policy with no enforce block",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"none\" {\n  enforcement_level = \"advisory\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "enforce_missing",
+          "message": "'none' has no enforce block, so it does nothing"
+        }
+      ]
+    },
+    {
+      "name": "a policy with no enforce block, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"none\" {\n  enforcement_level = \"advisory\"\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "enforce_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an enforce block with no error_message",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"silent\" {\n  enforcement_level = \"advisory\"\n  enforce {\n    condition = meta.version != null\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "error_message_missing",
+          "message": "'silent' does not say what is wrong when it fails"
+        }
+      ]
+    },
+    {
+      "name": "an enforce block with no error_message, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"silent\" {\n  enforcement_level = \"advisory\"\n  enforce {\n    condition = meta.version != null\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "error_message_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a policy that does not say its level",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"unsaid\" {\n  enforce {\n    condition     = meta.version != null\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "enforcement_level_missing",
+          "message": "'unsaid' does not say its enforcement_level, so it is mandatory"
+        }
+      ]
+    },
+    {
+      "name": "a policy that does not say its level, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"unsaid\" {\n  enforce {\n    condition     = meta.version != null\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "enforcement_level_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a resource policy in a file that names no provider",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "resource_policy \"random_pet\" \"short\" {\n  enforcement_level = \"advisory\"\n  enforce {\n    condition     = attrs.length == 1\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "provider_missing",
+          "message": "say which providers these policies are for, in policy { required_providers { } }"
+        }
+      ]
+    },
+    {
+      "name": "a resource policy in a file that names no provider, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "resource_policy \"random_pet\" \"short\" {\n  enforcement_level = \"advisory\"\n  enforce {\n    condition     = attrs.length == 1\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a provider version with no highest",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \">= 3.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "a provider version with no highest, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \">= 3.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a provider version with no lowest",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"< 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "a provider version with no lowest, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"< 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a provider with no source",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      version = \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "a provider with no source, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      version = \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a provider with no version",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = { source = \"hashicorp/random\" }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "a provider with no version, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = { source = \"hashicorp/random\" }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an input with no description",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"region\" {\n  type    = string\n  default = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "input_incomplete",
+          "message": "input 'region' has no description"
+        }
+      ]
+    },
+    {
+      "name": "an input with no description, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"region\" {\n  type    = string\n  default = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "input_incomplete"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an input with nothing in it",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"region\" {}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "input_incomplete",
+          "message": "input 'region' has no type or description or default"
+        }
+      ]
+    },
+    {
+      "name": "an input with nothing in it, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"region\" {}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "input_incomplete"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an input that is not in snake_case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"Region\" {\n  type        = string\n  description = \"Where.\"\n  default     = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "name_not_snake_case",
+          "message": "input 'Region' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "an input that is not in snake_case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"Region\" {\n  type        = string\n  description = \"Where.\"\n  default     = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an input with an empty name",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "input \"\" {\n  type        = string\n  description = \"Where.\"\n  default     = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 1,
+          "rule": "name_not_snake_case",
+          "message": "input '' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "a local that is not in snake_case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "locals {\n  theRegion = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 2,
+          "rule": "name_not_snake_case",
+          "message": "local 'theRegion' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "a local that is not in snake_case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "locals {\n  theRegion = \"uksouth\"\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a local of a policy that is not in snake_case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"x\" {\n  enforcement_level = \"advisory\"\n  locals {\n    isSet = meta.version != null\n  }\n  enforce {\n    condition     = local.isSet\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 4,
+          "rule": "name_not_snake_case",
+          "message": "local 'isSet' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "a local of a policy that is not in snake_case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "module_policy \"a/b/c\" \"x\" {\n  enforcement_level = \"advisory\"\n  locals {\n    isSet = meta.version != null\n  }\n  enforce {\n    condition     = local.isSet\n    error_message = \"No.\"\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a local of a test file that is not in snake_case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nlocals {\n  theVersion = \"1.0.0\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 5,
+          "rule": "name_not_snake_case",
+          "message": "local 'theVersion' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "a local of a test file that is not in snake_case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nlocals {\n  theVersion = \"1.0.0\"\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a test file that does not say what it tests",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "module \"a/b/c\" \"x\" {\n  meta = { version = \"1.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 1,
+          "rule": "targets_missing",
+          "message": "say which policies this tests: policytest { targets = [\"name.policy.hcl\"] }"
+        }
+      ]
+    },
+    {
+      "name": "a test file that does not say what it tests, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "module \"a/b/c\" \"x\" {\n  meta = { version = \"1.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "targets_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a test file with no targets in its list",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = []\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 1,
+          "rule": "targets_missing",
+          "message": "say which policies this tests: policytest { targets = [\"name.policy.hcl\"] }"
+        }
+      ]
+    },
+    {
+      "name": "a test file with no targets in its list, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = []\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "targets_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is commented out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\n    \"modules.policy.hcl\", # not \"older.policy.hcl\"\n    # \"old.policy.hcl\",\n  ]\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a test file whose only target is commented out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\n    # \"modules.policy.hcl\",\n  ]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 1,
+          "rule": "targets_missing",
+          "message": "say which policies this tests: policytest { targets = [\"name.policy.hcl\"] }"
+        }
+      ]
+    },
+    {
+      "name": "a test file whose only target is commented out, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\n    # \"modules.policy.hcl\",\n  ]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "targets_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a test file whose targets are null",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = null\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 1,
+          "rule": "targets_missing",
+          "message": "say which policies this tests: policytest { targets = [\"name.policy.hcl\"] }"
+        }
+      ]
+    },
+    {
+      "name": "a test file whose targets are null, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = null\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "targets_missing"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is not a policy file, old.policy.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"old.policy.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 2,
+          "rule": "target_unknown",
+          "message": "there is no policy file 'old.policy.hcl'; a target starts from the folder of the policies"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not a policy file, old.policy.hcl, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"old.policy.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "target_unknown"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is not a policy file, modules",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules\"]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 2,
+          "rule": "target_unknown",
+          "message": "there is no policy file 'modules'; a target starts from the folder of the policies"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not a policy file, modules, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules\"]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "target_unknown"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is not a policy file, Modules.policy.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"Modules.policy.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 2,
+          "rule": "target_unknown",
+          "message": "there is no policy file 'Modules.policy.hcl'; a target starts from the folder of the policies"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not a policy file, Modules.policy.hcl, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"Modules.policy.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "target_unknown"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is not a policy file, .",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\".\"]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 2,
+          "rule": "target_unknown",
+          "message": "there is no policy file '.'; a target starts from the folder of the policies"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not a policy file, ., with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\".\"]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "target_unknown"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that is not a policy file, faulty.policytest.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"faulty.policytest.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 2,
+          "rule": "target_unknown",
+          "message": "there is no policy file 'faulty.policytest.hcl'; a target starts from the folder of the policies"
+        }
+      ]
+    },
+    {
+      "name": "a target that is not a policy file, faulty.policytest.hcl, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"faulty.policytest.hcl\"]\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "target_unknown"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a target that starts from the folder of the policies",
+      "files": {
+        "rules/modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "tests/modules.policytest.hcl": "policytest {\n  targets = [\"../rules/modules.policy.hcl\"]\n}\n"
+      },
+      "policies": "rules",
+      "tests": "tests",
+      "findings": []
+    },
+    {
+      "name": "two mocks with one name",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"x\" {\n  meta = { version = \"1.0.0\" }\n}\n\nmodule \"a/b/c\" \"x\" {\n  meta = { version = \"2.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 8,
+          "rule": "mock_repeated",
+          "message": "there is another module a/b/c x above"
+        }
+      ]
+    },
+    {
+      "name": "two mocks with one name, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"x\" {\n  meta = { version = \"1.0.0\" }\n}\n\nmodule \"a/b/c\" \"x\" {\n  meta = { version = \"2.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "mock_repeated"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a skipped mock that expects a failure",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = true\n  expect_failure = true\n  attrs          = { length = 1 }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 4,
+          "rule": "mock_never_runs",
+          "message": "resource random_pet x is skipped, so the failure it expects is never looked for"
+        }
+      ]
+    },
+    {
+      "name": "a skipped mock that expects a failure, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = true\n  expect_failure = true\n  attrs          = { length = 1 }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "mock_never_runs"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a skipped mock that expects a failure, with comments after the values",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = true # until the provider is fixed\n  expect_failure = true // it should\n  attrs          = { length = 1 }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 4,
+          "rule": "mock_never_runs",
+          "message": "resource random_pet x is skipped, so the failure it expects is never looked for"
+        }
+      ]
+    },
+    {
+      "name": "a skipped mock that expects a failure, with comments after the values, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = true # until the provider is fixed\n  expect_failure = true // it should\n  attrs          = { length = 1 }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "mock_never_runs"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a mock that is skipped in other words",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = (true)\n  expect_failure = true\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 4,
+          "rule": "mock_never_runs",
+          "message": "resource random_pet x is skipped, so the failure it expects is never looked for"
+        }
+      ]
+    },
+    {
+      "name": "a mock that is skipped in other words, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nresource \"random_pet\" \"x\" {\n  skip           = (true)\n  expect_failure = true\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "mock_never_runs"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a mock that says it is not skipped, and one skipped that expects no failure",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"x\" {\n  skip           = false\n  expect_failure = true\n}\n\nmodule \"a/b/c\" \"y\" {\n  skip           = true\n  expect_failure = false\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "two mocks whose names differ only in case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"x\" {}\nmodule \"a/b/c\" \"X\" {}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 5,
+          "rule": "name_not_snake_case",
+          "message": "module 'X' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "two mocks whose names differ only in case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"x\" {}\nmodule \"a/b/c\" \"X\" {}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "two locals whose names differ only in case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "locals {\n  region = 1\n  Region = 2\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "name_not_snake_case",
+          "message": "local 'Region' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "two locals whose names differ only in case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "locals {\n  region = 1\n  Region = 2\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a mock that is not in snake_case",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"an-x\" {\n  meta = { version = \"1.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policytest.hcl",
+          "line": 4,
+          "rule": "name_not_snake_case",
+          "message": "module 'an-x' is not in snake_case"
+        }
+      ]
+    },
+    {
+      "name": "a mock that is not in snake_case, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\nmodule \"a/b/c\" \"an-x\" {\n  meta = { version = \"1.0.0\" }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "name_not_snake_case"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a provider version of one number that may go up",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"~> 3\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "a provider version of one number that may go up, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"~> 3\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "an open provider version below a closed one that is commented out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source = \"hashicorp/random\"\n      # version = \">= 2.0.0, < 3.0.0\"\n      version = \">= 3.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "faulty.policy.hcl",
+          "line": 3,
+          "rule": "provider_version_open",
+          "message": "give random a source and a version closed at both ends, such as \">= 5.0.0, < 6.0.0\""
+        }
+      ]
+    },
+    {
+      "name": "an open provider version below a closed one that is commented out, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "faulty.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source = \"hashicorp/random\"\n      # version = \">= 2.0.0, < 3.0.0\"\n      version = \">= 3.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "provider_version_open"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a closed provider version below an open one that is commented out",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source = \"hashicorp/random\" // the \"source\"\n      # version = \">= 2.0.0\"\n      version = \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a provider whose keys are quoted",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      \"source\"  = \"hashicorp/random\"\n      \"version\" = \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a provider whose keys are followed by colons",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source : \"hashicorp/random\",\n      version : \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a version closed at both ends, >= 5.0.0, < 6.0.0",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \">= 5.0.0, < 6.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a version closed at both ends, ~> 5.4",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"~> 5.4\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a version closed at both ends, 5.4.0",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"5.4.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a version closed at both ends, = 5.4.0",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"= 5.4.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a version closed at both ends, v5.4.0",
+      "files": {
+        "x.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \"v5.4.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "two files that give a provider different versions, as when policies are gathered from several places",
+      "files": {
+        "a.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \">= 3.0.0, < 4.0.0\"\n    }\n  }\n}\n",
+        "b.policy.hcl": "policy {\n  required_providers {\n    random = {\n      source  = \"hashicorp/random\"\n      version = \">= 3.5.0, < 4.0.0\"\n    }\n  }\n}\n"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "a file passed over for its name, x.policies.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policies.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policies.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policytests.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policytests.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policytests.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policy.hcl.json",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.hcl.json": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.hcl.json",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.Policy.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.Policy.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.Policy.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policy_test.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy_test.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy_test.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policy.test.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.test.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.test.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.tfpolicy.hcl",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.tfpolicy.hcl": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.tfpolicy.hcl",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policy.tf",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.tf": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.tf",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file passed over for its name, x.policy.hcl.bak",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.hcl.bak": "not even HCL {"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.hcl.bak",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "name it .policy.hcl or .policytest.hcl, or it is passed over"
+        }
+      ]
+    },
+    {
+      "name": "a file tfpolicy reads and these checks do not, x.policy.json",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.json": "{}"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.json",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "write it in HCL, because tfpolicy reads it but these checks do not"
+        }
+      ]
+    },
+    {
+      "name": "a file tfpolicy reads and these checks do not, x.policytest.json",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policytest.json": "{}"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policytest.json",
+          "line": null,
+          "rule": "file_not_read",
+          "message": "write it in HCL, because tfpolicy reads it but these checks do not"
+        }
+      ]
+    },
+    {
+      "name": "files with names of another kind",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"pinned\" {\n  meta = { version = \"5.2.0\" }\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"unpinned\" {\n  expect_failure = true\n  meta           = { version = null }\n}\n",
+        "x.policy.tftest.hcl": "not read {",
+        "x.policy.tfmock.hcl": "not read {",
+        "x.policy.tfvars": "not read {",
+        "x.policies.tfvars.json": "not read {",
+        "x.policy.tftpl": "not read {",
+        "policy.tf": "not read {",
+        "policies.json": "not read {",
+        "policy.md": "not read {"
+      },
+      "policies": ".",
+      "findings": []
+    },
+    {
+      "name": "two faults in one file, in the order of the text",
+      "files": {
+        "x.policy.hcl": "input \"Region\" {\n  type        = string\n  description = \"Where.\"\n  default     = 1\n}\n\nmodule_policy \"a/b/c\" \"none\" {\n  enforcement_level = \"advisory\"\n}\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "x.policy.hcl",
+          "line": 1,
+          "rule": "name_not_snake_case",
+          "message": "input 'Region' is not in snake_case"
+        },
+        {
+          "file": "x.policy.hcl",
+          "line": 7,
+          "rule": "enforce_missing",
+          "message": "'none' has no enforce block, so it does nothing"
+        }
+      ]
+    },
+    {
+      "name": "files that cannot be read, and what is wrong in one that can",
+      "files": {
+        "a.policy.hcl": "a {\n  b = \"open\n}\n",
+        "b.policy.hcl": "locals {\n  aB = 1\n}\n",
+        "c.policytest.hcl": "x\n"
+      },
+      "policies": ".",
+      "findings": [
+        {
+          "file": "a.policy.hcl",
+          "line": 2,
+          "rule": "file_unreadable",
+          "message": "a string is not closed"
+        },
+        {
+          "file": "b.policy.hcl",
+          "line": 2,
+          "rule": "name_not_snake_case",
+          "message": "local 'aB' is not in snake_case"
+        },
+        {
+          "file": "c.policytest.hcl",
+          "line": 1,
+          "rule": "file_unreadable",
+          "message": "'x' is followed by neither '=' nor '{'"
+        }
+      ]
+    },
+    {
+      "name": "a file that cannot be read, with the rule left out",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "x.policy.hcl": "x\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "file_unreadable"
+      ],
+      "findings": []
+    },
+    {
+      "name": "a rule there is not",
+      "files": {
+        "modules.policy.hcl": "module_policy \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"version_pinned\" {\n  enforcement_level = \"advisory\"\n\n  enforce {\n    condition     = meta.version != null\n    error_message = \"Give the storage account module a version.\"\n  }\n}\n",
+        "modules.policytest.hcl": "policytest {\n  targets = [\"modules.policy.hcl\"]\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"pinned\" {\n  meta = { version = \"5.2.0\" }\n}\n\nmodule \"registry.terraform.io/libre-devops/storage-account/azurerm\" \"unpinned\" {\n  expect_failure = true\n  meta           = { version = null }\n}\n"
+      },
+      "policies": ".",
+      "exclude": [
+        "enforce"
+      ],
+      "error": "Unknown rule: enforce. The rules are enforce_missing, "
+    },
+    {
+      "name": "no policies",
+      "files": {
+        "notes.txt": "nothing\n"
+      },
+      "policies": ".",
+      "error": "No policies (files ending .policy.hcl) in "
+    }
+  ]
+}

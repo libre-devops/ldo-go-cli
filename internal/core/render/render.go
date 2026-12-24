@@ -148,9 +148,21 @@ func (c *Console) Warn(format string, args ...any) {
 	fmt.Fprintln(c.Err, c.styleErr("warning: "+text, "yellow", false, false))
 }
 
+// ToolOutput is what another program wrote, as it wrote it, on stderr (a WARNING record when
+// structured): for one whose own words say best what is wrong.
+func (c *Console) ToolOutput(text string) {
+	c.Report.add("output", text)
+	if c.Structured && c.Logger != nil {
+		c.Logger.Warn(text)
+		return
+	}
+	fmt.Fprintln(c.Err, text)
+}
+
 // Error is an error, and what to do about it, on stderr (an ERROR record, the hint an
 // attribute, when structured).
 func (c *Console) Error(text, hint string) {
+	c.Report.add("error", text)
 	if c.Structured && c.Logger != nil {
 		if hint != "" {
 			c.Logger.Error(text, "hint", hint)

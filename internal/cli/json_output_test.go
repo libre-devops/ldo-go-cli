@@ -74,6 +74,24 @@ func terraformModule(t *testing.T, h *harness) []string {
 	return []string{terraformfake.WriteModule(t, filepath.Join(t.TempDir(), "module"))}
 }
 
+// terraformPolicies is policies with findings that have a line and findings that have none,
+// from each check that gives both.
+func terraformPolicies(t *testing.T, h *harness) []string {
+	h.has("terraform", "tfpolicy")
+	return []string{terraformfake.WritePolicies(t, t.TempDir(), map[string]string{
+		"a.policy.hcl":          strings.Replace(terraformfake.Policy{Name: "Pinned"}.Text(), "{\n", "{ \n", 1),
+		"a.policytest.hcl":      terraformfake.TestsOf(`"a.policy.hcl"`, terraformfake.Versioned),
+		"near.policies.hcl":     "",
+		"untested/b.policy.hcl": terraformfake.Policy{}.Text(),
+	})}
+}
+
+// invalidPolicies is policies that tfpolicy refuses.
+func invalidPolicies(t *testing.T, h *harness) []string {
+	h.has("tfpolicy")
+	return []string{terraformfake.WritePolicies(t, t.TempDir(), map[string]string{"a.policy.hcl": notValid})}
+}
+
 // kustoShapes is a fake Kusto emulator, for the commands that test rules and hunts: it
 // answers as the rule's query would, so the hunt's first case fails, with why.
 func kustoShapes() httpfake.Handler { return kustofake.New(nil).Handler }
@@ -277,6 +295,11 @@ var shapeCases = []shapeCase{
 	{args: []string{"confluence", "search", "type = page"}, handler: siteShapes, env: atlassianfake.Env},
 	{args: []string{"terraform", "sort"}, setup: terraformModule},
 	{args: []string{"terraform", "docs"}, setup: terraformModule},
+	{args: []string{"terraform", "policy", "check"}, setup: terraformPolicies},
+	{args: []string{"terraform", "policy", "lint"}, setup: terraformPolicies},
+	{args: []string{"terraform", "policy", "validate"}, setup: invalidPolicies},
+	{args: []string{"terraform", "policy", "test"}, setup: terraformPolicies},
+	{args: []string{"terraform", "policy", "fmt"}, setup: terraformPolicies},
 	{args: []string{"xdr", "analyzer", filepath.Join(analyzerZips, "MDEClientAnalyzerResult.zip"), filepath.Join(analyzerZips, "mde_support.zip")}},
 	{args: []string{"entra", "inspect-token"}, stdin: tokenfake.JWT(userClaims(testTenant))},
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
@@ -113,6 +114,32 @@ type failingRunner struct{}
 
 func (failingRunner) Run(context.Context, process.Request) (process.Result, error) {
 	return process.Result{ExitCode: 3, Stderr: "Error: bad syntax\n"}, nil
+}
+
+func TestAFormatterCanBeNeeded(t *testing.T) {
+	tofu := terraformfake.New("tofu")
+	if tool, err := RequireFormatter(tofu.LookPath, tofu); err != nil || tool.Name != "tofu" {
+		t.Fatal(tool, err)
+	}
+	_, err := RequireFormatter(terraformfake.New().LookPath, nil)
+	if !errs.Is(err, errs.Command) || err.Error() != "neither terraform nor tofu is on PATH" || errs.HintOf(err) != TerraformHint {
+		t.Error(err)
+	}
+}
+
+func TestTfpolicyMustBeOnPathAndIsGivenTimeToFetchAProvider(t *testing.T) {
+	tools := terraformfake.New("tfpolicy")
+	tool, err := Tfpolicy(tools.LookPath, tools)
+	if err != nil || tool.Name != "tfpolicy" || tool.Executable != "/usr/bin/tfpolicy" || tool.Timeout != 15*time.Minute {
+		t.Fatal(tool, err)
+	}
+	_, err = Tfpolicy(terraformfake.New().LookPath, nil)
+	if !errs.Is(err, errs.Command) || err.Error() != "tfpolicy is not on PATH" || errs.HintOf(err) != TfpolicyHint {
+		t.Error(err)
+	}
+	if TfpolicyHint != "install tfpolicy: https://developer.hashicorp.com/terraform/policy/install" {
+		t.Error(TfpolicyHint)
+	}
 }
 
 func TestTerraformDocsMustBeOnPath(t *testing.T) {

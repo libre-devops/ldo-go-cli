@@ -3,8 +3,12 @@ package process
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -70,8 +74,77 @@ func TestAFailedRunSaysWhyWithAHint(t *testing.T) {
 }
 
 func TestARunThatHangsTimesOut(t *testing.T) {
-	command := &Command{Name: "tool", Runner: &fake{wait: true}, LookPath: found, Timeout: time.Millisecond}
-	if _, err := command.Run(context.Background(), "wait"); err == nil || err.Error() != "tool wait timed out" {
+	command := &Command{Name: "tool", Runner: &fake{wait: true}, LookPath: found, Timeout: 2 * time.Millisecond}
+	if _, err := command.Run(context.Background(), "wait"); err == nil || err.Error() != "tool wait timed out after 0.002s" {
+		t.Errorf("%v", err)
+	}
+	if _, err := command.Attempt(context.Background(), "wait", "-now"); !errs.Is(err, errs.Command) || err.Error() != "tool wait timed out after 0.002s" {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestARunThePersonStopsIsNoFailureOfTheTool(t *testing.T) {
+	stopped, stop := context.WithCancel(context.Background())
+	stop()
+	// A tool that is stopped too can still have an exit code, or none.
+	for _, result := range []Result{{ExitCode: 130}, {ExitCode: -2}} {
+		command := &Command{Name: "tool", Runner: &fake{result: result}, LookPath: found}
+		if _, err := command.Run(stopped, "go"); !errors.Is(err, context.Canceled) {
+			t.Errorf("%v", err)
+		}
+		if _, err := command.Attempt(stopped, "go"); !errors.Is(err, context.Canceled) {
+			t.Errorf("%v", err)
+		}
+	}
+}
+
+func TestAnAttemptGivesTheExitCodeAndEachStreamWithoutColour(t *testing.T) {
+	runner := &fake{result: Result{ExitCode: 3, Stdout: "\x1b[1mchecked\x1b[0m\r\n", Stderr: "\n  \x1b[31mError: no\x1b[0m\xff\xff\n\n"}}
+	command := &Command{Name: "tool", Runner: runner, LookPath: found}
+	outcome, err := command.Attempt(context.Background(), "validate", "-json")
+	if err != nil || outcome != (Outcome{Code: 3, Out: "checked", Err: "  Error: no\uFFFD\uFFFD"}) {
+		t.Errorf("%+v %v", outcome, err)
+	}
+	// All of the one, then all of the other.
+	if got := outcome.Text(); got != "checked\n  Error: no\uFFFD\uFFFD" {
+		t.Errorf("%q", got)
+	}
+	if got := strings.Join(runner.seen[0].Args, " "); got != "validate -json" || len(runner.seen[0].Env) != 0 {
+		t.Error(runner.seen[0])
+	}
+	command.Env = func() []string { return []string{"A=1"} }
+	if _, err := command.AttemptWith(context.Background(), []string{"PWD=/module"}, "fmt"); err != nil || strings.Join(runner.seen[1].Env, " ") != "A=1 PWD=/module" {
+		t.Errorf("%v %v", runner.seen[1], err)
+	}
+	for _, test := range []struct{ out, err, want string }{{"", "", ""}, {"", "no", "no"}, {"yes", "", "yes"}} {
+		if got := (Outcome{Out: test.out, Err: test.err}).Text(); got != test.want {
+			t.Errorf("%q and %q: %q", test.out, test.err, got)
+		}
+	}
+}
+
+func TestAToolThatIsThereButCannotStartIsAnError(t *testing.T) {
+	for _, test := range []struct {
+		err error
+		why string
+	}{
+		{&fs.PathError{Op: "fork/exec", Path: "/bin/tool", Err: syscall.EACCES}, "Permission denied"},
+		{errors.New("no words of the system"), "no words of the system"},
+	} {
+		command := &Command{Name: "tool", Runner: &fake{err: test.err}, LookPath: found}
+		_, err := command.Attempt(context.Background(), "fmt", "-recursive")
+		if !errs.Is(err, errs.Command) || err.Error() != "tool could not be run: "+test.why || errs.HintOf(err) != "check that tool works by itself" {
+			t.Errorf("%v (%s)", err, errs.HintOf(err))
+		}
+		if _, err := command.Run(context.Background(), "fmt", "-recursive"); err == nil || !strings.HasPrefix(err.Error(), "cannot run tool fmt: ") {
+			t.Errorf("%v", err)
+		}
+	}
+}
+
+func TestAnAttemptThatWasStoppedGaveNoAnswer(t *testing.T) {
+	command := &Command{Name: "tool", Runner: &fake{result: Result{ExitCode: -9, Stdout: "half"}}, LookPath: found}
+	if _, err := command.Attempt(context.Background(), "validate"); err == nil || err.Error() != "tool could not be run: it was stopped by signal 9" {
 		t.Errorf("%v", err)
 	}
 }
@@ -93,11 +166,64 @@ func TestExecRunsARealProgram(t *testing.T) {
 	if err != nil || result.Stdout != "out\n" || result.Stderr != "err\n" || result.ExitCode != 3 {
 		t.Errorf("%+v %v", result, err)
 	}
+	result, err = Exec{}.Run(context.Background(), Request{Path: "/bin/sh", Args: []string{"-c", "kill -9 $$"}})
+	if err != nil || result.ExitCode != -9 {
+		t.Errorf("%+v %v", result, err)
+	}
+}
+
+func TestARealProgramThatIsStoppedIsNotWaitedForThroughOneItHasStarted(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no sh")
+	}
+	started := filepath.Join(t.TempDir(), "started")
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go func() {
+		for _, err := os.Stat(started); err != nil && ctx.Err() == nil; _, err = os.Stat(started) {
+			time.Sleep(5 * time.Millisecond)
+		}
+		stop()
+	}()
+	// The program it starts has its output too, and is still there when it goes.
+	command := &Command{Name: "tool", Executable: "/bin/sh"}
+	begun := time.Now()
+	_, err := command.Attempt(ctx, "-c", `sleep 20 & touch "$0"; wait`, started)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("%v", err)
+	}
+	if took := time.Since(begun); took > 10*time.Second {
+		t.Errorf("it took %s", took)
+	}
+}
+
+func TestARealProgramThatCannotStartSaysWhyInTheSystemsWords(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs permissions and interpreters as POSIX has them")
+	}
+	for _, test := range []struct {
+		text string
+		mode os.FileMode
+		why  string
+	}{
+		{"#!/bin/sh\n", 0o600, "Permission denied"}, {"just text\n", 0o700, "Exec format error"},
+		{"#!/nowhere/sh\n", 0o700, "No such file or directory"},
+	} {
+		path := filepath.Join(t.TempDir(), "tool")
+		if err := os.WriteFile(path, []byte(test.text), test.mode); err != nil {
+			t.Fatal(err)
+		}
+		_, err := (&Command{Name: "tool", Executable: path}).Attempt(context.Background(), "go")
+		if err == nil || err.Error() != "tool could not be run: "+test.why {
+			t.Errorf("%v, want %s", err, test.why)
+		}
+	}
 }
 
 func TestLongStderrIsCut(t *testing.T) {
-	command := &Command{Name: "tool", Runner: &fake{result: Result{ExitCode: 1, Stderr: strings.Repeat("x", 2000)}}, LookPath: found}
-	if _, err := command.Run(context.Background()); len(err.Error()) > 1100 {
-		t.Errorf("%d", len(err.Error()))
+	command := &Command{Name: "tool", Runner: &fake{result: Result{ExitCode: 1, Stderr: strings.Repeat("\u2502", 2000)}}, LookPath: found}
+	// By its characters, so that none is cut in two.
+	if _, err := command.Run(context.Background()); err.Error() != "tool failed: "+strings.Repeat("\u2502", 1000) {
+		t.Errorf("%q", err)
 	}
 }

@@ -1472,6 +1472,48 @@
       "state": "string"
     }
   ],
+  "terraform policy check": [
+    {
+      "check": "string",
+      "file": "string",
+      "line": "null|number",
+      "message": "string",
+      "rule": "string"
+    }
+  ],
+  "terraform policy fmt": [
+    {
+      "file": "string",
+      "state": "string"
+    }
+  ],
+  "terraform policy lint": [
+    {
+      "check": "string",
+      "file": "string",
+      "line": "null|number",
+      "message": "string",
+      "rule": "string"
+    }
+  ],
+  "terraform policy test": [
+    {
+      "check": "string",
+      "file": "string",
+      "line": "null|number",
+      "message": "string",
+      "rule": "string"
+    }
+  ],
+  "terraform policy validate": [
+    {
+      "check": "string",
+      "file": "string",
+      "line": "null",
+      "message": "string",
+      "rule": "string"
+    }
+  ],
   "terraform sort": [
     {
       "blocks": "string",

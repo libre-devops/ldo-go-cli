@@ -20,9 +20,9 @@ which change incidents, `jira assign`, `transition`, `label` and `comment` with 
 which change Jira issues, `pim activate` and `deactivate` with `--write`, which activate and
 deactivate a role of the signed-in user's own, `copilot apps publish --write`, which
 publishes an app package to the organisation's catalog, `snow sir raise --write`, which
-raises a ServiceNow security incident, `terraform sort` and `docs`, which change a module's
-own files (`--check` only reads), and `logicapp export`, which writes files. Never add a
-command that changes a tenant or an instance without being asked.
+raises a ServiceNow security incident, `terraform sort`, `docs` and `policy fmt`, which
+change a module's own files (`--check` only reads), and `logicapp export`, which writes
+files. Never add a command that changes a tenant or an instance without being asked.
 
 ## Working here
 
@@ -51,7 +51,8 @@ internal/microsoft/devices/  a composite, using entra, xdr and intune
 internal/microsoft/copilot/  a composite, using detections (its Kusto emulator tests)
 internal/servicenow/    the ServiceNow vendor, with instance/ and securityincidents/ on it
 internal/atlassian/     the Atlassian vendor, with jira/ and confluence/ on it
-internal/terraform/     modules as files: the HCL splitter and the tools, with sort/ and docs/
+internal/terraform/     modules as files: the HCL splitter and the tools, with sort/, docs/
+                        and policy/
 internal/cli/           the ldo-go command: parses, calls a client, renders. No logic here.
 internal/fakes/         test fakes, one package per concern
 ```
@@ -75,10 +76,10 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
 - Where the Python gives a golden output (KQL, YAML, detections, analyzer reports), the Go
   test compares with it byte for byte, from `testdata/`.
 - `internal/fakes/sharedcases` holds the cases the Python `ldo` and the PowerShell module run
-  too (reading and checking JSON and YAML, paths, merging, JSON Schema, Logic Apps'
-  expressions, detection checks, pivoting on an indicator, changing incidents). The package
-  each file names runs every case. Never edit a case here: it changes in the Python
-  repository first, and the folder is copied.
+  too (reading and checking JSON, YAML and Terraform policies, paths, merging, JSON Schema,
+  Logic Apps' expressions, detection checks, pivoting on an indicator, changing incidents).
+  The package each file names runs every case. Never edit a case here: it changes in the
+  Python repository first, and the folder is copied.
 
 ## Names and branding
 

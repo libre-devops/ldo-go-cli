@@ -6,6 +6,29 @@ is noted here too.
 
 ## Unreleased
 
+### Added
+
+- `ldo-go terraform policy`: checks Terraform policies (files ending `.policy.hcl`) and their
+  tests (`.policytest.hcl`) offline, as the Python `ldo` does. `lint` finds what the Libre
+  DevOps standard asks for and tfpolicy accepts a policy without, such as a policy that does
+  nothing or a file whose name keeps it from being read. `validate` and `test` run tfpolicy on
+  every folder that holds policies, and `test` then finds each condition and filter that could
+  go wrong without a test failing. `fmt` gives the files the layout of `terraform fmt`, which
+  passes over them, and with `--check` only says which would change. `check` runs them all,
+  changes nothing, and puts every finding in one list. Anything found is exit code 3, so a
+  pipeline can gate on it. `lint` needs no tool; the others need tfpolicy, terraform (or
+  OpenTofu's `tofu`) or both on `PATH`. See docs/terraform.md.
+
+### Fixed
+
+- Ctrl-C while another program runs (the Azure CLI, terraform, terraform-docs) ends `ldo-go`
+  with `error: interrupted` and exit code 130, as it does anywhere else. It said that the
+  other program had failed, and exited 1.
+- After Ctrl-C, or once another program has taken too long, `ldo-go` ends within a second. It
+  waited for whatever that program had started, for as long as that ran.
+- The error for another program that takes too long says how long it was given, as in
+  `az account show timed out after 120s`.
+
 ## 0.20.0
 
 `ldo-go` now takes its version from the Python `ldo` it is level with, so this one follows 0.15.0:
