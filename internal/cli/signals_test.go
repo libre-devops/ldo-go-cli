@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"os/signal"
 	"runtime"
 	"syscall"
@@ -48,6 +49,9 @@ func ends(t *testing.T, ctx context.Context) {
 func TestACommandThatIsToldToStopClearsUpFirst(t *testing.T) {
 	signals(t)
 	for number, want := range map[syscall.Signal]int{syscall.SIGTERM: 143, syscall.SIGHUP: 129, syscall.SIGPIPE: 141} {
+		if number == syscall.SIGPIPE && runtime.GOOS == "darwin" {
+			continue // Go takes no notice of one that is sent there: https://go.dev/issue/33384
+		}
 		cleared := false
 		_, err := clearingUp(t.Context(), func(ctx context.Context) (string, error) {
 			defer func() { cleared = true }()
@@ -62,6 +66,36 @@ func TestACommandThatIsToldToStopClearsUpFirst(t *testing.T) {
 		if signal.Ignored(number) {
 			t.Errorf("%v is ignored afterwards", number)
 		}
+	}
+}
+
+// The test runs itself as a program whose log nothing reads any more, as with 2>&1 | head.
+func TestALineOfTheLogThatNothingReadsClearsUpFirstToo(t *testing.T) {
+	const unread = "LDO_GO_TEST_UNREAD_LOG"
+	if os.Getenv(unread) != "" {
+		_, err := clearingUp(t.Context(), func(ctx context.Context) (string, error) {
+			_, _ = os.Stderr.WriteString("a line of the log\n")
+			ends(t, ctx)
+			return "", ctx.Err()
+		})
+		var stopped *ExitStatus
+		if !errors.As(err, &stopped) {
+			os.Exit(ExitError)
+		}
+		os.Exit(stopped.Code)
+	}
+	signals(t)
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = writer.Close() }()
+	_ = reader.Close()
+	program := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$")
+	program.Env = append(os.Environ(), unread+"=1")
+	program.Stderr = writer
+	if err := program.Run(); program.ProcessState.ExitCode() != 141 {
+		t.Errorf("%v, want exit 141", err)
 	}
 }
 
