@@ -4,7 +4,7 @@ Every change a user would notice goes under `## Unreleased`, which becomes the v
 section at a release. `ldo-go` follows the Python `ldo`: a change there that `ldo-go` takes
 is noted here too.
 
-## Unreleased
+## 0.21.0
 
 ### Added
 
