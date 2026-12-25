@@ -133,6 +133,15 @@ func Is(err error, kind Kind) bool {
 		(kind == Config && found.Kind == ConfigNotFound)
 }
 
+// Explain is what is wrong and what to do about it, on one line, for a note about something
+// that does not stop the command. The hint is last, as it can end in a command to copy.
+func Explain(err error) string {
+	if hint := HintOf(err); hint != "" {
+		return err.Error() + ". To fix it: " + hint
+	}
+	return err.Error()
+}
+
 // HintOf is err's hint, or empty.
 func HintOf(err error) string {
 	if found := As(err); found != nil {

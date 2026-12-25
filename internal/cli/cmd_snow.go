@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -65,8 +66,12 @@ func snowSignInCommand(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rt.Console.Note("Signed in to %s as %s (%s). The sign-in is kept (%s); %s forgets it.", selected.Host(), user.UserName,
-				user.Name, selected.TokenCache, brand.Suggest("snow sign-out -p "+selected.Name))
+			kept := ""
+			if selected.TokenCache != "memory" && oauth.HasKeptSignIn() {
+				kept = fmt.Sprintf(" The sign-in is kept (%s); %s forgets it.", selected.TokenCache,
+					brand.Suggest("snow sign-out -p "+selected.Name))
+			}
+			rt.Console.Note("Signed in to %s as %s (%s).%s", selected.Host(), user.UserName, user.Name, kept)
 			return nil
 		},
 	}

@@ -224,7 +224,7 @@ func TestAStoreThatCannotBeUsedCostsOneSignInAndIsSaidOnce(t *testing.T) {
 			}
 		}
 		said := strings.Join(shown, "\n")
-		if len(shown) != 2 || strings.Count(said, "ABC123") != 1 || !strings.Contains(said, test.said+": the keychain is locked. To fix it: unlock it.") {
+		if len(shown) != 2 || strings.Count(said, "ABC123") != 1 || !strings.Contains(said, test.said+": the keychain is locked. To fix it: unlock it") {
 			t.Errorf("%s: shown %q", test.name, shown)
 		}
 		if kept, _, _ := test.store.Memory.Load("msal:" + AzureCLIClientID); kept != test.kept {

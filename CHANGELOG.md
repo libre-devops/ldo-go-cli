@@ -22,8 +22,8 @@ is noted here too.
 - Access tokens are no longer kept with a `device-code` or `interactive` sign-in, as the docs say. A
   command could start with the last one's, so a role activated with `ldo-go pim activate` could take up to
   an hour to count.
-- A kept sign-in that cannot be read says why, and signs you in for that command alone. It used to ask for a
-  sign-in and then fail.
+- A kept sign-in that cannot be read says why and what to do, and signs you in for that command alone. It
+  used to ask for a sign-in and then fail. `ldo-go snow sign-in` no longer says it was kept.
 - Two commands that change the kept sign-ins at once take turns by a lock the operating system holds, so one
   left behind by a command that was stopped no longer holds up the next for a minute.
 

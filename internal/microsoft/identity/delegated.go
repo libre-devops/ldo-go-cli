@@ -259,10 +259,6 @@ func (s *storeCache) fail(ctx context.Context, what string, why error) error {
 		return ctx.Err()
 	}
 	s.failed = why
-	said := what + ": " + why.Error() + "."
-	if hint := errs.HintOf(why); hint != "" {
-		said += " To fix it: " + hint + "."
-	}
-	s.notify(said)
+	s.notify(what + ": " + errs.Explain(why))
 	return nil
 }

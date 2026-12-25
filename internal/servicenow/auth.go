@@ -151,6 +151,8 @@ type OAuth struct {
 	opts     OAuthOptions
 	endpoint *httpx.Client
 	mu       sync.Mutex
+	// unkept is that the store failed, so this sign-in is for this command alone.
+	unkept bool
 }
 
 // NewOAuth is an OAuth credential for app.
@@ -253,6 +255,11 @@ func (o *OAuth) SignOut() (bool, error) {
 // HasKeptSignIn reports whether a sign-in is kept that could be refreshed without asking
 // anyone.
 func (o *OAuth) HasKeptSignIn() bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.unkept {
+		return false
+	}
 	value, found, err := o.opts.Store.Load(o.opts.Key)
 	return err == nil && found && decodeKept(value)["refresh_token"] != ""
 }
@@ -450,9 +457,12 @@ func (o *OAuth) clientSecret(kept map[string]string) (string, bool, error) {
 }
 
 func (o *OAuth) recall() map[string]string {
+	if o.unkept {
+		return map[string]string{}
+	}
 	value, found, err := o.opts.Store.Load(o.opts.Key)
 	if err != nil {
-		o.opts.Notify("The kept ServiceNow sign-in cannot be used (" + err.Error() + "); signing in afresh.")
+		o.stopKeeping("The kept ServiceNow sign-in cannot be used, so this one is for this command alone", err)
 		return map[string]string{}
 	}
 	if !found {
@@ -462,11 +472,21 @@ func (o *OAuth) recall() map[string]string {
 }
 
 func (o *OAuth) remember(record map[string]string) {
+	if o.unkept {
+		return
+	}
 	// encoding/json writes a map's keys sorted, as the Python's sort_keys does.
 	encoded, _ := json.Marshal(record)
 	if err := o.opts.Store.Save(o.opts.Key, string(encoded)); err != nil {
-		o.opts.Notify("The ServiceNow sign-in could not be kept for the next command: " + err.Error())
+		o.stopKeeping("The ServiceNow sign-in could not be kept for the next command", err)
 	}
+}
+
+// stopKeeping says, once, why the store cannot be used and what to do. What could not be
+// read is never written over.
+func (o *OAuth) stopKeeping(what string, why error) {
+	o.unkept = true
+	o.opts.Notify(what + ": " + errs.Explain(why))
 }
 
 func (o *OAuth) forget() {

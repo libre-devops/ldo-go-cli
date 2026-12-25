@@ -12,6 +12,9 @@ func TestKindsAndHints(t *testing.T) {
 	if !Is(wrapped, NotFound) || Is(wrapped, Input) || HintOf(wrapped) != "check the name" {
 		t.Fatal("kind or hint lost when wrapped")
 	}
+	if Explain(wrapped) != `looking: no device "web01". To fix it: check the name` || Explain(errors.New("plain")) != "plain" {
+		t.Fatal(Explain(wrapped))
+	}
 	if err.Error() != `no device "web01"` || NotFound.String() != "not found" {
 		t.Fatal(err.Error())
 	}

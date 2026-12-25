@@ -387,23 +387,50 @@ func TestTheFactorySaysWhatIsMissing(t *testing.T) {
 	}
 }
 
-// brokenStore fails every call, as a locked keychain does.
-type brokenStore struct{}
-
-func (brokenStore) Load(string) (string, bool, error) {
-	return "", false, errs.Authf("the keychain is locked")
+// lockedStore is a store whose reading or writing fails, as a locked keychain's does.
+type lockedStore struct {
+	*tokenstore.Memory
+	reading, writing bool
 }
-func (brokenStore) Save(string, string) error   { return errs.Authf("the keychain is locked") }
-func (brokenStore) Delete(string) (bool, error) { return false, errs.Authf("the keychain is locked") }
 
-func TestAStoreThatFailsIsReportedAndTheSignInStillWorks(t *testing.T) {
-	oauth, notices, _ := credential(t, snowfake.New(), OAuthOptions{Store: brokenStore{}, Password: password(snowfake.Password)}, snowfake.ClientSecret)
-	if token, err := oauth.GetToken(ctx, "", ""); err != nil || token.Token == "" {
-		t.Fatal(err)
+var errLocked = errs.Authf("the keychain is locked").WithHint("unlock it")
+
+func (s lockedStore) Load(key string) (string, bool, error) {
+	if s.reading {
+		return "", false, errLocked
 	}
-	shown := strings.Join(*notices, "\n")
-	if !strings.Contains(shown, "cannot be used") || !strings.Contains(shown, "could not be kept") || oauth.HasKeptSignIn() {
-		t.Error(shown)
+	return s.Memory.Load(key)
+}
+
+func (s lockedStore) Save(key, value string) error {
+	if s.writing {
+		return errLocked
+	}
+	return s.Memory.Save(key, value)
+}
+
+func TestAStoreThatFailsIsReportedOnceAndTheSignInStillWorks(t *testing.T) {
+	for _, test := range []struct {
+		store lockedStore
+		said  string
+	}{
+		{lockedStore{reading: true}, "The kept ServiceNow sign-in cannot be used, so this one is for this command alone"},
+		{lockedStore{writing: true}, "The ServiceNow sign-in could not be kept for the next command"},
+	} {
+		const kept = `{"refresh_token": "as it was"}`
+		test.store.Memory = tokenstore.NewMemory()
+		_ = test.store.Memory.Save(key, kept)
+		oauth, notices, _ := credential(t, snowfake.New(), OAuthOptions{Store: test.store, Password: password(snowfake.Password)}, snowfake.ClientSecret)
+		if token, err := oauth.SignIn(ctx); err != nil || token.Token == "" {
+			t.Fatal(err)
+		}
+		if want := test.said + ": the keychain is locked. To fix it: unlock it"; len(*notices) != 1 || (*notices)[0] != want {
+			t.Errorf("%q, not %q", *notices, want)
+		}
+		// What was there is left alone, and is not passed off as this sign-in.
+		if left, _, _ := test.store.Memory.Load(key); left != kept || oauth.HasKeptSignIn() {
+			t.Errorf("%s: %q is left, and it is kept: %v", test.said, left, oauth.HasKeptSignIn())
+		}
 	}
 }
 
