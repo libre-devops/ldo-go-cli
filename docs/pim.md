@@ -27,7 +27,8 @@ approves a request, or gives anyone a role.
 Azure resource PIM works with the Azure CLI's token. The Entra and group areas need an
 `interactive` or `device-code` profile with
 [your own app registration](authentication.md#your-own-app-registration), and the tenant
-needs Entra ID P2.
+needs Entra ID P2. For those two areas, `requests`, `approvals`, `activate` and `deactivate` need the
+app to have `pim` in its `write_areas`: Microsoft has no permission that only reads the requests.
 
 ## Activating and deactivating
 

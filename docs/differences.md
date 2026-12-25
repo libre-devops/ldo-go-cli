@@ -248,5 +248,8 @@ command line.
 - **No rebrand.** The Python's `just rebrand` renames the whole project. Here every name
   lives in `internal/core/brand`, so a copy under another name changes that file, but no
   recipe does it for you.
+- **No Terraform for the app registration.** `deploy/app-registration` in the Python's repository makes
+  the app, and the one app serves both: see
+  [your own app registration](authentication.md#your-own-app-registration).
 - **No GitLab mirror.** The Python's repository is mirrored to GitLab and has a GitLab CI of
   its own; this one has GitHub's workflows only.

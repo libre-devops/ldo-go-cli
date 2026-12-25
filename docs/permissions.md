@@ -34,8 +34,8 @@ Microsoft and covers most of `ldo-go`, but not all of it:
 | `keyvault expiry` | Key Vault | Key Vault Reader, and a firewall that lets you in | yes |
 | `logs query` | Log Analytics | Log Analytics Reader | yes |
 | `pim ... --azure` | ARM | Reader at the scope; Entra ID P2 | yes |
-| `pim ... --entra` | Graph | `RoleEligibilitySchedule.Read.Directory`, `RoleAssignmentSchedule.ReadWrite.Directory`, `RoleManagementPolicy.Read.Directory` | no |
-| `pim ... --groups` | Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.ReadWrite.AzureADGroup`, `RoleManagementPolicy.Read.AzureADGroup` | no |
+| `pim ... --entra` | Graph | `RoleManagement.Read.Directory`, and `RoleAssignmentSchedule.ReadWrite.Directory` for `requests` and `approvals` | no |
+| `pim ... --groups` | Graph | `PrivilegedEligibilitySchedule.Read.AzureADGroup`, `PrivilegedAssignmentSchedule.Read.AzureADGroup` (`ReadWrite` for `requests` and `approvals`), `RoleManagementPolicy.Read.AzureADGroup`, and `Group.ReadBasic.All` for the groups' names | no |
 | `copilot apps list`, `show` | Graph | `AppCatalog.Read.All`, or `AppCatalog.Submit`, `AppCatalog.ReadWrite.All`, `Directory.Read.All` or `Directory.ReadWrite.All` | only when an admin consents one for the Azure CLI's app |
 | `copilot apps publish` with `--write` | Graph, delegated only | `AppCatalog.ReadWrite.All` or `Directory.ReadWrite.All` (`AppCatalog.Submit` for `--review`); a new version also needs the Teams Service Administrator role or higher | only when an admin consents one for the Azure CLI's app |
 | `pim activate`, `deactivate` with `--write` | ARM or Graph | being eligible for the role, and what the row above for its area lists: nothing more | Azure roles: yes; Entra roles and groups: no |

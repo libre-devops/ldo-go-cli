@@ -21,6 +21,10 @@ var roleManagement = []string{"RoleManagement.Read.Directory", "RoleManagement.R
 
 func withRoleManagement(scopes ...string) []string { return append(scopes, roleManagement...) }
 
+// readsRoleNames are the permissions that read the names of Entra roles. Graph gives a
+// role's id alone, so every Entra command reads the names as well.
+var readsRoleNames = []string{"RoleManagement.Read.Directory", "Directory.Read.All", "RoleManagement.ReadWrite.Directory", "Directory.ReadWrite.All"}
+
 // Requirements are what each PIM feature needs from a Graph token, as Graph itself
 // reports it. Graph asks for a ReadWrite scope even to list requests, and that scope is
 // the one a request to activate or deactivate a role is made with, so activating needs
@@ -28,13 +32,13 @@ func withRoleManagement(scopes ...string) []string { return append(scopes, roleM
 // Azure RBAC instead, so it has no requirements here.
 var Requirements = []microsoft.Requirement{
 	{Feature: "pim entra eligible", Resource: "graph", AllOf: [][]string{withRoleManagement("RoleEligibilitySchedule.Read.Directory",
-		"RoleEligibilitySchedule.ReadWrite.Directory")}},
+		"RoleEligibilitySchedule.ReadWrite.Directory"), readsRoleNames}},
 	{Feature: "pim entra active", Resource: "graph", AllOf: [][]string{withRoleManagement("RoleAssignmentSchedule.Read.Directory",
-		"RoleAssignmentSchedule.ReadWrite.Directory")}},
+		"RoleAssignmentSchedule.ReadWrite.Directory"), readsRoleNames}},
 	{Feature: "pim entra requests", Resource: "graph", AllOf: [][]string{{"RoleAssignmentSchedule.ReadWrite.Directory",
-		"RoleManagement.ReadWrite.Directory"}}},
+		"RoleManagement.ReadWrite.Directory"}, readsRoleNames}},
 	{Feature: "pim entra settings", Resource: "graph", AllOf: [][]string{withRoleManagement("RoleManagementPolicy.Read.Directory",
-		"RoleManagementPolicy.ReadWrite.Directory")}},
+		"RoleManagementPolicy.ReadWrite.Directory"), readsRoleNames}},
 	{Feature: "pim groups eligible", Resource: "graph", AllOf: [][]string{{"PrivilegedEligibilitySchedule.Read.AzureADGroup",
 		"PrivilegedEligibilitySchedule.ReadWrite.AzureADGroup", "PrivilegedAccess.Read.AzureADGroup", "PrivilegedAccess.ReadWrite.AzureADGroup"}}},
 	{Feature: "pim groups active", Resource: "graph", AllOf: [][]string{{"PrivilegedAssignmentSchedule.Read.AzureADGroup",
@@ -43,6 +47,9 @@ var Requirements = []microsoft.Requirement{
 		"PrivilegedAccess.ReadWrite.AzureADGroup"}}},
 	{Feature: "pim groups settings", Resource: "graph", AllOf: [][]string{{"RoleManagementPolicy.Read.AzureADGroup",
 		"RoleManagementPolicy.ReadWrite.AzureADGroup"}}},
+	// Without one of these a group shows as its id, and cannot be given by name.
+	{Feature: "pim groups names", Resource: "graph", AllOf: [][]string{{"Group.ReadBasic.All", "GroupMember.Read.All", "Group.Read.All",
+		"Group.ReadWrite.All", "Directory.Read.All", "Directory.ReadWrite.All"}}},
 }
 
 // Assignment is a role someone is eligible for, or holds now.

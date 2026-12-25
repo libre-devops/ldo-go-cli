@@ -152,8 +152,9 @@ func pimHint(area, text string) string {
 	case strings.Contains(text, "AadPremiumLicenseRequired") || strings.Contains(text, "TenantNotOnboarded"):
 		return "PIM needs Microsoft Entra ID P2 or ID Governance in the tenant"
 	case area != "azure" && (strings.Contains(text, "PermissionScopeNotGranted") || strings.Contains(text, "HTTP 403")):
-		return `these views need a token with the PIM scopes; the Azure CLI's never has them. Use a profile with auth = "interactive" ` +
-			`or "device-code" (see ` + brand.Docs("authentication") + ")"
+		return `this needs a token with the PIM scopes, which the Azure CLI's never has: use a profile with auth = "interactive" ` +
+			`or "device-code". Listing requests and activating need its app made with write_areas = ["pim"] (see ` +
+			brand.Docs("authentication") + ")"
 	}
 	return ""
 }

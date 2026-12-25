@@ -84,7 +84,7 @@ func TestPIMActiveMarksStandingAccess(t *testing.T) {
 func TestPIMAnAreaThatFailsIsAWarning(t *testing.T) {
 	h := newHarness(t, pimTenant(true)())
 	h.ok("pim", "eligible")
-	contains(t, h.err.String(), "warning: groups:", "these views need a token with the PIM scopes")
+	contains(t, h.err.String(), "warning: groups:", "this needs a token with the PIM scopes", `write_areas = ["pim"]`)
 	h.fails(1, "pim", "eligible", "--groups")
 }
 

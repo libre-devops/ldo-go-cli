@@ -20,6 +20,50 @@ func TestTokenChecksWhatTheFeaturesNeed(t *testing.T) {
 	}
 }
 
+// covered is what each of the Graph token's permission checks comes to, by its feature, for a
+// token with these scopes.
+func covered(t *testing.T, scopes string) map[string]string {
+	t.Helper()
+	h := newHarness(t, nil)
+	h.tokens.Claims["scp"] = scopes
+	var record struct {
+		Checks []struct{ Name, Status string }
+	}
+	if err := json.Unmarshal([]byte(h.ok("entra", "token", "graph", "-o", "json")), &record); err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]string{}
+	for _, check := range record.Checks {
+		if feature, isPermission := strings.CutPrefix(check.Name, "permissions: "); isPermission {
+			found[feature] = check.Status
+		}
+	}
+	return found
+}
+
+// Graph gives a PIM role's id alone, so a token that reads who is eligible and not what the
+// roles are called does not cover the command, which shows both.
+func TestTokenSaysWhetherItReadsTheNamesPIMShows(t *testing.T) {
+	without := covered(t, "RoleEligibilitySchedule.Read.Directory PrivilegedEligibilitySchedule.Read.AzureADGroup")
+	if without["pim entra eligible"] != "warn" || without["pim groups eligible"] != "pass" || without["pim groups names"] != "warn" {
+		t.Errorf("without the names: %v", without)
+	}
+	with := covered(t, "RoleEligibilitySchedule.Read.Directory RoleManagement.Read.Directory Group.ReadBasic.All")
+	if with["pim entra eligible"] != "pass" || with["pim groups names"] != "pass" {
+		t.Errorf("with the names: %v", with)
+	}
+}
+
+func TestTokenSaysWhetherItCoversTheMessageCenterAndPlanner(t *testing.T) {
+	reads := covered(t, "ServiceMessage.Read.All Tasks.Read")
+	if reads["Message Center posts"] != "pass" || reads["planner plans and tasks"] != "pass" || reads["planner tasks created"] != "warn" {
+		t.Errorf("a token that only reads: %v", reads)
+	}
+	if writes := covered(t, "Tasks.ReadWrite"); writes["Message Center posts"] != "warn" || writes["planner tasks created"] != "pass" {
+		t.Errorf("a token that raises tasks: %v", writes)
+	}
+}
+
 func TestTokenRawPrintsOnlyTheToken(t *testing.T) {
 	h := newHarness(t, nil)
 	if out := strings.TrimSpace(h.ok("graph", "token", "--raw")); out != tokenfake.JWT(h.tokens.Claims) {

@@ -6,6 +6,15 @@ is noted here too.
 
 ## Unreleased
 
+### Changed
+
+- `ldo-go entra token graph` also says whether the token covers the Message Center, Planner, and the
+  names of Entra roles and groups that `ldo-go pim` shows.
+- When Graph refuses an `ldo-go pim` command, the hint names `write_areas = ["pim"]`, which listing
+  requests and activating a role need.
+- The docs make the app registration with the Terraform in the Python `ldo`'s repository, in place of
+  Azure CLI commands. The one app serves both tools, and an app made with those commands keeps working.
+
 ### Fixed
 
 - `ldo-go azure policy eval` and `test` check each item of a list parameter against its allowed values,
