@@ -206,6 +206,8 @@ command line.
 
 ## Smaller things
 
+- **Profiles come by name.** `profiles` and `secret list` show them in alphabetical order, where
+  the Python `ldo` keeps the config file's.
 - **Help and usage errors.** `--help` is cobra's, not Typer's panels; the text is the same,
   with what Typer shows in a panel of arguments as a last paragraph, and an option's
   environment variable in its own help (`Default: $LDO_KUSTO_ENGINE, else ...`). A command
