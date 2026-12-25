@@ -225,7 +225,7 @@ func (s *Security) command(args []string) process.Result {
 		delete(s.Kept, entry)
 		return process.Result{Stderr: "password has been deleted.\n"}
 	}
-	return process.Result{ExitCode: 1, Stderr: "security: unknown command \"" + args[0] + "\"\n"}
+	return process.Result{ExitCode: 1, Stderr: fmt.Sprintf("security: unknown command %q\n", args[0])}
 }
 
 // refused is a run that ends with an error of the keychain's: its last byte.
