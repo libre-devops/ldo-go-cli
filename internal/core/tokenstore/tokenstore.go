@@ -1,28 +1,35 @@
 // Package tokenstore keeps a sign-in between commands: a profile's token_cache.
 //
 //   - memory: nowhere. The sign-in lasts one command and is gone after.
+//   - keychain: a file that only your account on this machine can decrypt. A copy of it is of
+//     no use without the key, which the operating system keeps (see Sealer): a sign-in is too
+//     long to be kept in a keychain itself. A program running as you can still ask for the key.
 //   - file (the default): a JSON file that only your account may read (mode 0600), as the
 //     Azure CLI keeps its own tokens on Linux. Anyone who can act as you, or as root, or
 //     who gets a copy of the file can use what is in it.
 //
 // A refresh token is as good as a sign-in until it expires or is revoked, so a file that
 // other accounts can read is refused rather than used, as ssh refuses a readable key.
-// Two commands can run at once: the file is changed under a lock file, with a temporary
-// file of its own renamed into place, so neither loses the other's sign-in.
+// Two commands can run at once: the file is changed under a lock, with a temporary file of
+// its own renamed into place, so neither loses the other's sign-in.
 package tokenstore
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 )
 
 // Caches are where a sign-in can be kept between commands: a profile's token_cache.
@@ -78,11 +85,18 @@ func (m *Memory) Delete(key string) (bool, error) {
 	return ok, nil
 }
 
-// File keeps values in one JSON file only its owner can read.
+// File keeps values in one JSON file only its owner can read, encrypted when it has a Sealer.
 type File struct {
 	Path string
+	// Sealer encrypts what the file holds; it is plain JSON when nil.
+	Sealer Sealer
+	// Plain is the file of plain JSON that ldo-go kept these sign-ins in before it could
+	// encrypt them. Each is moved out of it the first time it is asked for here.
+	Plain string
 	// LockTimeout is how long to wait for another command's lock; 10s when zero.
 	LockTimeout time.Duration
+	// told is that the person was told, once, that what the file holds cannot be decrypted.
+	told sync.Once
 }
 
 // DefaultPath is where sign-ins are kept unless LDO_TOKEN_CACHE names a file: the
@@ -109,16 +123,18 @@ func DefaultPath() string {
 	return filepath.Join(base, brand.ConfigDir, brand.Command+"-sign-ins.json")
 }
 
-// Open is the store a profile's token_cache names.
-func Open(cache string) (Store, error) {
+// Open is the store a profile's token_cache names. open opens the operating system's
+// keychain, which has the key of an encrypted one; its own when nil.
+func Open(cache string, open keychain.Opener) (Store, error) {
 	switch cache {
 	case "memory":
 		return NewMemory(), nil
-	case "", "file", "keychain":
-		// keychain falls back to the file: this build has no keychain of its own.
+	case "", "file":
 		return &File{Path: DefaultPath()}, nil
+	case "keychain":
+		return &File{Path: DefaultPath() + ".sealed", Sealer: systemSealer(open), Plain: DefaultPath()}, nil
 	}
-	return nil, errs.Configf("unknown token_cache %q", cache).WithHint("use file or memory")
+	return nil, errs.Configf("unknown token_cache %q", cache).WithHint("use file, keychain or memory")
 }
 
 // Load is the value kept under key.
@@ -127,8 +143,46 @@ func (f *File) Load(key string) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	value, ok := data[key]
-	return value, ok, nil
+	value, found := data[key]
+	if f.Sealer == nil {
+		return value, found, nil
+	}
+	if !found {
+		if value, err = f.adopt(key); err != nil {
+			return "", false, err
+		}
+	}
+	return value, value != "", nil
+}
+
+// adopt is the first use of key in an encrypted file: the value the plain file has for it,
+// moved here, or "". Either way the file then has the key, so the plain one is never asked
+// about it again: what another profile keeps there later is not this one's. It also shows
+// that a sign-in can be kept here, before anyone is asked to make one.
+func (f *File) adopt(key string) (string, error) {
+	plain := &File{Path: f.Plain, LockTimeout: f.LockTimeout}
+	value, moved := "", false
+	err := f.changing(func(data map[string]string) bool {
+		if kept, found := data[key]; found { // another command was first
+			value = kept
+			return false
+		}
+		kept, found, err := plain.Load(key)
+		if err != nil {
+			slog.Warn("not looking for an earlier sign-in: " + err.Error())
+		}
+		value, moved = kept, found
+		data[key] = kept
+		return true
+	})
+	if err != nil || !moved {
+		return value, err
+	}
+	slog.Info("moved a sign-in from " + f.Plain + " to " + f.Path + ", which is encrypted")
+	if _, err := plain.Delete(key); err != nil {
+		slog.Warn("the sign-in is now encrypted, but " + f.Plain + " still has it as it was, and is yours to delete: " + err.Error())
+	}
+	return value, nil
 }
 
 // Save keeps value under key, under the lock.
@@ -141,6 +195,14 @@ func (f *File) Save(key, value string) error {
 
 // Delete forgets key, under the lock.
 func (f *File) Delete(key string) (bool, error) {
+	if f.Sealer != nil {
+		// Load moves a sign-in that is still in the plain file, so that one goes too. The key
+		// stays, with nothing under it: see adopt.
+		if _, found, err := f.Load(key); err != nil || !found {
+			return false, err
+		}
+		return true, f.Save(key, "")
+	}
 	found := false
 	err := f.changing(func(data map[string]string) bool {
 		_, found = data[key]
@@ -186,9 +248,27 @@ func (f *File) read() (map[string]string, error) {
 	if err != nil {
 		return nil, errs.Authf("cannot read %s: %v", f.Path, err)
 	}
-	if len(text) > 0 && json.Unmarshal(text, &data) != nil {
-		return nil, errs.Authf("%s is not a sign-in file this tool wrote", f.Path).
-			WithHint("delete it, and sign in again")
+	notOurs := errs.Authf("%s is not a sign-in file this version wrote", f.Path).WithHint("delete it, and sign in again")
+	if f.Sealer != nil && len(text) > 0 {
+		sealed, ours := bytes.CutPrefix(text, sealedHeader)
+		if !ours {
+			return nil, notOurs
+		}
+		opened, ok, err := f.Sealer.Open(sealed, sealedHeader)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			f.told.Do(func() {
+				slog.Warn(f.Path + " cannot be decrypted, so is not used: it was damaged, or its key is gone. Sign in again")
+			})
+			return data, nil
+		}
+		text = opened
+		defer clear(opened)
+	}
+	if len(text) > 0 && (json.Unmarshal(text, &data) != nil || data == nil) {
+		return nil, notOurs
 	}
 	return data, nil
 }
@@ -203,6 +283,14 @@ func (f *File) write(data map[string]string) error {
 	if err != nil {
 		return err
 	}
+	if f.Sealer != nil {
+		sealed, err := f.Sealer.Seal(text, sealedHeader)
+		clear(text)
+		if err != nil {
+			return err
+		}
+		text = slices.Concat(sealedHeader, sealed)
+	}
 	temporary, err := os.CreateTemp(filepath.Dir(f.Path), "."+filepath.Base(f.Path)+".*.tmp")
 	if err != nil {
 		return errs.Authf("cannot write %s: %v", f.Path, err)
@@ -213,7 +301,11 @@ func (f *File) write(data map[string]string) error {
 		temporary.Close()
 		return errs.Authf("cannot write %s: %v", f.Path, err)
 	}
-	if _, err := temporary.Write(text); err != nil {
+	_, err = temporary.Write(text)
+	if err == nil {
+		err = temporary.Sync() // on the disk before it is renamed, so a power cut leaves no empty file
+	}
+	if err != nil {
 		temporary.Close()
 		return errs.Authf("cannot write %s: %v", f.Path, err)
 	}
@@ -226,40 +318,33 @@ func (f *File) write(data map[string]string) error {
 	return nil
 }
 
-// lock takes the lock file beside the store, waiting for another command to let it go. A
-// lock older than a minute was left by a command that died, and is taken over.
+// lock takes the lock beside the store, waiting for another command to let it go. The system
+// holds it, on an open file, and lets go of it when the command that has it ends, however it
+// ends. The lock file is never removed: a command waiting on it would then hold one that the
+// next command does not see.
 func (f *File) lock() (func(), error) {
-	path := f.Path + ".lock"
+	path := filepath.Join(filepath.Dir(f.Path), "."+filepath.Base(f.Path)+".lock")
 	timeout := f.LockTimeout
 	if timeout == 0 {
 		timeout = 10 * time.Second
 	}
-	deadline := time.Now().Add(timeout)
-	for {
-		handle, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-		if err == nil {
-			// The lock file holds nothing: it is there, or it is not. A close that fails
-			// leaves one that may not be, so it is removed and the lock not taken.
-			if closeErr := handle.Close(); closeErr != nil {
-				_ = os.Remove(path)
-				return nil, errs.Authf("cannot lock %s: %v", f.Path, closeErr)
-			}
-			return func() { os.Remove(path) }, nil
+	handle, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, errs.Authf("cannot lock %s: %v", f.Path, err)
+	}
+	for deadline := time.Now().Add(timeout); ; time.Sleep(50 * time.Millisecond) {
+		held, err := tryLock(handle)
+		if err == nil && held {
+			return func() { handle.Close() }, nil // which lets go of it
 		}
-		// Windows refuses access to a lock file that another command is just taking away, as it
-		// does to a folder that cannot be written to: only the second goes on.
-		letGo := runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) && time.Now().Before(deadline)
-		if !errors.Is(err, fs.ErrExist) && !letGo {
-			return nil, errs.Authf("cannot lock %s: %v", f.Path, err)
-		}
-		if info, statErr := os.Stat(path); statErr == nil && time.Since(info.ModTime()) > time.Minute {
-			os.Remove(path)
+		if err == nil && time.Now().Before(deadline) {
 			continue
 		}
-		if time.Now().After(deadline) {
-			return nil, errs.Authf("another command has held %s for %s", path, timeout).
-				WithHint("if none is running, delete %s", path)
+		handle.Close()
+		if err != nil {
+			return nil, errs.Authf("cannot lock %s: %v", f.Path, err)
 		}
-		time.Sleep(50 * time.Millisecond)
+		return nil, errs.Authf("another command has held %s for %s", path, timeout).
+			WithHint("it may be waiting for someone to sign in or to unlock the keychain: try again when it has finished")
 	}
 }

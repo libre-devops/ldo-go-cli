@@ -99,10 +99,11 @@ in without asking. Access tokens are never kept. `token_cache` on the profile sa
 | `token_cache` | Kept in | Use it on |
 | --- | --- | --- |
 | `file` (the default) | `~/.local/state/ldo/ldo-go-sign-ins.json` (`%LOCALAPPDATA%\ldo` on Windows, `~/Library/Application Support/ldo` on macOS), readable only by you | your own machines, headless or not |
+| `keychain` | the same folder, in `ldo-go-sign-ins.json.sealed`, encrypted for your account on this machine | a desktop where you want it locked away |
 | `memory` | nowhere: gone when the command ends | shared machines and jump hosts |
 
-`keychain` is taken too, and the sign-in kept in the file: `ldo-go` has no keychain of its
-own. `LDO_TOKEN_CACHE` names another file, such as a container volume.
+`LDO_TOKEN_CACHE` names another file, such as a container volume. An encrypted one has `.sealed` on
+the end of its name.
 
 A refresh token is as good as your sign-in to that app until it expires or is revoked. The
 file is the trade the Azure CLI makes on Linux: fine on a machine that is yours. A file other
@@ -111,6 +112,73 @@ take turns to change it, under a lock file beside it, so neither loses the other
 It sits beside the Python `ldo`'s file, not in it, so each tool keeps its own sign-ins.
 
 ServiceNow's kept sign-ins go in the same file: see [ServiceNow](servicenow.md#signing-in).
+
+With `token_cache = "keychain"`:
+
+- **The file is encrypted.** On Windows, Windows encrypts it for your account (DPAPI). On macOS and Linux
+  it is AES-256-GCM, under a random key that `ldo-go` saves in your login keychain or keyring, as `key` of
+  the service `ldo-go-sign-in`. A copy of the file, in a backup say, is no use without that key.
+- **It is not a lock against your own account.** A program running as you can ask for the key as `ldo-go`
+  does.
+- **An earlier sign-in is moved.** The first command takes it out of the plain file, so you are not asked to
+  sign in again.
+- **It needs the keychain within reach.** Linux needs `secret-tool` and an unlocked keyring, as
+  [below](#secrets-in-the-keychain). Over SSH a Mac's login keychain is locked until you run
+  `security unlock-keychain`. While it is out of reach, `ldo-go` says why and signs you in for that command
+  alone. What it could not read stays as it is.
+- **A lost key costs one sign-in.** If the key is deleted, or the file is damaged, `ldo-go` says so and signs
+  you in again.
+
+## Secrets in the keychain
+
+A password, an API token or a client secret can stay in the operating system's own store, so it is
+neither in the config file nor exported in every shell:
+
+```bash
+ldo-go secret set snow-dev             # asks for it, without showing it
+ldo-go secret list                     # what your profiles name, and whether each is saved
+ldo-go secret get snow-dev             # is it saved? (--raw prints it, for piping)
+ldo-go secret delete snow-dev
+```
+
+Then the profile gives the name, never the secret:
+
+```toml
+[servicenow.profiles.dev]
+instance = "dev12345"
+auth = "basic"
+username = "admin"
+password_keychain = "snow-dev"
+```
+
+| Setting | On | The variable that wins when it is set |
+| --- | --- | --- |
+| `password_keychain` | a ServiceNow profile | `SNOW_INSTANCE_PASSWORD`, or its `password_env` |
+| `client_secret_keychain` | a ServiceNow profile | `SNOW_CLIENT_SECRET`, or its `client_secret_env` |
+| `client_secret_keychain` | a Microsoft profile with `auth = "client-secret"` | `AZURE_CLIENT_SECRET` |
+| `token_keychain` | an Atlassian profile | `JIRA_TOKEN`, or its `token_env` |
+
+The variable winning means a pipeline needs no keychain, and nothing changes for one that sets it. It
+wins for every profile that reads it: when you have two instances, leave it unset, or give each profile
+a `password_env` of its own.
+
+| On | It is kept in | Needs |
+| --- | --- | --- |
+| Windows | Credential Manager, as a generic credential called `ldo:snow-dev` | nothing |
+| macOS 10.15 or later | your login keychain, as the account `snow-dev` of the service `ldo` | nothing |
+| Linux | the Secret Service: GNOME Keyring, KWallet, or KeePassXC with its Secret Service integration on | `secret-tool` (`libsecret-tools` on Debian and Ubuntu, `libsecret` on Fedora and RHEL) and an unlocked keyring |
+
+- On Windows, one added by hand works too: Credential Manager > Windows Credentials > **Add a generic
+  credential**, with `ldo:snow-dev` as the address, or `cmdkey /generic:ldo:snow-dev /user:me /pass`.
+- The Python `ldo` and the LibreDevOpsHelpers PowerShell module read the same entries.
+- Only your own account can read it, but any program running as you can. It keeps a secret out of files,
+  shell history and other people's reach. It does not protect it from malware on your machine.
+- A secret comes back exactly as it was given. `ldo-go` reads it back when it saves one, and refuses one too
+  long to keep: 1,280 characters on Windows, 1,900 bytes on macOS, 8,191 bytes on Linux.
+- To save one from a script or another tool, pipe it in: `some-tool | ldo-go secret set snow-dev --stdin`.
+  Windows PowerShell 5.1 changes letters such as `ä` into `?` when it pipes to a command. PowerShell 7
+  does not.
+- WSL, containers and servers usually have no keyring running, so use the variable there.
 
 ## Your own app registration
 

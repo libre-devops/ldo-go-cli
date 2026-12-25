@@ -69,6 +69,8 @@ func TestProfileMistakesAreConfigErrors(t *testing.T) {
 		"bad guid":          "[microsoft.profiles.p]\ntenant_id = \"nope\"\n",
 		"bad auth":          base + "auth = \"password\"\n",
 		"secret no client":  base + "auth = \"client-secret\"\n",
+		"secret not used":   base + "auth = \"interactive\"\nclient_secret_keychain = \"soc-app\"\n",
+		"secret itself":     base + "auth = \"client-secret\"\nclient_id = \"" + sub + "\"\nclient_secret_keychain = \"8Q~abc\"\n",
 		"cache for az":      base + "token_cache = \"memory\"\n",
 		"bad cache":         base + "auth = \"interactive\"\ntoken_cache = \"disk\"\n",
 		"bad cloud":         base + "cloud = \"mars\"\n",
@@ -84,6 +86,14 @@ func TestProfileMistakesAreConfigErrors(t *testing.T) {
 		if _, err := parse(t, text); !errs.Is(err, errs.Config) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+func TestAClientSecretProfileCanNameTheSecretItsKeychainHolds(t *testing.T) {
+	ms, err := parse(t, "[microsoft.profiles.p]\ntenant_id = \""+tenant+"\"\nauth = \"client-secret\"\nclient_id = \""+sub+
+		"\"\nclient_secret_keychain = \"soc-app\"\n")
+	if err != nil || ms.Profiles["p"].ClientSecretKeychain != "soc-app" {
+		t.Error(ms, err)
 	}
 }
 

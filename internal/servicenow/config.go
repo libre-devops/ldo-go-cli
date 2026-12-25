@@ -27,9 +27,10 @@ import (
 // basic (the password with every request) is there for instances that allow it.
 //
 // Passwords and client secrets never go in the file. They come from environment variables
-// (SNOW_INSTANCE_PASSWORD and SNOW_CLIENT_SECRET unless a profile names others), or are
-// asked for, hidden, when you sign in. Without a [servicenow] section, SNOW_INSTANCE_URL
-// makes a profile called env.
+// (SNOW_INSTANCE_PASSWORD and SNOW_CLIENT_SECRET unless a profile names others), from the
+// operating system's keychain under the names a profile gives, or are asked for, hidden,
+// when you sign in. Without a [servicenow] section, SNOW_INSTANCE_URL makes a profile
+// called env.
 
 // Section is the config file's section for ServiceNow.
 const Section = "servicenow"
@@ -70,15 +71,15 @@ var (
 	instanceName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	sectionKeys  = []string{"default_profile", "profiles"}
 	profileKeys  = []string{"description", "instance", "username", "auth", "client_id", "sign_in", "redirect_uri",
-		"token_cache", "password_env", "client_secret_env", "public_client"}
+		"token_cache", "password_env", "password_keychain", "client_secret_env", "client_secret_keychain", "public_client"}
 	// sdkSets is what sign_in = "sdk" settles itself, so a profile may not set them too.
-	sdkSets = []string{"client_id", "redirect_uri", "client_secret_env", "public_client"}
+	sdkSets = []string{"client_id", "redirect_uri", "client_secret_env", "client_secret_keychain", "public_client"}
 )
 
 // ConfigTemplate is the [servicenow] section config init writes.
 var ConfigTemplate = `# ServiceNow instances. Each profile is an instance and the account you sign in with.
-# Passwords and client secrets come from the environment, never this file. Without
-# this section, ` + URLEnv + ` and ` + UsernameEnv + ` make a profile called "` + EnvProfile + `".
+# Passwords and client secrets come from the environment or your keychain, never this
+# file. Without this section, ` + URLEnv + ` and ` + UsernameEnv + ` make a profile called "` + EnvProfile + `".
 # Replace the placeholder instance, then run: ` + brand.Command + ` snow whoami
 [servicenow]
 default_profile = "dev"
@@ -104,6 +105,9 @@ client_id = "<client id>"
 #                       instance allows it
 # password_env = "` + PasswordEnv + `"   another variable, for a second instance
 # client_secret_env = "` + ClientSecretEnv + `"
+# password_keychain = "snow-dev"   the name of a password kept in the operating system's
+#                       keychain (` + brand.Command + ` secret set snow-dev); the variable wins if set
+# client_secret_keychain = "snow-dev-app"   the same, for the client secret
 `
 
 // Profile is one ServiceNow instance, and the account to sign in to it with.
@@ -120,6 +124,10 @@ type Profile struct {
 	TokenCache      string
 	PasswordEnv     string
 	ClientSecretEnv string
+	// PasswordKeychain and ClientSecretKeychain are the names these are kept under in the
+	// operating system's keychain (core/keychain); empty for none.
+	PasswordKeychain     string
+	ClientSecretKeychain string
 	// PublicClient is that the entry has no secret; sign_in = "sdk" implies it.
 	PublicClient bool
 	Description  string
@@ -353,6 +361,12 @@ func buildProfile(name string, data config.Table, given profileFields, where str
 		return Profile{}, err
 	}
 	if profile.ClientSecretEnv, err = envVariable(data, "client_secret_env", where, ClientSecretEnv); err != nil {
+		return Profile{}, err
+	}
+	if profile.PasswordKeychain, err = config.KeychainName(data, "password_keychain", where); err != nil {
+		return Profile{}, err
+	}
+	if profile.ClientSecretKeychain, err = config.KeychainName(data, "client_secret_keychain", where); err != nil {
 		return Profile{}, err
 	}
 	return profile, nil

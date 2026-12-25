@@ -26,7 +26,11 @@ the cases both tools share (`internal/fakes/sharedcases`) pass in both. What dif
 - **No offer to sign in again mid-command.** When a sign-in lapses, the error names the cause
   and what to run; the Python `ldo` offers, on a terminal, to sign the Azure CLI back in and
   carry on (`LDO_REAUTH`). `ldo-go` has no such prompt.
-- **No keychain.** `token_cache = "keychain"` is taken, and the sign-in kept in the file.
+- **An encrypted file, not a keychain entry.** With `token_cache = "keychain"`, `ldo-go` keeps every
+  sign-in in one encrypted file, and only the file's key in the macOS keychain or the Linux keyring.
+  The Python `ldo` keeps each sign-in there whole. Windows encrypts a file for both. On Linux `ldo-go`
+  needs `secret-tool`, where the Python `ldo` needs its `keychain` extra. Secrets saved with
+  `ldo-go secret set` are the same entries in both.
 - **Its own sign-ins.** They are kept in `ldo-go-sign-ins.json`, beside the Python `ldo`'s
   file rather than in it, so neither tool reads the other's refresh tokens.
 

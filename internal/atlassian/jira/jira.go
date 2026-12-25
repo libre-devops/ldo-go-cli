@@ -24,6 +24,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/fields"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/markdown"
 	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
@@ -214,8 +215,8 @@ type Client struct {
 }
 
 // New is a Jira client for the profile's site.
-func New(profile atlassian.Profile, getenv func(string) string, client *http.Client) (*Client, error) {
-	api, err := atlassian.NewClient("Jira", profile, getenv, client)
+func New(profile atlassian.Profile, secrets keychain.Source, client *http.Client) (*Client, error) {
+	api, err := atlassian.NewClient("Jira", profile, secrets, client)
 	if err != nil {
 		return nil, err
 	}

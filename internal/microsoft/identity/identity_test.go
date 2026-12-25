@@ -14,10 +14,13 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
+	"github.com/AzureAD/microsoft-authentication-library-for-go/apps/cache"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
 
@@ -104,6 +107,30 @@ func TestAClientSecretMustBeInTheEnvironment(t *testing.T) {
 	}
 }
 
+func TestAClientSecretCanComeFromTheKeychainTheProfileNames(t *testing.T) {
+	var requests []string
+	httpClient, _ := httpfake.Client(login(t, &requests))
+	kept := keychainfake.New(map[string]string{"soc-app": "s"})
+	opts := Options{HTTPClient: httpClient, Getenv: env(nil), Keychain: func(keychain.Options) keychain.Store { return kept }}
+	app := profile("client-secret")
+	app.ClientSecretKeychain = "soc-app"
+	provider, err := For(app, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token, err := provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant); err != nil || token.Token == "" {
+		t.Error(token, err)
+	}
+	delete(kept.Saved, "soc-app")
+	if _, err := For(app, opts); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), `no secret is saved as "soc-app"`) {
+		t.Error(err)
+	}
+	opts.Getenv, kept.Asked = env(map[string]string{SecretVariable: "s"}), nil
+	if _, err := For(app, opts); err != nil || len(kept.Asked) > 0 {
+		t.Error(err, kept.Asked)
+	}
+}
+
 func TestADeviceCodeSignInIsKeptForTheNextCommand(t *testing.T) {
 	var requests []string
 	httpClient, _ := httpfake.Client(login(t, &requests))
@@ -143,6 +170,151 @@ func TestADeviceCodeSignInIsKeptForTheNextCommand(t *testing.T) {
 	}
 	if forgot, err := signedOut.SignOut(context.Background()); err != nil || forgot != 1 {
 		t.Errorf("%d %v", forgot, err)
+	}
+}
+
+// unusable is a store that fails to load or to save, as an encrypted one does while the
+// keychain is locked, over what it would otherwise keep.
+type unusable struct {
+	*tokenstore.Memory
+	load, save error
+}
+
+func (u *unusable) Load(key string) (string, bool, error) {
+	if u.load != nil {
+		return "", false, u.load
+	}
+	return u.Memory.Load(key)
+}
+
+func (u *unusable) Save(key, value string) error {
+	if u.save != nil {
+		return u.save
+	}
+	return u.Memory.Save(key, value)
+}
+
+func TestAStoreThatCannotBeUsedCostsOneSignInAndIsSaidOnce(t *testing.T) {
+	locked := errs.Authf("the keychain is locked").WithHint("unlock it")
+	for _, test := range []struct {
+		name  string
+		store *unusable
+		said  string
+		// kept is what the store is left with.
+		kept string
+	}{
+		{"locked", &unusable{Memory: tokenstore.NewMemory(), load: locked}, "The kept sign-in cannot be used, so this one is for this command alone", "as it was"},
+		{"full", &unusable{Memory: tokenstore.NewMemory(), save: locked}, "The sign-in could not be kept for the next command", ""},
+	} {
+		if test.kept != "" {
+			_ = test.store.Memory.Save("msal:"+AzureCLIClientID, test.kept)
+		}
+		var requests, shown []string
+		httpClient, _ := httpfake.Client(login(t, &requests))
+		delegated := profile("device-code")
+		delegated.ClientID = ""
+		provider, err := For(delegated, Options{HTTPClient: httpClient, Store: test.store, Notify: func(text string) { shown = append(shown, text) }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Two APIs, as a command often needs: one sign-in serves both, kept or not.
+		for _, resource := range []string{"https://graph.microsoft.com", "https://management.azure.com/"} {
+			if token, err := provider.GetToken(context.Background(), resource, tenant); err != nil || !strings.Contains(token.Token, resource) {
+				t.Errorf("%s: %v %v", test.name, token, err)
+			}
+		}
+		said := strings.Join(shown, "\n")
+		if len(shown) != 2 || strings.Count(said, "ABC123") != 1 || !strings.Contains(said, test.said+": the keychain is locked. To fix it: unlock it.") {
+			t.Errorf("%s: shown %q", test.name, shown)
+		}
+		if kept, _, _ := test.store.Memory.Load("msal:" + AzureCLIClientID); kept != test.kept {
+			t.Errorf("%s: %q was kept", test.name, kept)
+		}
+		// Signing out must not say it did what it did not do.
+		if _, err := provider.(*Delegated).SignOut(context.Background()); !errors.Is(err, locked) {
+			t.Errorf("%s: signing out gave %v", test.name, err)
+		}
+	}
+}
+
+func TestAnAccessTokenIsNeverKeptSoEachCommandStartsWithANewOne(t *testing.T) {
+	var requests []string
+	httpClient, _ := httpfake.Client(login(t, &requests))
+	store, key := tokenstore.NewMemory(), "msal:"+AzureCLIClientID
+	delegated := profile("device-code")
+	delegated.ClientID = ""
+	for command := 1; command <= 3; command++ {
+		provider, _ := For(delegated, Options{HTTPClient: httpClient, Store: store})
+		if _, err := provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant); err != nil {
+			t.Fatal(err)
+		}
+		if len(requests) != command {
+			t.Errorf("command %d had an old token: %v", command, requests)
+		}
+		kept, _, _ := store.Load(key)
+		if strings.Contains(kept, "token-for-") || !strings.Contains(kept, `"secret":"refresh"`) {
+			t.Errorf("command %d kept %s", command, kept)
+		}
+	}
+	if !strings.Contains(requests[1], "refresh_token") || !strings.Contains(requests[2], "refresh_token") {
+		t.Error(requests)
+	}
+	// One that an earlier version kept is not used either.
+	_ = store.Save(key, `{"AccessToken":{"a":{"secret":"old"}},"RefreshToken":{"r":{"secret":"good"}}}`)
+	given := &received{}
+	if err := (&storeCache{store: store, key: key}).Replace(context.Background(), given, cache.ReplaceHints{}); err != nil {
+		t.Fatal(err)
+	}
+	if text := string(*given); strings.Contains(text, "old") || !strings.Contains(text, "good") {
+		t.Error(text)
+	}
+}
+
+// received is what a cache was given to read.
+type received []byte
+
+func (r *received) Unmarshal(text []byte) error {
+	*r = text
+	return nil
+}
+
+func TestADamagedSignInIsReplacedAndCanBeForgotten(t *testing.T) {
+	var requests, shown []string
+	httpClient, _ := httpfake.Client(login(t, &requests))
+	store, key := tokenstore.NewMemory(), "msal:"+AzureCLIClientID
+	delegated := profile("device-code")
+	delegated.ClientID = ""
+	opts := Options{HTTPClient: httpClient, Store: store, Notify: func(text string) { shown = append(shown, text) }}
+	_ = store.Save(key, `{"RefreshToken": "cut sho`)
+	provider, _ := For(delegated, opts)
+	if _, err := provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant); err != nil {
+		t.Fatal(err)
+	}
+	if said := strings.Join(shown, " "); strings.Count(said, "is damaged") != 1 || strings.Count(said, "ABC123") != 1 {
+		t.Error(shown)
+	}
+	again, _ := For(delegated, opts)
+	if names, err := again.(*Delegated).SignedIn(context.Background()); err != nil || len(names) != 1 {
+		t.Error(names, err)
+	}
+	_ = store.Save(key, "not even JSON")
+	if _, err := again.(*Delegated).SignOut(context.Background()); err != nil {
+		t.Error(err)
+	}
+	if kept, found, _ := store.Load(key); found {
+		t.Errorf("%q was kept", kept)
+	}
+}
+
+func TestStoppingACommandAtTheKeychainIsNoFailureOfTheKeychain(t *testing.T) {
+	var requests, shown []string
+	httpClient, _ := httpfake.Client(login(t, &requests))
+	stopped, stop := context.WithCancel(context.Background())
+	stop()
+	provider, _ := For(profile("device-code"), Options{HTTPClient: httpClient, Store: &unusable{Memory: tokenstore.NewMemory(), load: context.Canceled},
+		Notify: func(text string) { shown = append(shown, text) }})
+	if _, err := provider.GetToken(stopped, "https://graph.microsoft.com", tenant); err == nil || len(shown) > 0 {
+		t.Error(shown, err)
 	}
 }
 

@@ -139,7 +139,7 @@ func TestEveryGroupWithNoCommandShowsItsHelpAndExitsTwo(t *testing.T) {
 	walk(NewRoot(h.rt), nil)
 	// Every group the Python has, xdr's and azure's own among them; its hidden device is
 	// another name for devices here.
-	if groups != 30 {
+	if groups != 31 {
 		t.Errorf("%d groups were tried", groups)
 	}
 	if stderr := h.fails(ExitUsage, "device"); stderr != "" || !strings.Contains(h.out.String(), "av-signature") {

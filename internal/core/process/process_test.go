@@ -1,9 +1,12 @@
 package process
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -217,6 +220,58 @@ func TestARealProgramThatCannotStartSaysWhyInTheSystemsWords(t *testing.T) {
 		if err == nil || err.Error() != "tool could not be run: "+test.why {
 			t.Errorf("%v, want %s", err, test.why)
 		}
+	}
+}
+
+func TestAnExchangePassesBytesBothWaysAndNeverLogsOrShowsThem(t *testing.T) {
+	var logged bytes.Buffer
+	before := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(before) })
+	runner := &fake{result: Result{Stdout: "  k\xc3\xa4y\r\n\x1b[0m\n", Stderr: "n\xffte", ExitCode: 3}}
+	command := &Command{Name: "vault", Runner: runner, LookPath: found}
+	done, err := command.Exchange(context.Background(), []byte("s3cret"), "store")
+	if err != nil || done.Stdout != runner.result.Stdout || done.Stderr != runner.result.Stderr || done.ExitCode != 3 {
+		t.Errorf("%q %q %d %v", done.Stdout, done.Stderr, done.ExitCode, err)
+	}
+	if string(runner.seen[0].Stdin) != "s3cret" {
+		t.Errorf("%q", runner.seen[0].Stdin)
+	}
+	shown := fmt.Sprintf("%v %+v %#v %v %+v %#v", done, done, done, runner.seen[0], runner.seen[0], runner.seen[0]) + logged.String()
+	if strings.Contains(shown, "s3cret") || strings.Contains(shown, "k\xc3") || strings.Contains(shown, "115 51") {
+		t.Error(shown)
+	}
+}
+
+func TestAnExchangeWithAToolThatIsStoppedOrCannotStartIsAnError(t *testing.T) {
+	for _, test := range []struct {
+		runner *fake
+		why    string
+	}{
+		{&fake{result: Result{ExitCode: -9}}, "stopped by signal 9"},
+		{&fake{err: &fs.PathError{Op: "fork/exec", Path: "/bin/tool", Err: syscall.EACCES}}, "ermission denied"},
+	} {
+		command := &Command{Name: "vault", Runner: test.runner, LookPath: found}
+		if _, err := command.Exchange(context.Background(), nil, "lookup"); !errs.Is(err, errs.Command) || !strings.Contains(err.Error(), test.why) {
+			t.Errorf("%s: %v", test.why, err)
+		}
+	}
+}
+
+func TestARealProgramReadsWhatItIsGivenAndNothingOtherwise(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("there is no cat")
+	}
+	command := &Command{Name: "cat"}
+	for _, given := range []string{"p\xc3\xa4ss \r\n", ""} {
+		done, err := command.Exchange(context.Background(), []byte(given))
+		if err != nil || done.Stdout != given {
+			t.Errorf("%q came back as %q: %v", given, done.Stdout, err)
+		}
+	}
+	// It never gets this process's own standard input, which it could wait on.
+	if done, err := command.Exchange(context.Background(), nil); err != nil || done.Stdout != "" {
+		t.Errorf("%q %v", done.Stdout, err)
 	}
 }
 

@@ -44,7 +44,11 @@ default_profile = "work"
 site = "https://contoso.atlassian.net"
 email = "you@example.com"
 # token_env = "JIRA_TOKEN"   the variable holding its token, for a second site
+# token_keychain = "jira"    or the name of a token kept in the keychain (ldo-go secret set jira)
 ```
+
+`token_keychain` saves exporting the token in every shell: see
+[Secrets in the keychain](authentication.md#secrets-in-the-keychain).
 
 The token is never in the file, never on the command line, and never printed: it goes with
 the email as HTTP Basic, Atlassian Cloud's way for API tokens. Jira and Confluence share it.

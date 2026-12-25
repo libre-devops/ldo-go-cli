@@ -12,6 +12,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/atlassian"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
@@ -21,7 +22,7 @@ var ctx = context.Background()
 
 var profile = atlassian.Profile{Name: "env", Site: atlassianfake.Site, Email: atlassianfake.Email, TokenEnv: atlassian.TokenEnv}
 
-func getenv(name string) string { return atlassianfake.Env[name] }
+var secrets = keychain.Source{Getenv: func(name string) string { return atlassianfake.Env[name] }}
 
 func client(t *testing.T, site *atlassianfake.Fake) (*Client, *httpfake.Transport) {
 	t.Helper()
@@ -32,7 +33,7 @@ func client(t *testing.T, site *atlassianfake.Fake) (*Client, *httpfake.Transpor
 func over(t *testing.T, handler httpfake.Handler) (*Client, *httpfake.Transport) {
 	t.Helper()
 	http, transport := httpfake.Client(handler)
-	found, err := New(profile, getenv, http)
+	found, err := New(profile, secrets, http)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +45,7 @@ func over(t *testing.T, handler httpfake.Handler) (*Client, *httpfake.Transport)
 func patient(t *testing.T, handler httpfake.Handler) (*Client, *[]time.Duration) {
 	t.Helper()
 	http, _ := httpfake.Client(handler)
-	token, err := atlassian.TokenFor(profile, getenv)
+	token, err := atlassian.TokenFor(profile, secrets)
 	if err != nil {
 		t.Fatal(err)
 	}

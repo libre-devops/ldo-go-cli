@@ -4,6 +4,29 @@ Every change a user would notice goes under `## Unreleased`, which becomes the v
 section at a release. `ldo-go` follows the Python `ldo`: a change there that `ldo-go` takes
 is noted here too.
 
+## Unreleased
+
+### Added
+
+- `ldo-go secret set`, `get`, `list` and `delete` keep a password, an API token or a client secret in
+  Windows Credential Manager, the macOS keychain or the Linux keyring. A profile names it with
+  `password_keychain`, `client_secret_keychain` or `token_keychain`. The environment variable still wins
+  when it is set, so pipelines need no change. Windows and macOS need nothing installed; Linux needs
+  `secret-tool`. The Python `ldo` and LibreDevOpsHelpers read the same entries.
+- `token_cache = "keychain"` encrypts the sign-in that is kept between commands: with Windows' own data
+  protection, or under a key in the macOS keychain or the Linux keyring. It was taken before, and the
+  sign-in kept in the plain file. The first command moves it out of that file, so there is no new sign-in.
+
+### Fixed
+
+- Access tokens are no longer kept with a `device-code` or `interactive` sign-in, as the docs say. A
+  command could start with the last one's, so a role activated with `ldo-go pim activate` could take up to
+  an hour to count.
+- A kept sign-in that cannot be read says why, and signs you in for that command alone. It used to ask for a
+  sign-in and then fail.
+- Two commands that change the kept sign-ins at once take turns by a lock the operating system holds, so one
+  left behind by a command that was stopped no longer holds up the next for a minute.
+
 ## 0.22.0
 
 ### Changed

@@ -96,6 +96,29 @@ func TestFieldReaders(t *testing.T) {
 	}
 }
 
+func TestASecretPutWhereItsNameGoesIsRefusedAndNotRepeated(t *testing.T) {
+	data := Table{"name": " snow-dev ", "secret": "Hunter2!", "empty": "", "number": 7, "long": strings.Repeat("x", 65)}
+	if got, err := KeychainName(data, "name", "w"); err != nil || got != "snow-dev" {
+		t.Errorf("%q %v", got, err)
+	}
+	if got, err := KeychainName(data, "missing", "w"); err != nil || got != "" {
+		t.Errorf("%q %v", got, err)
+	}
+	for _, key := range []string{"secret", "empty", "number", "long"} {
+		got, err := KeychainName(data, key, "w")
+		found := errs.As(err)
+		if got != "" || found == nil || found.Kind != errs.Config || !strings.HasPrefix(found.Message, "w: "+key+" must be ") {
+			t.Fatalf("%s: %q %v", key, got, err)
+		}
+		if strings.Contains(found.Message+found.Hint, "Hunter2!") || strings.Contains(found.Message, "xxx") {
+			t.Errorf("%s was repeated: %v", key, err)
+		}
+	}
+	if _, err := KeychainName(data, "secret", "w"); !strings.Contains(errs.HintOf(err), "secret set NAME") {
+		t.Error(errs.HintOf(err))
+	}
+}
+
 func TestTheDefaultPathFollowsTheEnvironment(t *testing.T) {
 	t.Setenv("LDO_CONFIG", "~/elsewhere.toml")
 	if got := DefaultPath(); strings.HasPrefix(got, "~") || !strings.HasSuffix(got, "elsewhere.toml") {

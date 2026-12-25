@@ -13,7 +13,9 @@ ldo-go profiles        # what it holds, which profile is active, and whether eac
 It is the Python `ldo`'s own file, at `~/.config/ldo/config.toml` (`%APPDATA%\ldo` on
 Windows), or wherever `--config` or `LDO_CONFIG` points, so a profile set up for one works
 for the other. It is created readable only by you, has a section per vendor, and never holds
-a secret. Unknown keys are rejected, so a typo fails loudly. On Windows, write a path in
+a secret: a profile can name one kept in the
+[operating system's keychain](authentication.md#secrets-in-the-keychain). Unknown keys are
+rejected, so a typo fails loudly. On Windows, write a path in
 single quotes (`ca_bundle = 'C:\certs\corp.pem'`) or with forward slashes: in double quotes,
 TOML reads a backslash as the start of an escape.
 
@@ -52,7 +54,8 @@ A profile is a tenant, optionally pinned to a subscription, with one way of gett
 | `subscription_id` | Pins the profile to one subscription; Azure commands then cover only it. |
 | `auth` | How it signs in: `azure-cli` (the default), `interactive`, `device-code`, `client-secret`, `workload-identity` or `managed-identity`. See [Signing in](authentication.md). |
 | `client_id` | The app registration, or user-assigned managed identity, to sign in with. |
-| `token_cache` | Where an `interactive` or `device-code` profile keeps its sign-in: `file` (the default) or `memory`; `keychain` is taken, and kept in the file. See [Keeping a sign-in](authentication.md#keeping-a-sign-in). |
+| `client_secret_keychain` | For `client-secret`: the name the secret is saved under in the operating system's keychain. See [Secrets in the keychain](authentication.md#secrets-in-the-keychain). |
+| `token_cache` | Where an `interactive` or `device-code` profile keeps its sign-in: `file` (the default), `keychain` (encrypted) or `memory`. See [Keeping a sign-in](authentication.md#keeping-a-sign-in). |
 | `cloud` | `public` (the default), `usgov` (GCC High) or `china`. Point the Azure CLI at the same one with `az cloud set`. |
 | `workspace` | The Log Analytics workspace for `logs` without `--workspace`: its name, its resource id or its Workspace ID (see [Log Analytics](azure.md#log-analytics)). |
 | `workspace_id` | The older key for the same, which takes the Workspace ID (a GUID) only. A profile sets one of the two. |

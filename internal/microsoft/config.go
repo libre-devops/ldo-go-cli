@@ -36,7 +36,7 @@ var needsClientID = []string{"client-secret", "workload-identity"}
 
 var sectionKeys = []string{"default_profile", "profiles"}
 var profileKeys = []string{"description", "tenant_id", "subscription_id", "cloud", "mde_url", "auth",
-	"client_id", "workspace", "workspace_id", "token_cache"}
+	"client_id", "client_secret_keychain", "workspace", "workspace_id", "token_cache"}
 
 // ConfigTemplate is the section config init writes.
 var ConfigTemplate = fmt.Sprintf(`# Microsoft profiles. Each is a tenant, optionally pinned to a subscription.
@@ -82,11 +82,16 @@ tenant_id = "%[3]s"
 #                              AZURE_FEDERATED_TOKEN_FILE, or requested from GitHub Actions
 # auth = "managed-identity"    client_id is optional and picks a user-assigned identity
 # client_id = "<app or identity client id>"
+# client_secret_keychain = "soc-app"   for client-secret: the name of a secret kept in the
+#                              operating system's keychain (%[1]s secret set soc-app);
+#                              AZURE_CLIENT_SECRET wins if set
 #
 # For interactive and device-code, token_cache says where the sign-in is kept between
 # commands, so you are not asked to sign in for each one:
 # token_cache = "file"         the default: a plaintext file only your account can read
 #                              (0600), which works headless
+# token_cache = "keychain"     the same file, encrypted: under a key in the operating system's
+#                              keychain on macOS and Linux, and by DPAPI on Windows
 # token_cache = "memory"       nowhere; each command signs in afresh
 `, brand.Command, brand.ProfileEnv, PlaceholderID)
 
@@ -101,6 +106,9 @@ type Profile struct {
 	MDEURL   string
 	Auth     string
 	ClientID string
+	// ClientSecretKeychain is the name a client secret is kept under in the operating
+	// system's keychain; empty for none.
+	ClientSecretKeychain string
 	// Workspace is the Log Analytics workspace by any of its names; WorkspaceID the older
 	// key, the Workspace ID alone. At most one of them is set.
 	Workspace   string
@@ -255,6 +263,12 @@ func readAuth(profile *Profile, data config.Table, where string) error {
 	}
 	if slices.Contains(needsClientID, profile.Auth) && profile.ClientID == "" {
 		return errs.Configf("%s: auth = %q needs a client_id", where, profile.Auth)
+	}
+	if profile.ClientSecretKeychain, err = config.KeychainName(data, "client_secret_keychain", where); err != nil {
+		return err
+	}
+	if profile.ClientSecretKeychain != "" && profile.Auth != "client-secret" {
+		return errs.Configf(`%s: client_secret_keychain applies to auth = "client-secret"`, where)
 	}
 	cache, err := config.Text(data, "token_cache", where)
 	if err != nil || cache == "" {

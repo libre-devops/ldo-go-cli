@@ -12,6 +12,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
+	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/webbrowser"
 )
 
@@ -60,6 +61,9 @@ func (r *Runtime) ask(question string, hide bool) (string, error) {
 	case got := <-answered:
 		if hide {
 			fmt.Fprintln(r.Console.Err)
+		}
+		if errors.Is(got.err, io.EOF) {
+			return "", errs.Inputf("no answer was given")
 		}
 		return got.text, got.err
 	case <-r.Ctx().Done():

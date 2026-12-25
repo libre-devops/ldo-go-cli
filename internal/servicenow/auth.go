@@ -16,6 +16,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/fields"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 )
 
@@ -123,8 +124,9 @@ type OAuthOptions struct {
 	// SignIn is browser, password or sdk.
 	SignIn   string
 	Username string
-	// Password is the password from the environment, or ""; nil for none.
-	Password func() string
+	// Password is the password from the environment or the keychain, or ""; nil for none. It
+	// is read only to sign in with.
+	Password func() (string, error)
 	// Ask asks the person; nil when there is nobody to ask, so a missing sign-in is an
 	// error saying how to sign in.
 	Ask   Ask
@@ -172,7 +174,7 @@ func NewOAuth(app OAuthApp, opts OAuthOptions) (*OAuth, error) {
 
 func fillOAuthDefaults(opts *OAuthOptions) {
 	if opts.Password == nil {
-		opts.Password = func() string { return "" }
+		opts.Password = func() (string, error) { return "", nil }
 	}
 	if opts.Store == nil {
 		opts.Store = tokenstore.NewMemory()
@@ -257,9 +259,11 @@ func (o *OAuth) HasKeptSignIn() bool {
 
 func (o *OAuth) signIn(ctx context.Context, kept map[string]string) (auth.AccessToken, error) {
 	if o.opts.SignIn == "password" {
-		password := o.opts.Password()
+		password, err := o.opts.Password()
+		if err != nil {
+			return auth.AccessToken{}, err
+		}
 		if password == "" && o.opts.Ask != nil {
-			var err error
 			if password, err = o.opts.Ask("ServiceNow password for "+o.opts.Username, true); err != nil {
 				return auth.AccessToken{}, err
 			}
@@ -506,7 +510,10 @@ func grantHint(message string, app OAuthApp) string {
 
 // CredentialOptions are what CredentialFor needs beyond the profile.
 type CredentialOptions struct {
-	Getenv      func(string) string
+	Getenv func(string) string
+	// Keychain opens the operating system's keychain, when the profile keeps something
+	// there; its own when nil.
+	Keychain    keychain.Opener
 	Store       tokenstore.Store
 	Ask         Ask
 	HTTPClient  *http.Client
@@ -517,18 +524,19 @@ type CredentialOptions struct {
 	OpenBrowser func(string) error
 }
 
-// CredentialFor is the credential profile describes, with its secrets from the
-// environment (or asked for).
+// CredentialFor is the credential profile describes, with its secrets from the environment,
+// from the keychain when it names them there, or asked for.
 func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) {
 	getenv := opts.Getenv
+	secrets := keychain.Source{Getenv: getenv, Open: opts.Keychain}
 	username := profile.Username
 	if username == "" {
 		username = strings.TrimSpace(getenv(UsernameEnv))
 	}
 	if profile.Auth == "basic" {
-		return basicFor(profile, username, getenv)
+		return basicFor(profile, username, secrets)
 	}
-	app, err := appFor(profile, getenv)
+	app, err := appFor(profile, secrets)
 	if err != nil {
 		return nil, err
 	}
@@ -538,26 +546,26 @@ func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) 
 	}
 	store := opts.Store
 	if store == nil {
-		if store, err = tokenstore.Open(profile.TokenCache); err != nil {
+		if store, err = tokenstore.Open(profile.TokenCache, opts.Keychain); err != nil {
 			return nil, err
 		}
 	}
 	return NewOAuth(app, OAuthOptions{
 		Key: "servicenow|" + profile.Host() + "|" + app.ClientID + "|" + profile.Name, SignIn: profile.SignIn, Username: username,
-		Password: func() string { return getenv(profile.PasswordEnv) }, Ask: opts.Ask, Store: store,
+		Password: func() (string, error) { return secrets.Find(profile.PasswordEnv, profile.PasswordKeychain) }, Ask: opts.Ask, Store: store,
 		HTTPClient: opts.HTTPClient, Now: opts.Now, Notify: opts.Notify, SignInHint: opts.SignInHint,
 		HasBrowser: opts.HasBrowser, OpenBrowser: opts.OpenBrowser,
 	})
 }
 
 // appFor is the application profile signs in through: the SDK's, or an entry of its own.
-func appFor(profile Profile, getenv func(string) string) (OAuthApp, error) {
+func appFor(profile Profile, secrets keychain.Source) (OAuthApp, error) {
 	if profile.SignIn == "sdk" {
 		return SDKApp(profile.Instance), nil
 	}
 	clientID := profile.ClientID
 	if clientID == "" {
-		clientID = strings.TrimSpace(getenv(ClientIDEnv))
+		clientID = strings.TrimSpace(secrets.Getenv(ClientIDEnv))
 	}
 	if clientID == "" {
 		return OAuthApp{}, errs.Authf("ServiceNow profile %q has no OAuth client id", profile.Name).
@@ -565,21 +573,27 @@ func appFor(profile Profile, getenv func(string) string) (OAuthApp, error) {
 				`Or sign_in = "sdk", which signs in through the instance's own ServiceNow SDK application instead`, ClientIDEnv)
 	}
 	app := OAuthApp{Instance: profile.Instance, ClientID: clientID, RedirectURI: profile.RedirectURI, Public: profile.PublicClient}
-	if !app.Public {
-		app.ClientSecret = getenv(profile.ClientSecretEnv)
+	if app.Public {
+		return app, nil
 	}
-	return app, nil
+	var err error
+	app.ClientSecret, err = secrets.Find(profile.ClientSecretEnv, profile.ClientSecretKeychain)
+	return app, err
 }
 
-func basicFor(profile Profile, username string, getenv func(string) string) (Credential, error) {
+func basicFor(profile Profile, username string, secrets keychain.Source) (Credential, error) {
 	if username == "" {
 		return nil, errs.Authf("ServiceNow profile %q has no username", profile.Name).
 			WithHint("set username on the profile, or %s", UsernameEnv)
 	}
-	password := getenv(profile.PasswordEnv)
+	password, err := secrets.Find(profile.PasswordEnv, profile.PasswordKeychain)
+	if err != nil {
+		return nil, err
+	}
 	if password == "" {
 		return nil, errs.Authf("ServiceNow profile %q needs a password", profile.Name).
-			WithHint("set %s; the config file never holds passwords", profile.PasswordEnv)
+			WithHint("set %s, or save it in the keychain and name it in password_keychain; the config file never holds passwords",
+				profile.PasswordEnv)
 	}
 	return NewBasic(username, password)
 }

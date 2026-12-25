@@ -103,8 +103,9 @@ username = "admin"
 | `sign_in` | `browser` (the default), `sdk` or `password`, for `oauth`. `sdk` takes no `client_id`, `public_client`, `redirect_uri` or `client_secret_env`, and leaves `SNOW_CLIENT_ID` and `SNOW_CLIENT_SECRET` alone. |
 | `username` | Needed for `sign_in = "password"` and `auth = "basic"`, else `SNOW_INSTANCE_USERNAME`. |
 | `redirect_uri` | Where the browser is sent after a sign-in: `http://localhost:8765/callback` unless it says. It must match the entry's Redirect URL. |
-| `token_cache` | Where the sign-in is kept: `file` (the default) or `memory`. |
+| `token_cache` | Where the sign-in is kept: `file` (the default), `keychain` (encrypted) or `memory`. See [Keeping a sign-in](authentication.md#keeping-a-sign-in). |
 | `password_env`, `client_secret_env` | Other variables to read the password and secret from, for a second instance. |
+| `password_keychain`, `client_secret_keychain` | The names the password and secret are saved under in the operating system's keychain. See [Secrets in the keychain](authentication.md#secrets-in-the-keychain). |
 
 `-p` picks a profile, or `LDO_SNOW_PROFILE`; without either, the section's `default_profile`,
 then the one `SNOW_INSTANCE_URL` makes (called `env`), then the only one there is.

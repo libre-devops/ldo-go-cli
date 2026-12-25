@@ -7,6 +7,7 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/atlassian"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 )
@@ -17,7 +18,7 @@ func client(t *testing.T) (*Client, *httpfake.Transport) {
 	t.Helper()
 	http, transport := httpfake.Client(atlassianfake.New().Handler)
 	profile := atlassian.Profile{Name: "env", Site: atlassianfake.Site, Email: atlassianfake.Email, TokenEnv: atlassian.TokenEnv}
-	found, err := New(profile, func(name string) string { return atlassianfake.Env[name] }, http)
+	found, err := New(profile, keychain.Source{Getenv: func(name string) string { return atlassianfake.Env[name] }}, http)
 	if err != nil {
 		t.Fatal(err)
 	}

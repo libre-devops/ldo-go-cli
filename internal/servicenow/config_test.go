@@ -7,6 +7,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
+	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 )
 
 func parse(t *testing.T, profile map[string]any) (*Config, error) {
@@ -49,6 +50,26 @@ func TestEveryKeyIsRead(t *testing.T) {
 	if dev.Username != "ana" || dev.SignIn != "password" || dev.TokenCache != "keychain" || dev.RedirectURI != "https://tools.corp.example/callback" ||
 		dev.PasswordEnv != "WORK_SNOW_PASSWORD" || dev.ClientSecretEnv != "WORK_SNOW_SECRET" || dev.Description != "work" {
 		t.Errorf("%+v", dev)
+	}
+}
+
+func TestAProfileCanNameTheSecretsItsKeychainHolds(t *testing.T) {
+	parsed, err := parse(t, map[string]any{"client_id": "abc", "password_keychain": "snow-dev", "client_secret_keychain": "snow_app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev := parsed.Profiles["dev"]; dev.PasswordKeychain != "snow-dev" || dev.ClientSecretKeychain != "snow_app" {
+		t.Errorf("%+v", dev)
+	}
+	_, err = parse(t, map[string]any{"sign_in": "sdk", "client_secret_keychain": "snow-app"})
+	if !errs.Is(err, errs.Config) || !strings.Contains(err.Error(), `sign_in = "sdk"`) {
+		t.Error(err)
+	}
+	for _, key := range []string{"password_keychain", "client_secret_keychain"} {
+		_, err := parse(t, map[string]any{"client_id": "abc", key: "Hunter2!"})
+		if found := errs.As(err); found == nil || found.Kind != errs.Config || strings.Contains(found.Message+found.Hint, "Hunter2!") {
+			t.Error(err)
+		}
 	}
 }
 

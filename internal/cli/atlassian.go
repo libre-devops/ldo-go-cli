@@ -59,7 +59,7 @@ func (r *Runtime) Jira(profile atlassian.Profile) (*jira.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jira.New(profile, r.Env, client)
+	return jira.New(profile, r.secrets(), client)
 }
 
 // Confluence is a Confluence client for the profile.
@@ -68,5 +68,5 @@ func (r *Runtime) Confluence(profile atlassian.Profile) (*confluence.Client, err
 	if err != nil {
 		return nil, err
 	}
-	return confluence.New(profile, r.Env, client)
+	return confluence.New(profile, r.secrets(), client)
 }

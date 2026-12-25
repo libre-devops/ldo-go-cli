@@ -4,7 +4,9 @@
 // needs no az at all.
 //
 // Secrets never come from the config file. They come from the environment, under the
-// same names the Azure SDKs use, so a CI job configured for one works for the other.
+// same names the Azure SDKs use, so a CI job configured for one works for the other; or, on
+// a person's own machine, from the operating system's keychain, under the name a profile
+// gives.
 package identity
 
 import (
@@ -22,6 +24,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/auth"
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
@@ -49,6 +52,9 @@ type Options struct {
 	Notify func(string)
 	// Store keeps a delegated sign-in; the profile's token_cache opens one when nil.
 	Store tokenstore.Store
+	// Keychain opens the operating system's keychain, when a profile keeps something there;
+	// its own when nil.
+	Keychain keychain.Opener
 	// Now is time.Now when nil.
 	Now func() time.Time
 }
@@ -100,10 +106,14 @@ func clientOptions(profile microsoft.Profile, opts Options) azcore.ClientOptions
 }
 
 func clientSecret(profile microsoft.Profile, opts Options) (auth.TokenProvider, error) {
-	secret := opts.getenv(SecretVariable)
+	secret, err := keychain.Source{Getenv: opts.getenv, Open: opts.Keychain}.Find(SecretVariable, profile.ClientSecretKeychain)
+	if err != nil {
+		return nil, err
+	}
 	if secret == "" {
 		return nil, errs.Authf("profile %q needs a client secret", profile.Name).
-			WithHint("set %s; the config file never holds secrets", SecretVariable)
+			WithHint("set %s, or save it in the keychain and name it in client_secret_keychain; the config file never holds secrets",
+				SecretVariable)
 	}
 	credential, err := azidentity.NewClientSecretCredential(profile.TenantID, profile.ClientID, secret,
 		&azidentity.ClientSecretCredentialOptions{ClientOptions: clientOptions(profile, opts), AdditionallyAllowedTenants: []string{"*"}})

@@ -7,12 +7,15 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/snowfake"
 )
 
@@ -40,7 +43,9 @@ func credential(t *testing.T, instance *snowfake.Fake, opts OAuthOptions, secret
 	return oauth, notices, transport
 }
 
-func password(text string) func() string { return func() string { return text } }
+func password(text string) func() (string, error) {
+	return func() (string, error) { return text, nil }
+}
 
 func TestBasicEncodesTheUsernameAndPasswordAndHidesThem(t *testing.T) {
 	basic, err := NewBasic("ana", "p4ss")
@@ -305,6 +310,61 @@ func TestTheFactoryReadsSecretsFromTheEnvironment(t *testing.T) {
 	}
 	if _, err := CredentialFor(profile(func(p *Profile) { p.ClientID, p.TokenCache = "c", "disk" }), CredentialOptions{Getenv: env}); err == nil {
 		t.Error("an unknown token cache was taken")
+	}
+}
+
+func TestTheFactoryReadsSecretsAProfileNamesFromTheKeychain(t *testing.T) {
+	kept := keychainfake.New(map[string]string{"snow-dev": snowfake.Password, "snow-app": snowfake.ClientSecret})
+	opts := CredentialOptions{Getenv: environment(nil), Keychain: func(keychain.Options) keychain.Store { return kept }}
+	basic, err := CredentialFor(profile(func(p *Profile) { p.Auth, p.Username, p.PasswordKeychain = "basic", "ana", "snow-dev" }), opts)
+	if want, _ := NewBasic("ana", snowfake.Password); err != nil || basic.(*Basic).Authorization() != want.Authorization() {
+		t.Fatal(basic, err)
+	}
+	instance := snowfake.New()
+	opts.HTTPClient, _ = httpfake.Client(instance.Handler)
+	made, err := CredentialFor(profile(func(p *Profile) {
+		p.Username, p.ClientID, p.SignIn = snowfake.Username, snowfake.ClientID, "password"
+		p.PasswordKeychain, p.ClientSecretKeychain = "snow-dev", "snow-app"
+	}), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The password is read to sign in with, not before.
+	if slices.Contains(kept.Asked[1:], "snow-dev") {
+		t.Error(kept.Asked)
+	}
+	if token, err := made.(*OAuth).GetToken(ctx, "", ""); err != nil || token.Token == "" || strings.Join(instance.Grants(), ",") != "password" {
+		t.Error(token, err, instance.Grants())
+	}
+}
+
+func TestAKeychainOutOfReachIsAnErrorAndNobodyIsAskedInstead(t *testing.T) {
+	kept := keychainfake.New(nil)
+	opts := CredentialOptions{Getenv: environment(nil), Keychain: func(keychain.Options) keychain.Store { return kept },
+		Store: tokenstore.NewMemory(), Ask: func(question string, _ bool) (string, error) {
+			t.Errorf("%q was asked", question)
+			return "", nil
+		}}
+	secretNamed := func(p *Profile) { p.ClientID, p.ClientSecretKeychain = "c", "snow-app" }
+	passwordNamed := func(p *Profile) {
+		p.ClientID, p.Username, p.SignIn, p.PasswordKeychain = "c", "ana", "password", "snow-dev"
+	}
+	for _, locked := range []error{nil, errs.Authf("it is locked")} {
+		kept.Err = locked
+		want := "it is locked"
+		if locked == nil {
+			want = "no secret is saved as"
+		}
+		if _, err := CredentialFor(profile(secretNamed), opts); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), want) {
+			t.Error(err)
+		}
+		made, err := CredentialFor(profile(passwordNamed), opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := made.(*OAuth).GetToken(ctx, "", ""); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), want) {
+			t.Error(err)
+		}
 	}
 }
 

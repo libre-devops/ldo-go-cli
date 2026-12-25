@@ -39,6 +39,13 @@ type shapeCase struct {
 	setup func(t *testing.T, h *harness) []string
 }
 
+// secretsKept is profiles that name secrets, and a keychain that holds them.
+func secretsKept(_ *testing.T, h *harness) []string {
+	h.config(keptSecrets)
+	h.keychain.Saved = map[string]string{"soc-app": "s", "snow-dev": "s", "jira": "s"}
+	return nil
+}
+
 // exportFolder is a folder to export to.
 func exportFolder(t *testing.T, _ *harness) []string {
 	return []string{"--out", filepath.Join(t.TempDir(), "export")}
@@ -157,6 +164,8 @@ func graphObject(path string, body map[string]any) func() httpfake.Handler {
 
 var shapeCases = []shapeCase{
 	{args: []string{"profiles"}},
+	{args: []string{"secret", "get", "soc-app"}, setup: secretsKept},
+	{args: []string{"secret", "list"}, setup: secretsKept},
 	{args: []string{"az", "whoami"}},
 	{args: []string{"graph", "whoami"}, handler: graphObject("/v1.0/me", map[string]any{"id": "u1", "displayName": "Ana"})},
 	{args: []string{"graph", "token"}},

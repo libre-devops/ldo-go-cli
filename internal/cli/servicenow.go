@@ -99,7 +99,7 @@ func (r *Runtime) SnowCredential(profile servicenow.Profile) (servicenow.Credent
 		return nil, err
 	}
 	options := servicenow.CredentialOptions{
-		Getenv: r.Env, Store: r.TokenStore, HTTPClient: client, Now: r.Clock, Notify: r.Console.Notify,
+		Getenv: r.Env, Keychain: r.openKeychain, Store: r.TokenStore, HTTPClient: client, Now: r.Clock, Notify: r.Console.Notify,
 		SignInHint: "run " + brand.Suggest("snow sign-in -p "+profile.Name), HasBrowser: r.hasBrowser, OpenBrowser: r.openBrowser,
 	}
 	if r.interactive() {

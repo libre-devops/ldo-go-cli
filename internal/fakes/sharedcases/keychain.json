@@ -1,0 +1,249 @@
+{
+  "about": "How a secret is written to, and read from, each operating system's store: core.keychain here, core/keychain in the Go tool, and the Secrets module in the PowerShell one. A 'save' is a secret kept as snow-dev, and the bytes (in hexadecimal) given to Windows' CredWriteW and to secret-tool's standard input, and the line given to 'security -i' (SERVICE is the name of the tool's config folder); it must also read back the same. A 'macos-read' is what 'security find-generic-password -w' shows, what -g adds on standard error (null when it need not be asked), and the secret that is, or null when it is not text. A 'length' is the most of one character each keeps: one more is refused. A 'name' is whether a secret can be called that.",
+  "version": 1,
+  "cases": [
+    {
+      "name": "a token",
+      "kind": "save",
+      "value": "ATATT3xFfGF0_a.b~c+d/e=F-9",
+      "windows": "4100540041005400540033007800460066004700460030005f0061002e0062007e0063002b0064002f0065003d0046002d003900",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 4154415454337846664746305f612e627e632b642f653d462d39",
+      "linux": "4154415454337846664746305f612e627e632b642f653d462d39"
+    },
+    {
+      "name": "a password with every kind of quote",
+      "kind": "save",
+      "value": "p@ss 'word' \"x\" `y` $HOME \\ # ; & | < > %PATH% !",
+      "windows": "70004000730073002000270077006f00720064002700200022007800220020006000790060002000240048004f004d00450020005c002000230020003b002000260020007c0020003c0020003e00200025005000410054004800250020002100",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 704073732027776f72642720227822206079602024484f4d45205c2023203b2026207c203c203e202550415448252021",
+      "linux": "704073732027776f72642720227822206079602024484f4d45205c2023203b2026207c203c203e202550415448252021"
+    },
+    {
+      "name": "accents, a pound sign and other alphabets",
+      "kind": "save",
+      "value": "pässwörd£ пароль 密码 😀",
+      "windows": "7000e400730073007700f60072006400a30020003f04300440043e043b044c042000c65b017820003dd800de",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 70c3a4737377c3b67264c2a320d0bfd0b0d180d0bed0bbd18c20e5af86e7a08120f09f9880",
+      "linux": "70c3a4737377c3b67264c2a320d0bfd0b0d180d0bed0bbd18c20e5af86e7a08120f09f9880"
+    },
+    {
+      "name": "spaces at both ends",
+      "kind": "save",
+      "value": "  spaced  ",
+      "windows": "2000200073007000610063006500640020002000",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 20207370616365642020",
+      "linux": "20207370616365642020"
+    },
+    {
+      "name": "one that starts with a dash",
+      "kind": "save",
+      "value": "-w",
+      "windows": "2d007700",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 2d77",
+      "linux": "2d77"
+    },
+    {
+      "name": "one that looks like hexadecimal",
+      "kind": "save",
+      "value": "0123456789abcdef0123456789abcdef",
+      "windows": "30003100320033003400350036003700380039006100620063006400650066003000310032003300340035003600370038003900610062006300640065006600",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 3031323334353637383961626364656630313233343536373839616263646566",
+      "linux": "3031323334353637383961626364656630313233343536373839616263646566"
+    },
+    {
+      "name": "one of digits",
+      "kind": "save",
+      "value": "12345678",
+      "windows": "31003200330034003500360037003800",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 3132333435363738",
+      "linux": "3132333435363738"
+    },
+    {
+      "name": "lines, a tab and both line endings",
+      "kind": "save",
+      "value": "-----BEGIN KEY-----\nabc\r\ndef\tg\r-----END KEY-----",
+      "windows": "2d002d002d002d002d0042004500470049004e0020004b00450059002d002d002d002d002d000a006100620063000d000a00640065006600090067000d002d002d002d002d002d0045004e00440020004b00450059002d002d002d002d002d00",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 2d2d2d2d2d424547494e204b45592d2d2d2d2d0a6162630d0a64656609670d2d2d2d2d2d454e44204b45592d2d2d2d2d",
+      "linux": "2d2d2d2d2d424547494e204b45592d2d2d2d2d0a6162630d0a64656609670d2d2d2d2d2d454e44204b45592d2d2d2d2d"
+    },
+    {
+      "name": "a character that two code points make",
+      "kind": "save",
+      "value": "é",
+      "windows": "65000103",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X 65cc81",
+      "linux": "65cc81"
+    },
+    {
+      "name": "one that starts with a byte order mark",
+      "kind": "save",
+      "value": "﻿x",
+      "windows": "fffe7800",
+      "macos": "add-generic-password -U -s SERVICE -a snow-dev -X efbbbf78",
+      "linux": "efbbbf78"
+    },
+    {
+      "name": "plain text is what it is",
+      "kind": "macos-read",
+      "shown": "p4ss-word",
+      "details": null,
+      "value": "p4ss-word"
+    },
+    {
+      "name": "text security wrote as hexadecimal",
+      "kind": "macos-read",
+      "shown": "70c3a47373",
+      "details": "password: 0x70C3A47373  \"p\\303\\244ss\"",
+      "value": "päss"
+    },
+    {
+      "name": "text that only looks like hexadecimal",
+      "kind": "macos-read",
+      "shown": "70c3a47373",
+      "details": "password: \"70c3a47373\"",
+      "value": "70c3a47373"
+    },
+    {
+      "name": "capital letters are never its hexadecimal",
+      "kind": "macos-read",
+      "shown": "70C3A47373",
+      "details": null,
+      "value": "70C3A47373"
+    },
+    {
+      "name": "an odd number of digits is never hexadecimal",
+      "kind": "macos-read",
+      "shown": "70c3a4737",
+      "details": null,
+      "value": "70c3a4737"
+    },
+    {
+      "name": "nothing but bytes that cannot be shown",
+      "kind": "macos-read",
+      "shown": "c3a4",
+      "details": "password: 0xC3A4  ",
+      "value": "ä"
+    },
+    {
+      "name": "bytes that are not text",
+      "kind": "macos-read",
+      "shown": "ff00fe",
+      "details": "password: 0xFF00FE  ",
+      "value": null
+    },
+    {
+      "name": "the longest each keeps",
+      "kind": "length",
+      "repeat": "x",
+      "windows": 1280,
+      "macos": 1900,
+      "linux": 8191
+    },
+    {
+      "name": "the longest of characters that take more bytes",
+      "kind": "length",
+      "repeat": "密",
+      "windows": 1280,
+      "macos": 633,
+      "linux": 2730
+    },
+    {
+      "name": "characters outside the first plane",
+      "kind": "length",
+      "repeat": "😀",
+      "windows": 640,
+      "macos": 475,
+      "linux": 2047
+    },
+    {
+      "name": "the name 'snow-dev'",
+      "kind": "name",
+      "value": "snow-dev",
+      "ok": true
+    },
+    {
+      "name": "the name 'a'",
+      "kind": "name",
+      "value": "a",
+      "ok": true
+    },
+    {
+      "name": "the name '9lives'",
+      "kind": "name",
+      "value": "9lives",
+      "ok": true
+    },
+    {
+      "name": "the name 'soc_app'",
+      "kind": "name",
+      "value": "soc_app",
+      "ok": true
+    },
+    {
+      "name": "the name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+      "kind": "name",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": true
+    },
+    {
+      "name": "the name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+      "kind": "name",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": false
+    },
+    {
+      "name": "the name ''",
+      "kind": "name",
+      "value": "",
+      "ok": false
+    },
+    {
+      "name": "the name '-dash'",
+      "kind": "name",
+      "value": "-dash",
+      "ok": false
+    },
+    {
+      "name": "the name '_low'",
+      "kind": "name",
+      "value": "_low",
+      "ok": false
+    },
+    {
+      "name": "the name 'Snow'",
+      "kind": "name",
+      "value": "Snow",
+      "ok": false
+    },
+    {
+      "name": "the name 'snow dev'",
+      "kind": "name",
+      "value": "snow dev",
+      "ok": false
+    },
+    {
+      "name": "the name 'snow\\n'",
+      "kind": "name",
+      "value": "snow\n",
+      "ok": false
+    },
+    {
+      "name": "the name 'a;b'",
+      "kind": "name",
+      "value": "a;b",
+      "ok": false
+    },
+    {
+      "name": "the name 'naïve'",
+      "kind": "name",
+      "value": "naïve",
+      "ok": false
+    },
+    {
+      "name": "the name 'a/b'",
+      "kind": "name",
+      "value": "a/b",
+      "ok": false
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/network"
 	"github.com/libre-devops/ldo-go-cli/internal/core/poll"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
@@ -49,7 +50,9 @@ type Runtime struct {
 	Credential func(microsoft.Profile) (auth.TokenProvider, error)
 	// TokenStore keeps delegated sign-ins; the profile's token_cache opens one when nil.
 	TokenStore tokenstore.Store
-	Now        func() time.Time
+	// Keychain opens the operating system's store of secrets; keychain.Open when nil.
+	Keychain keychain.Opener
+	Now      func() time.Time
 	// Sleep waits between a watch's passes, ending early on Ctrl-C; poll.Sleep when nil.
 	Sleep func(ctx context.Context, wait time.Duration) error
 	Stdin io.Reader
@@ -124,6 +127,17 @@ func (r *Runtime) Ctx() context.Context {
 		return context.Background()
 	}
 	return r.Context
+}
+
+// openKeychain opens the operating system's store of secrets, for as long as this run.
+func (r *Runtime) openKeychain(options keychain.Options) keychain.Store {
+	options.Context = r.Ctx()
+	return r.Keychain.Store(options)
+}
+
+// secrets is where a profile's secrets come from: the environment, else the keychain.
+func (r *Runtime) secrets() keychain.Source {
+	return keychain.Source{Getenv: r.Env, Open: r.openKeychain}
 }
 
 // ConfigFile is the config file, loaded once: a ConfigNotFound error when it is absent.
@@ -283,7 +297,7 @@ func (r *Runtime) Tokens(profile microsoft.Profile) (auth.TokenProvider, error) 
 			return nil, httpErr
 		}
 		credential, err = identity.For(profile, identity.Options{
-			HTTPClient: client, Getenv: r.Getenv, Store: r.TokenStore,
+			HTTPClient: client, Getenv: r.Getenv, Store: r.TokenStore, Keychain: r.openKeychain,
 			Notify: r.Console.Notify, Now: r.Now,
 		})
 	}
@@ -329,7 +343,7 @@ func (r *Runtime) SignOut(profile microsoft.Profile) (bool, error) {
 		return false, err
 	}
 	credential, err := identity.For(profile, identity.Options{HTTPClient: client, Getenv: r.Getenv,
-		Store: r.TokenStore, Notify: r.Console.Notify, Now: r.Now})
+		Store: r.TokenStore, Keychain: r.openKeychain, Notify: r.Console.Notify, Now: r.Now})
 	if err != nil {
 		return false, err
 	}

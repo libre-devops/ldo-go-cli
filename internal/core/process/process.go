@@ -31,7 +31,15 @@ type Request struct {
 	// Interactive connects the terminal instead of capturing output.
 	Interactive bool
 	Dir         string
+	// Stdin is what the program reads; nothing when nil.
+	Stdin []byte
 }
+
+// String is the program and its arguments: what it reads can be a secret.
+func (r Request) String() string { return r.Path + " " + strings.Join(r.Args, " ") }
+
+// GoString is String, so %#v leaves the rest out too.
+func (r Request) GoString() string { return r.String() }
 
 // Result is what a run gave back.
 type Result struct {
@@ -41,6 +49,12 @@ type Result struct {
 	// below zero, as Python has it.
 	ExitCode int
 }
+
+// String is the exit code: what the program wrote can be a secret.
+func (r Result) String() string { return "exit code " + strconv.Itoa(r.ExitCode) }
+
+// GoString is String, so %#v leaves the rest out too.
+func (r Result) GoString() string { return r.String() }
 
 // Runner runs a program; tests give a fake, so nothing real runs.
 type Runner interface {
@@ -66,6 +80,9 @@ func (Exec) Run(ctx context.Context, request Request) (Result, error) {
 		command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
 	} else {
 		command.Stdout, command.Stderr = &stdout, &stderr
+		if request.Stdin != nil {
+			command.Stdin = bytes.NewReader(request.Stdin)
+		}
 	}
 	err := command.Run()
 	result := Result{Stdout: stdout.String(), Stderr: stderr.String()}
@@ -166,7 +183,7 @@ func (c *Command) RunInteractive(ctx context.Context, env []string, args ...stri
 }
 
 func (c *Command) run(ctx context.Context, interactive bool, extra []string, args []string) (string, error) {
-	result, err := c.start(ctx, interactive, extra, args)
+	result, err := c.start(ctx, Request{Args: args, Env: extra, Interactive: interactive})
 	switch {
 	case err != nil && isFinal(err):
 		return "", err
@@ -195,35 +212,51 @@ func (c *Command) Attempt(ctx context.Context, args ...string) (Outcome, error) 
 
 // AttemptWith is Attempt with extra environment.
 func (c *Command) AttemptWith(ctx context.Context, env []string, args ...string) (Outcome, error) {
-	result, err := c.start(ctx, false, env, args)
-	switch {
-	case err != nil && isFinal(err):
+	result, err := c.ended(ctx, Request{Args: args, Env: env})
+	if err != nil {
 		return Outcome{}, err
-	case err != nil:
-		return Outcome{}, c.notRun(textfiles.Reason(err))
-	case result.ExitCode < 0:
-		return Outcome{}, c.notRun("it was stopped by signal " + strconv.Itoa(-result.ExitCode))
 	}
 	return Outcome{Code: result.ExitCode, Out: plain(result.Stdout), Err: plain(result.Stderr)}, nil
+}
+
+// Exchange is Attempt for a program that is given a secret, or gives one: stdin is what it
+// reads, and what it wrote comes back as it was, with nothing stripped or logged.
+func (c *Command) Exchange(ctx context.Context, stdin []byte, args ...string) (Result, error) {
+	return c.ended(ctx, Request{Args: args, Stdin: stdin})
+}
+
+// ended runs request to an end of its own: an error when it had none.
+func (c *Command) ended(ctx context.Context, request Request) (Result, error) {
+	result, err := c.start(ctx, request)
+	switch {
+	case err != nil && isFinal(err):
+		return Result{}, err
+	case err != nil:
+		return Result{}, c.notRun(textfiles.Reason(err))
+	case result.ExitCode < 0:
+		return Result{}, c.notRun("it was stopped by signal " + strconv.Itoa(-result.ExitCode))
+	}
+	return result, nil
 }
 
 func (c *Command) notRun(why string) error {
 	return c.fail("%s could not be run: %s", c.Name, why).WithHint("check that %s works by itself", c.Name)
 }
 
-// start runs the program with args to its end. The error is to be passed on as it is when
-// isFinal says so; any other is the system's own, for a program that could not be started.
-func (c *Command) start(ctx context.Context, interactive bool, extra, args []string) (Result, error) {
+// start runs the program to its end, as request says but for its path. The error is to be
+// passed on as it is when isFinal says so; any other is the system's own, for a program that
+// could not be started.
+func (c *Command) start(ctx context.Context, request Request) (Result, error) {
 	path, err := c.Path()
 	if err != nil {
 		return Result{}, err
 	}
-	slog.Debug("running " + c.label(args))
+	slog.Debug("running " + c.label(request.Args))
 	timeout := c.Timeout
 	if timeout == 0 {
 		timeout = 2 * time.Minute
 	}
-	if !interactive {
+	if !request.Interactive {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
@@ -236,10 +269,11 @@ func (c *Command) start(ctx context.Context, interactive bool, extra, args []str
 	if runner == nil {
 		runner = Exec{}
 	}
-	result, err := runner.Run(ctx, Request{Path: path, Args: args, Env: append(env, extra...), Interactive: interactive})
+	request.Path, request.Env = path, append(env, request.Env...)
+	result, err := runner.Run(ctx, request)
 	switch ended := ctx.Err(); {
 	case errors.Is(ended, context.DeadlineExceeded):
-		return Result{}, c.fail("%s timed out after %gs", c.label(args), timeout.Seconds())
+		return Result{}, c.fail("%s timed out after %gs", c.label(request.Args), timeout.Seconds())
 	case ended != nil:
 		return Result{}, ended
 	}

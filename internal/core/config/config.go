@@ -26,6 +26,7 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
@@ -163,6 +164,21 @@ func CheckName(name, where string) error {
 		return errs.Configf("%s: use lowercase letters, digits, '-' and '_' in names", where)
 	}
 	return nil
+}
+
+// KeychainName is data[key] as the name of a secret in the keychain, empty when absent, or a
+// Config error. It is only ever a name, so what cannot be one may be the secret itself, and
+// is not repeated.
+func KeychainName(data Table, key, where string) (string, error) {
+	value, err := Text(data, key, where)
+	if err != nil {
+		return "", err
+	}
+	if _, present := data[key]; present && !keychain.IsName(value) {
+		return "", errs.Configf("%s: %s must be the name a secret is saved under: %s", where, key, keychain.Naming).
+			WithHint("save the secret with %s, and put NAME here", brand.Suggest("secret set NAME"))
+	}
+	return value, nil
 }
 
 // AsTable is value when it is a TOML table, else a Config error naming where.

@@ -71,6 +71,17 @@ jobs:
       - name: Check
         run: just ci
 
+      # Windows and macOS test their own keychain below. Linux has none until one is started.
+      - name: Test with a Linux keyring
+        env:
+          LDO_TEST_KEYRING: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnome-keyring libsecret-tools
+          dbus-run-session -- sh -c '
+            echo test | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+            go test -count=1 ./internal/core/keychain ./internal/core/tokenstore'
+
       - name: Keep the coverage report
         if: always()
         uses: actions/upload-artifact@v7

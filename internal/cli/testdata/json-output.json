@@ -1352,6 +1352,22 @@
       "vendor": "string"
     }
   ],
+  "secret get soc-app": {
+    "kept_in": "string",
+    "name": "string",
+    "saved": "boolean"
+  },
+  "secret list": [
+    {
+      "from": "string",
+      "name": "string",
+      "profile": "string",
+      "saved": "boolean",
+      "setting": "string",
+      "variable": "string",
+      "vendor": "string"
+    }
+  ],
   "snow apps --all": [
     {
       "active": "string",

@@ -10,8 +10,10 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 )
 
 func section(t *testing.T, body map[string]any) (*Config, error) {
@@ -77,6 +79,7 @@ func TestAProfileThatCannotBeUsedSaysWhy(t *testing.T) {
 		{map[string]any{"site": "contoso", "email": "a@corp.example", "token": "x"}, "token"},
 		{map[string]any{"site": "http://contoso.atlassian.net", "email": "a@corp.example"}, "site must be"},
 		{map[string]any{"site": 5, "email": "a@corp.example"}, "site must be a string"},
+		{map[string]any{"site": "contoso", "email": "a@corp.example", "token_keychain": "ATATT3x!"}, "token_keychain must be the name"},
 	} {
 		if _, err := section(t, map[string]any{"profiles": map[string]any{"work": test.profile}}); err == nil || !strings.Contains(err.Error(), test.message) {
 			t.Errorf("%v: %v", test.profile, err)
@@ -127,7 +130,7 @@ func TestTheTemplateParsesAndItsPlaceholderSiteIsRefused(t *testing.T) {
 	if err := work.RequireRealSite(); err == nil || !strings.Contains(err.Error(), "placeholder") {
 		t.Error(err)
 	}
-	if _, err := NewClient("Jira", work, env(nil), nil); err == nil {
+	if _, err := NewClient("Jira", work, keychain.Source{Getenv: env(nil)}, nil); err == nil {
 		t.Error("the placeholder site was used")
 	}
 }
@@ -147,7 +150,30 @@ func TestTheAPITokenGoesWithItsEmailAndIsNeverShown(t *testing.T) {
 		t.Error("an empty token")
 	}
 	profile := Profile{Name: "work", Site: atlassianfake.Site, Email: atlassianfake.Email, TokenEnv: "LAB_TOKEN"}
-	if _, err := TokenFor(profile, env(nil)); !errs.Is(err, errs.Auth) || !strings.Contains(errs.As(err).Hint, "export LAB_TOKEN=<token>") {
+	_, err = TokenFor(profile, keychain.Source{Getenv: env(nil)})
+	if hint := errs.HintOf(err); !errs.Is(err, errs.Auth) || !strings.Contains(hint, "export LAB_TOKEN=<token>") || !strings.Contains(hint, "token_keychain") {
+		t.Error(err, hint)
+	}
+}
+
+func TestATokenCanComeFromTheKeychainTheProfileNames(t *testing.T) {
+	parsed, err := section(t, map[string]any{"profiles": map[string]any{"work": map[string]any{
+		"site": atlassianfake.Site, "email": atlassianfake.Email, "token_keychain": "jira"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := keychainfake.New(map[string]string{"jira": atlassianfake.Env["JIRA_TOKEN"]})
+	secrets := keychain.Source{Getenv: env(nil), Open: func(keychain.Options) keychain.Store { return kept }}
+	client, _ := httpfake.Client(atlassianfake.New().Handler)
+	api, err := NewClient("Jira", parsed.Profiles["work"], secrets, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me, err := api.Get(context.Background(), "/rest/api/3/myself", nil); err != nil || me["accountId"] != "acc1" {
+		t.Fatal(me, err)
+	}
+	delete(kept.Saved, "jira")
+	if _, err := TokenFor(parsed.Profiles["work"], secrets); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), `no secret is saved as "jira"`) {
 		t.Error(err)
 	}
 }
@@ -155,14 +181,14 @@ func TestTheAPITokenGoesWithItsEmailAndIsNeverShown(t *testing.T) {
 func TestTheClientSignsEachRequestAndExplainsARefusal(t *testing.T) {
 	client, _ := httpfake.Client(atlassianfake.New().Handler)
 	profile := Profile{Name: "work", Site: atlassianfake.Site, Email: atlassianfake.Email, TokenEnv: TokenEnv}
-	api, err := NewClient("Jira", profile, env(atlassianfake.Env), client)
+	api, err := NewClient("Jira", profile, keychain.Source{Getenv: env(atlassianfake.Env)}, client)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if me, err := api.Get(context.Background(), "/rest/api/3/myself", nil); err != nil || me["accountId"] != "acc1" {
 		t.Fatal(me, err)
 	}
-	wrong, _ := NewClient("Jira", profile, env(map[string]string{"JIRA_TOKEN": "old"}), client)
+	wrong, _ := NewClient("Jira", profile, keychain.Source{Getenv: env(map[string]string{"JIRA_TOKEN": "old"})}, client)
 	_, err = wrong.Get(context.Background(), "/rest/api/3/myself", nil)
 	if found := errs.As(err); found == nil || found.Status != 401 || !strings.Contains(found.Hint, "email and API token together") {
 		t.Error(err)

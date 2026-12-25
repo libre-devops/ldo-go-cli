@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ const noConsent = "AADSTS65001"
 // refresh token, until it lapses.
 type Delegated struct {
 	client   public.Client
+	kept     *storeCache
 	flow     string
 	clientID string
 	notify   func(string)
@@ -35,7 +37,7 @@ type Delegated struct {
 func newDelegated(profile microsoft.Profile, opts Options) (*Delegated, error) {
 	store := opts.Store
 	if store == nil {
-		opened, err := tokenstore.Open(profile.TokenCache)
+		opened, err := tokenstore.Open(profile.TokenCache, opts.Keychain)
 		if err != nil {
 			return nil, err
 		}
@@ -45,9 +47,14 @@ func newDelegated(profile microsoft.Profile, opts Options) (*Delegated, error) {
 	if clientID == "" {
 		clientID = AzureCLIClientID
 	}
+	notify := opts.Notify
+	if notify == nil {
+		notify = func(string) {}
+	}
+	kept := &storeCache{store: store, key: "msal:" + clientID, notify: notify}
 	options := []public.Option{
 		public.WithAuthority(profile.Cloud.LoginURL + "/organizations"),
-		public.WithCache(&storeCache{store: store, key: "msal:" + clientID}),
+		public.WithCache(kept),
 	}
 	if opts.HTTPClient != nil {
 		options = append(options, public.WithHTTPClient(opts.HTTPClient))
@@ -56,11 +63,7 @@ func newDelegated(profile microsoft.Profile, opts Options) (*Delegated, error) {
 	if err != nil {
 		return nil, errs.Authf("cannot set up the sign-in: %v", err)
 	}
-	notify := opts.Notify
-	if notify == nil {
-		notify = func(string) {}
-	}
-	return &Delegated{client: client, flow: profile.Auth, clientID: clientID, notify: notify}, nil
+	return &Delegated{client: client, kept: kept, flow: profile.Auth, clientID: clientID, notify: notify}, nil
 }
 
 // GetToken is a token for resource in tenantID: silently from a kept sign-in when there
@@ -72,6 +75,9 @@ func (d *Delegated) GetToken(ctx context.Context, resource, tenantID string) (au
 	result, err := d.silent(ctx, scopes, tenantID)
 	if err == nil {
 		return token(result, resource, tenantID), nil
+	}
+	if ctx.Err() != nil {
+		return auth.AccessToken{}, ctx.Err() // the person stopped the run: ask them nothing more
 	}
 	if strings.Contains(err.Error(), noConsent) {
 		// The sign-in is good, and another would be refused the same way.
@@ -151,7 +157,7 @@ func token(result public.AuthResult, resource, tenantID string) auth.AccessToken
 
 // SignedIn is the accounts a kept sign-in holds: their user names.
 func (d *Delegated) SignedIn(ctx context.Context) ([]string, error) {
-	accounts, err := d.client.Accounts(ctx)
+	accounts, err := d.accounts(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -162,39 +168,101 @@ func (d *Delegated) SignedIn(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// SignOut forgets every kept sign-in for this app.
+// SignOut forgets every kept sign-in for this app, and is how many there were. The run it is
+// called in still remembers them, until it ends.
 func (d *Delegated) SignOut(ctx context.Context) (int, error) {
-	accounts, err := d.client.Accounts(ctx)
+	accounts, err := d.accounts(ctx)
 	if err != nil {
 		return 0, err
 	}
-	for _, account := range accounts {
-		if err := d.client.RemoveAccount(ctx, account); err != nil {
-			return 0, err
-		}
+	_, err = d.kept.store.Delete(d.kept.key)
+	return len(accounts), err
+}
+
+// accounts are the accounts a kept sign-in holds, or why there is no telling.
+func (d *Delegated) accounts(ctx context.Context) ([]public.Account, error) {
+	accounts, err := d.client.Accounts(ctx)
+	if err == nil {
+		err = d.kept.failed
 	}
-	return len(accounts), nil
+	return accounts, err
 }
 
 // storeCache is MSAL's cache, kept in a token store under one key: MSAL reads it before
 // each call and writes it after, so a sign-in outlasts the command that made it.
+//
+// Its access tokens are never kept. Each command starts with a new one, which has what has
+// changed since the last, such as a role activated in PIM.
+//
+// A store that cannot be used does not stop the command. The person is told why, once, and
+// signs in for this command alone, which MSAL remembers by itself. What could not be read is
+// never written over.
 type storeCache struct {
-	store tokenstore.Store
-	key   string
+	store  tokenstore.Store
+	key    string
+	notify func(string)
+	// failed is why the store is no longer used, and damaged that what it has is not.
+	failed  error
+	damaged bool
 }
 
-func (s *storeCache) Replace(_ context.Context, into cache.Unmarshaler, _ cache.ReplaceHints) error {
-	text, found, err := s.store.Load(s.key)
-	if err != nil || !found {
-		return err
+func (s *storeCache) Replace(ctx context.Context, into cache.Unmarshaler, _ cache.ReplaceHints) error {
+	if s.failed != nil || s.damaged {
+		return nil
 	}
-	return into.Unmarshal([]byte(text))
+	text, found, err := s.store.Load(s.key)
+	if err != nil {
+		return s.fail(ctx, "The kept sign-in cannot be used, so this one is for this command alone", err)
+	}
+	if !found {
+		return nil
+	}
+	kept, err := withoutAccessTokens([]byte(text)) // an earlier version kept them
+	if err != nil || into.Unmarshal(kept) != nil {
+		s.damaged = true
+		s.notify("The kept sign-in is damaged. The next one replaces it.")
+	}
+	return nil
 }
 
-func (s *storeCache) Export(_ context.Context, from cache.Marshaler, _ cache.ExportHints) error {
+func (s *storeCache) Export(ctx context.Context, from cache.Marshaler, _ cache.ExportHints) error {
+	if s.failed != nil {
+		return nil
+	}
 	text, err := from.Marshal()
+	if err == nil {
+		text, err = withoutAccessTokens(text)
+	}
 	if err != nil {
 		return err
 	}
-	return s.store.Save(s.key, string(text))
+	if err := s.store.Save(s.key, string(text)); err != nil {
+		return s.fail(ctx, "The sign-in could not be kept for the next command", err)
+	}
+	return nil
+}
+
+// withoutAccessTokens is what MSAL has to remember between commands.
+func withoutAccessTokens(contract []byte) ([]byte, error) {
+	var parts map[string]json.RawMessage
+	if err := json.Unmarshal(contract, &parts); err != nil {
+		return nil, err
+	}
+	delete(parts, "AccessToken")
+	return json.Marshal(parts)
+}
+
+// fail stops using the store, and says what that means and why. It is an error only when the
+// person stopped the run, which is not the store's failure.
+func (s *storeCache) fail(ctx context.Context, what string, why error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	s.failed = why
+	said := what + ": " + why.Error() + "."
+	if hint := errs.HintOf(why); hint != "" {
+		said += " To fix it: " + hint + "."
+	}
+	s.notify(said)
+	return nil
 }

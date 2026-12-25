@@ -337,7 +337,7 @@ func caseRuntime(rt *Runtime, stdin, profile string, out, err *bytes.Buffer) *Ru
 	return &Runtime{
 		ConfigPath: rt.ConfigPath, Console: &render.Console{Out: out, Err: err, Now: rt.Now}, Getenv: getenv,
 		HTTPClient: rt.HTTPClient, AzRunner: rt.AzRunner, Runner: rt.Runner, LookPath: rt.LookPath, Credential: rt.Credential,
-		TokenStore: rt.TokenStore, Now: rt.Now, Sleep: rt.Sleep, Stdin: strings.NewReader(stdin), StdinIsTerminal: stdin == "",
+		TokenStore: rt.TokenStore, Keychain: rt.Keychain, Now: rt.Now, Sleep: rt.Sleep, Stdin: strings.NewReader(stdin), StdinIsTerminal: stdin == "",
 		Context: rt.Ctx(), Interactive: func() bool { return false }, HasBrowser: func() bool { return false },
 		OpenBrowser: func(string) error { return nil }, tokens: tokens,
 	}

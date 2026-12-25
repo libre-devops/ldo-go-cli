@@ -22,9 +22,15 @@ In scope:
   token to be logged, shown in an error, or sent anywhere but the Entra token endpoint.
 - Kept sign-ins (`internal/core/tokenstore`): any way for the file to be created readable by
   other accounts or used while it is, for an access token (rather than a refresh token) to
-  be kept, or for one profile's sign-in to be used for another cloud, app or tenant. The
-  file being readable by the account that owns it, or by root, is the documented trade of
-  the option, not a vulnerability.
+  be kept, or for one profile's sign-in to be used for another cloud, app or tenant; and, for
+  a `keychain` cache, any way for one to be written unencrypted, for its key to be anywhere but
+  the operating system's keychain, or for a file that was changed to be used. The plain file
+  being readable by the account that owns it, or by root, is the documented trade of the
+  option, not a vulnerability.
+- Saved secrets (`internal/core/keychain`): any way for a secret to be on a command line, in a
+  log or an error, printed without `--raw`, or kept or given back other than exactly as it
+  was given. A program running as you being able to read one is how these stores work, not a
+  vulnerability.
 - ServiceNow sign-in (`internal/servicenow`): any way for a password, client secret or
   token to be logged, printed without `--raw`, or sent to a host other than the profile's
   instance; for the browser sign-in to accept an address from another sign-in (its `state`

@@ -1,7 +1,10 @@
 package tokenstore
 
 import (
+	"bufio"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -96,21 +99,66 @@ func TestTwoCommandsAtOnceKeepBothSignIns(t *testing.T) {
 	}
 }
 
-func TestAHeldLockTimesOutAndAStaleOneIsTakenOver(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "sign-ins.json")
-	if err := os.WriteFile(path+".lock", nil, 0o600); err != nil {
+func TestAHeldLockIsWaitedForAndThenGivenUpOn(t *testing.T) {
+	store := &File{Path: filepath.Join(t.TempDir(), "sign-ins.json"), LockTimeout: 60 * time.Millisecond}
+	letGo, err := store.lock()
+	if err != nil {
 		t.Fatal(err)
 	}
-	err := (&File{Path: path, LockTimeout: 60 * time.Millisecond}).Save("k", "v")
-	if !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), "another command") {
+	if err := store.Save("k", "v"); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), "another command") {
 		t.Errorf("%v", err)
 	}
-	old := time.Now().Add(-2 * time.Minute)
-	if err := os.Chtimes(path+".lock", old, old); err != nil {
+	time.AfterFunc(100*time.Millisecond, letGo)
+	store.LockTimeout = 30 * time.Second
+	if err := store.Save("k", "v"); err != nil {
+		t.Errorf("not waited for: %v", err)
+	}
+}
+
+// TestLockHolder is no test: it is the other command of the test below, run as a process of
+// its own, which takes the lock and is then killed while it has it.
+func TestLockHolder(t *testing.T) {
+	path := os.Getenv("LDO_TEST_LOCK")
+	if path == "" {
+		t.Skip("run by TestALockGoesWithTheCommandThatHeldIt")
+	}
+	if _, err := (&File{Path: path}).lock(); err != nil {
 		t.Fatal(err)
 	}
-	if err := (&File{Path: path}).Save("k", "v"); err != nil {
-		t.Errorf("a stale lock was not taken over: %v", err)
+	fmt.Println("locked")
+	time.Sleep(time.Minute)
+}
+
+func TestALockGoesWithTheCommandThatHeldIt(t *testing.T) {
+	store := &File{Path: filepath.Join(t.TempDir(), "sign-ins.json"), LockTimeout: 60 * time.Millisecond}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := exec.Command(self, "-test.run=^TestLockHolder$", "-test.v")
+	other.Env = append(os.Environ(), "LDO_TEST_LOCK="+store.Path)
+	said, err := other.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	for lines := bufio.NewScanner(said); lines.Scan(); {
+		if lines.Text() == "locked" {
+			break
+		}
+	}
+	if err := store.Save("k", "v"); err == nil {
+		t.Error("the other command's lock was not seen")
+	}
+	if err := other.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	_ = other.Wait()
+	store.LockTimeout = 30 * time.Second
+	if err := store.Save("k", "v"); err != nil {
+		t.Errorf("the lock outlived the command: %v", err)
 	}
 }
 
@@ -124,13 +172,17 @@ func TestOpenAndTheDefaultPath(t *testing.T) {
 	if DefaultPath() != "/elsewhere.json" {
 		t.Error(DefaultPath())
 	}
-	if store, _ := Open("memory"); store == nil {
+	if store, _ := Open("memory", nil); store == nil {
 		t.Error("no memory store")
 	}
-	if store, _ := Open("keychain"); store.(*File).Path != "/elsewhere.json" {
-		t.Error("keychain should fall back to the file")
+	if store, _ := Open("file", nil); store.(*File).Path != "/elsewhere.json" || store.(*File).Sealer != nil {
+		t.Errorf("file is %+v", store)
 	}
-	if _, err := Open("disk"); !errs.Is(err, errs.Config) {
+	store, _ := Open("keychain", nil)
+	if file := store.(*File); file.Path != "/elsewhere.json.sealed" || file.Plain != "/elsewhere.json" || file.Sealer == nil {
+		t.Errorf("keychain is %+v", file)
+	}
+	if _, err := Open("disk", nil); !errs.Is(err, errs.Config) {
 		t.Errorf("%v", err)
 	}
 }

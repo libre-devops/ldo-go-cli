@@ -47,6 +47,11 @@ func (c *Common) AddOutput(cmd *cobra.Command, list bool) {
 	}
 }
 
+// AddShape gives cmd -o alone: for one record, which no profile has a part in.
+func (c *Common) AddShape(cmd *cobra.Command) {
+	cmd.Flags().StringVarP(&c.output, "output", "o", string(render.Table), outputHelp)
+}
+
 // AddTable gives cmd -o, --sort and --unique and no -p: for a command that reads files,
 // which no profile has a part in. help is what -o says, and the common words when empty.
 // With optional, -o has no default: the command writes something else without it

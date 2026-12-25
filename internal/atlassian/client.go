@@ -8,6 +8,7 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 )
 
 // TokenPage is where an Atlassian account makes its API tokens.
@@ -47,24 +48,28 @@ func (t *APIToken) GoString() string { return t.String() }
 // Authorization is the value that follows Basic in the Authorization header.
 func (t *APIToken) Authorization() string { return t.encoded }
 
-// TokenFor is the profile's email with the token in its token_env, or an Auth error
-// saying how to make one.
-func TokenFor(profile Profile, getenv func(string) string) (*APIToken, error) {
-	token := strings.TrimSpace(getenv(profile.TokenEnv))
-	if token == "" {
+// TokenFor is the profile's email with the token in its token_env, or kept in the keychain
+// as its token_keychain, or an Auth error saying how to make one.
+func TokenFor(profile Profile, secrets keychain.Source) (*APIToken, error) {
+	token, err := secrets.Find(profile.TokenEnv, profile.TokenKeychain)
+	if err != nil {
+		return nil, err
+	}
+	if token = strings.TrimSpace(token); token == "" {
 		return nil, errs.Authf("no Atlassian API token in %s", profile.TokenEnv).
-			WithHint("create one at %s, then export %s=<token>", TokenPage, profile.TokenEnv)
+			WithHint("create one at %s, then export %s=<token>, or save it in the keychain and name it in token_keychain",
+				TokenPage, profile.TokenEnv)
 	}
 	return NewAPIToken(profile.Email, token)
 }
 
 // NewClient is a client for the profile's site, named name (Jira or Confluence), reading
-// with the token its token_env holds.
-func NewClient(name string, profile Profile, getenv func(string) string, client *http.Client) (*httpx.Client, error) {
+// with the token its token_env holds, or the keychain does.
+func NewClient(name string, profile Profile, secrets keychain.Source, client *http.Client) (*httpx.Client, error) {
 	if err := profile.RequireRealSite(); err != nil {
 		return nil, err
 	}
-	token, err := TokenFor(profile, getenv)
+	token, err := TokenFor(profile, secrets)
 	if err != nil {
 		return nil, err
 	}

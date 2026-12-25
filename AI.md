@@ -39,7 +39,8 @@ files. Never add a command that changes a tenant or an instance without being as
 ```text
 cmd/ldo-go/             main: signals, then cli.Execute
 internal/core/          vendor-neutral: errs, config, brand, httpx, network and probe,
-                        tokenstore, poll, inputs and sheets (CSV and Excel), rowfilters,
+                        keychain (the operating system's store of secrets), tokenstore,
+                        poll, inputs and sheets (CSV and Excel), rowfilters,
                         logging, value (the shape of a document), jsontext and yamltext
                         (Python's readers and writers, byte for byte), yamlreader,
                         yamlcheck, jsonschema, fieldpaths, jsonmerge, jsonpatch, markdown,
@@ -77,7 +78,8 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
   test compares with it byte for byte, from `testdata/`.
 - `internal/fakes/sharedcases` holds the cases the Python `ldo` and the PowerShell module run
   too (reading and checking JSON, YAML and Terraform policies, paths, merging, JSON Schema,
-  Logic Apps' expressions, detection checks, pivoting on an indicator, changing incidents).
+  Logic Apps' expressions, detection checks, pivoting on an indicator, changing incidents, the
+  secrets a keychain gives back).
   The package each file names runs every case. Never edit a case here: it changes in the
   Python repository first, and the folder is copied.
 
@@ -85,7 +87,8 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
 
 Never hard-code `ldo-go`, `LDO_` or the repository: use `internal/core/brand` (`brand.Command`,
 `brand.EnvVar("X")`, `brand.Suggest("config init")`, `brand.Docs("page")`). The config file is
-the Python `ldo`'s own (`brand.ConfigDir`); sign-ins are kept in a file of this tool's own.
+the Python `ldo`'s own (`brand.ConfigDir`), and so are the secrets in the keychain; sign-ins are
+kept in a file of this tool's own.
 
 ## Writing code
 

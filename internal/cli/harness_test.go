@@ -10,11 +10,13 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/auth"
 	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/azfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/clockfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/tokenfake"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
@@ -56,6 +58,7 @@ type harness struct {
 	tokens    *tokenfake.Provider
 	az        *azfake.Runner
 	clock     *clockfake.Clock
+	keychain  *keychainfake.Store
 	stdin     string
 	env       map[string]string
 	// ended is the error the last run ended with, for a test of which kind it was.
@@ -84,12 +87,14 @@ func newHarness(t *testing.T, handler httpfake.Handler) *harness {
 			azfake.Account(testSubscription, testTenant, "Dev", "ana@corp.example", true))}
 	env := map[string]string{}
 	h.clock = clockfake.New(testNow)
+	h.keychain = keychainfake.New(nil)
 	h.env = env
 	h.rt = &Runtime{
 		ConfigPath: path, HTTPClient: client, AzRunner: h.az, LookPath: azfake.LookPath,
 		Getenv:     func(name string) string { return env[name] },
 		Credential: func(microsoft.Profile) (auth.TokenProvider, error) { return h.tokens, nil },
 		TokenStore: tokenstore.NewMemory(),
+		Keychain:   func(keychain.Options) keychain.Store { return h.keychain },
 		Now:        h.clock.Now,
 		Sleep:      h.clock.Sleep,
 	}

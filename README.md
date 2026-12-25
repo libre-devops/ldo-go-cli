@@ -71,6 +71,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go json` | show any JSON tidy or as YAML, get values out of it (`ldo-go json get rule.json query \| ldo-go xdr hunt`), check it (against a JSON Schema too), merge it, and repair what is nearly JSON | [json and yaml](docs/json-and-yaml.md) |
 | `ldo-go yaml` | show any YAML tidy or as JSON, with its anchors and merges filled in, get values out of it (`ldo-go yaml get deploy.yaml spec.template.spec.containers[].image`), and check it for what Terraform and other readers read differently, and against a JSON Schema | [json and yaml](docs/json-and-yaml.md) |
 | `ldo-go profiles`, `ldo-go config` | your profiles, and the config file | [configuration](docs/configuration.md) |
+| `ldo-go secret` | passwords and tokens kept in Windows Credential Manager, the macOS keychain or the Linux keyring, for a profile to name | [signing in](docs/authentication.md#secrets-in-the-keychain) |
 
 Every data command takes `-p` for a profile and `-o table|json|csv|tsv|html`, lists take
 `--sort` and `--unique` by column, and lists of names come from arguments, stdin, a text
@@ -109,8 +110,8 @@ ldo-go devices check web01,web02
 ldo-go network test            # behind a corporate proxy? test the way out first
 ```
 
-The Python `ldo` and `ldo-go` read the same config file, so a profile set up for one works
-for the other. Each keeps its own sign-ins.
+The Python `ldo` and `ldo-go` read the same config file and the same saved secrets, so a
+profile set up for one works for the other. Each keeps its own sign-ins.
 
 ## Documentation
 
