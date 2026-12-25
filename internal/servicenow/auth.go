@@ -17,6 +17,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/fields"
 	"github.com/libre-devops/ldo-go-cli/internal/core/httpx"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 )
 
@@ -111,6 +112,14 @@ type OAuthApp struct {
 	Scope *string
 }
 
+// String names the instance and client only.
+func (a OAuthApp) String() string {
+	return "OAuthApp(instance=" + a.Instance + ", client_id=" + a.ClientID + ")"
+}
+
+// GoString is String, so %#v leaves the secret out too.
+func (a OAuthApp) GoString() string { return a.String() }
+
 // SDKApp is the instance's own ServiceNow SDK application, which needs no entry of yours.
 // Its scope is empty, as the SDK's own tools ask for it.
 func SDKApp(instance string) OAuthApp {
@@ -124,8 +133,8 @@ type OAuthOptions struct {
 	// SignIn is browser, password or sdk.
 	SignIn   string
 	Username string
-	// Password is the password from the environment or the keychain, or ""; nil for none. It
-	// is read only to sign in with.
+	// Password is the password from where the profile says, or ""; nil for none. It is read
+	// only to sign in with.
 	Password func() (string, error)
 	// Ask asks the person; nil when there is nobody to ask, so a missing sign-in is an
 	// error saying how to sign in.
@@ -223,7 +232,13 @@ func (o *OAuth) GetToken(ctx context.Context, _, _ string) (auth.AccessToken, er
 	defer o.mu.Unlock()
 	kept := o.recall()
 	if refresh := kept["refresh_token"]; refresh != "" {
-		token, err := o.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}, kept)
+		// Before the request: a client secret that cannot be had says nothing about the kept
+		// sign-in, which must not be forgotten for it.
+		secret, err := o.clientSecret(kept)
+		if err != nil {
+			return auth.AccessToken{}, err
+		}
+		token, err := o.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}, kept, secret)
 		if err == nil {
 			return token, nil
 		}
@@ -243,13 +258,6 @@ func (o *OAuth) SignIn(ctx context.Context) (auth.AccessToken, error) {
 	kept := o.recall()
 	delete(kept, "refresh_token")
 	return o.signIn(ctx, kept)
-}
-
-// SignOut forgets the kept sign-in: true when there was one.
-func (o *OAuth) SignOut() (bool, error) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return o.opts.Store.Delete(o.opts.Key)
 }
 
 // HasKeptSignIn reports whether a sign-in is kept that could be refreshed without asking
@@ -278,8 +286,12 @@ func (o *OAuth) signIn(ctx context.Context, kept map[string]string) (auth.Access
 		if password == "" {
 			return auth.AccessToken{}, o.needsSignIn("no password to sign in with")
 		}
+		secret, err := o.clientSecret(kept)
+		if err != nil {
+			return auth.AccessToken{}, err
+		}
 		form := url.Values{"grant_type": {"password"}, "username": {o.opts.Username}, "password": {password}}
-		return o.grant(ctx, form, kept)
+		return o.grant(ctx, form, kept, secret)
 	}
 	if o.opts.Ask == nil {
 		return auth.AccessToken{}, o.needsSignIn("signing in needs a browser and someone to paste back")
@@ -345,9 +357,13 @@ func (o *OAuth) showLink(proof auth.PKCE, instructions string) {
 
 // redeem is the authorisation code for tokens, with the verifier only this sign-in has.
 func (o *OAuth) redeem(ctx context.Context, code string, proof auth.PKCE, kept map[string]string) (auth.AccessToken, error) {
+	secret, err := o.clientSecret(kept)
+	if err != nil {
+		return auth.AccessToken{}, err
+	}
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {o.App.RedirectURI},
 		"code_verifier": {proof.Verifier}}
-	return o.grant(ctx, form, kept)
+	return o.grant(ctx, form, kept, secret)
 }
 
 // codeFrom is the authorisation code in the address the browser landed on, checked
@@ -393,18 +409,19 @@ func (o *OAuth) needsSignIn(why string) error {
 		WithHint("%s", o.opts.SignInHint)
 }
 
+// appSecret is the application's client secret, empty for a public client.
+type appSecret struct {
+	value string
+	// typed is that a person typed it in just now, so it is worth keeping.
+	typed bool
+}
+
 // grant asks the token endpoint for a token with form, and keeps the refresh token it
 // gives.
-func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]string) (auth.AccessToken, error) {
+func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]string, secret appSecret) (auth.AccessToken, error) {
 	body := url.Values{"client_id": {o.App.ClientID}}
-	secret, typed := "", false
-	// A public client has no secret: PKCE (and the refresh token) prove the caller.
-	if !o.App.Public {
-		var err error
-		if secret, typed, err = o.clientSecret(kept); err != nil {
-			return auth.AccessToken{}, err
-		}
-		body.Set("client_secret", secret)
+	if secret.value != "" {
+		body.Set("client_secret", secret.value)
 	}
 	now := o.opts.Now()
 	for key, values := range form {
@@ -423,8 +440,8 @@ func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]stri
 	}
 	if refresh := fields.Text(data, "refresh_token"); refresh != "" {
 		record := map[string]string{"refresh_token": refresh}
-		if _, keptSecret := kept["client_secret"]; secret != "" && (typed || (keptSecret && o.App.ClientSecret == "")) {
-			record["client_secret"] = secret
+		if _, keptSecret := kept["client_secret"]; secret.value != "" && (secret.typed || (keptSecret && o.App.ClientSecret == "")) {
+			record["client_secret"] = secret.value
 		}
 		o.remember(record)
 	}
@@ -435,25 +452,27 @@ func (o *OAuth) grant(ctx context.Context, form url.Values, kept map[string]stri
 	return auth.AccessToken{Token: token, ExpiresOn: now.Add(lifetime), TenantID: o.opts.Username, Resource: o.App.Instance}, nil
 }
 
-// clientSecret is the client secret, and whether it was typed in just now (so worth
-// keeping).
-func (o *OAuth) clientSecret(kept map[string]string) (string, bool, error) {
-	if o.App.ClientSecret != "" {
-		return o.App.ClientSecret, false, nil
-	}
-	if kept["client_secret"] != "" {
-		return kept["client_secret"], false, nil
+// clientSecret is the client secret: the one the application was given, the kept one, or one a
+// person types in. A public client has none: PKCE (and the refresh token) prove the caller.
+func (o *OAuth) clientSecret(kept map[string]string) (appSecret, error) {
+	switch {
+	case o.App.Public:
+		return appSecret{}, nil
+	case o.App.ClientSecret != "":
+		return appSecret{value: o.App.ClientSecret}, nil
+	case kept["client_secret"] != "":
+		return appSecret{value: kept["client_secret"]}, nil
 	}
 	if o.opts.Ask != nil {
 		typed, err := o.opts.Ask("Client secret of the OAuth application", true)
 		if err != nil {
-			return "", false, err
+			return appSecret{}, err
 		}
 		if typed = strings.TrimSpace(typed); typed != "" {
-			return typed, true, nil
+			return appSecret{value: typed, typed: true}, nil
 		}
 	}
-	return "", false, o.needsSignIn("no client secret")
+	return appSecret{}, o.needsSignIn("no client secret")
 }
 
 func (o *OAuth) recall() map[string]string {
@@ -533,7 +552,9 @@ type CredentialOptions struct {
 	Getenv func(string) string
 	// Keychain opens the operating system's keychain, when the profile keeps something
 	// there; its own when nil.
-	Keychain    keychain.Opener
+	Keychain keychain.Opener
+	// Commands runs the commands that the profile gives for its secrets.
+	Commands    secretcommand.Runner
 	Store       tokenstore.Store
 	Ask         Ask
 	HTTPClient  *http.Client
@@ -545,13 +566,12 @@ type CredentialOptions struct {
 }
 
 // CredentialFor is the credential profile describes, with its secrets from the environment,
-// from the keychain when it names them there, or asked for.
+// from the keychain or the command it names, or asked for.
 func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) {
-	getenv := opts.Getenv
-	secrets := keychain.Source{Getenv: getenv, Open: opts.Keychain}
+	secrets := keychain.Source{Getenv: opts.Getenv, Open: opts.Keychain, Commands: opts.Commands}
 	username := profile.Username
 	if username == "" {
-		username = strings.TrimSpace(getenv(UsernameEnv))
+		username = strings.TrimSpace(opts.Getenv(UsernameEnv))
 	}
 	if profile.Auth == "basic" {
 		return basicFor(profile, username, secrets)
@@ -564,18 +584,65 @@ func CredentialFor(profile Profile, opts CredentialOptions) (Credential, error) 
 		return nil, errs.Authf("ServiceNow profile %q signs in with a password but has no username", profile.Name).
 			WithHint("set username on the profile, or %s", UsernameEnv)
 	}
-	store := opts.Store
-	if store == nil {
-		if store, err = tokenstore.Open(profile.TokenCache, opts.Keychain); err != nil {
-			return nil, err
-		}
+	store, err := opts.storeFor(profile)
+	if err != nil {
+		return nil, err
 	}
 	return NewOAuth(app, OAuthOptions{
-		Key: "servicenow|" + profile.Host() + "|" + app.ClientID + "|" + profile.Name, SignIn: profile.SignIn, Username: username,
-		Password: func() (string, error) { return secrets.Find(profile.PasswordEnv, profile.PasswordKeychain) }, Ask: opts.Ask, Store: store,
+		Key: keptAs(profile, app.ClientID), SignIn: profile.SignIn, Username: username,
+		Password: func() (string, error) { return passwordOf(profile, secrets) }, Ask: opts.Ask, Store: store,
 		HTTPClient: opts.HTTPClient, Now: opts.Now, Notify: opts.Notify, SignInHint: opts.SignInHint,
 		HasBrowser: opts.HasBrowser, OpenBrowser: opts.OpenBrowser,
 	})
+}
+
+// SignOut forgets the sign-in kept for profile: true when there was one. No secret is read for
+// it, since reading one can ask a person something.
+func SignOut(profile Profile, opts CredentialOptions) (bool, error) {
+	clientID, err := clientIDOf(profile, opts.Getenv)
+	if err != nil {
+		return false, err
+	}
+	store, err := opts.storeFor(profile)
+	if err != nil {
+		return false, err
+	}
+	return store.Delete(keptAs(profile, clientID))
+}
+
+// storeFor is where the sign-in of profile is kept.
+func (o CredentialOptions) storeFor(profile Profile) (tokenstore.Store, error) {
+	if o.Store != nil {
+		return o.Store, nil
+	}
+	return tokenstore.Open(profile.TokenCache, o.Keychain)
+}
+
+// keptAs is what the sign-in of profile is called where it is kept.
+func keptAs(profile Profile, clientID string) string {
+	return "servicenow|" + profile.Host() + "|" + clientID + "|" + profile.Name
+}
+
+// passwordOf is the profile's password, from where it says: empty when it says nowhere.
+func passwordOf(profile Profile, secrets keychain.Source) (string, error) {
+	return secrets.Find(profile.PasswordEnv, profile.PasswordKeychain, profile.PasswordCommand)
+}
+
+// clientIDOf is the client id profile signs in with: the SDK application's, or that of an entry
+// of its own.
+func clientIDOf(profile Profile, getenv func(string) string) (string, error) {
+	if profile.SignIn == "sdk" {
+		return SDKClientID, nil
+	}
+	if profile.ClientID != "" {
+		return profile.ClientID, nil
+	}
+	if clientID := strings.TrimSpace(getenv(ClientIDEnv)); clientID != "" {
+		return clientID, nil
+	}
+	return "", errs.Authf("ServiceNow profile %q has no OAuth client id", profile.Name).
+		WithHint("set client_id on the profile, or %s: the client id of an entry in System OAuth > Application Registry. "+
+			`Or sign_in = "sdk", which signs in through the instance's own ServiceNow SDK application instead`, ClientIDEnv)
 }
 
 // appFor is the application profile signs in through: the SDK's, or an entry of its own.
@@ -583,21 +650,15 @@ func appFor(profile Profile, secrets keychain.Source) (OAuthApp, error) {
 	if profile.SignIn == "sdk" {
 		return SDKApp(profile.Instance), nil
 	}
-	clientID := profile.ClientID
-	if clientID == "" {
-		clientID = strings.TrimSpace(secrets.Getenv(ClientIDEnv))
-	}
-	if clientID == "" {
-		return OAuthApp{}, errs.Authf("ServiceNow profile %q has no OAuth client id", profile.Name).
-			WithHint("set client_id on the profile, or %s: the client id of an entry in System OAuth > Application Registry. "+
-				`Or sign_in = "sdk", which signs in through the instance's own ServiceNow SDK application instead`, ClientIDEnv)
+	clientID, err := clientIDOf(profile, secrets.Getenv)
+	if err != nil {
+		return OAuthApp{}, err
 	}
 	app := OAuthApp{Instance: profile.Instance, ClientID: clientID, RedirectURI: profile.RedirectURI, Public: profile.PublicClient}
 	if app.Public {
 		return app, nil
 	}
-	var err error
-	app.ClientSecret, err = secrets.Find(profile.ClientSecretEnv, profile.ClientSecretKeychain)
+	app.ClientSecret, err = secrets.Find(profile.ClientSecretEnv, profile.ClientSecretKeychain, profile.ClientSecretCommand)
 	return app, err
 }
 
@@ -606,14 +667,14 @@ func basicFor(profile Profile, username string, secrets keychain.Source) (Creden
 		return nil, errs.Authf("ServiceNow profile %q has no username", profile.Name).
 			WithHint("set username on the profile, or %s", UsernameEnv)
 	}
-	password, err := secrets.Find(profile.PasswordEnv, profile.PasswordKeychain)
+	password, err := passwordOf(profile, secrets)
 	if err != nil {
 		return nil, err
 	}
 	if password == "" {
 		return nil, errs.Authf("ServiceNow profile %q needs a password", profile.Name).
-			WithHint("set %s, or save it in the keychain and name it in password_keychain; the config file never holds passwords",
-				profile.PasswordEnv)
+			WithHint("set %s, or save it in the keychain and name it in password_keychain, or give a command that prints it as "+
+				"password_command; the config file never holds passwords", profile.PasswordEnv)
 	}
 	return NewBasic(username, password)
 }

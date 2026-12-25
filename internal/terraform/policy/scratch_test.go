@@ -149,12 +149,17 @@ func TestWhatRunsIsListedByWhatTheSystemHas(t *testing.T) {
 		asked = append(asked, request.Path)
 		return process.Result{Stdout: "  12 /tmp/a folder/plugin\n 4\nId Path\n\r\n34 C:\\plugin.exe\r\n"}, nil
 	})
+	look := func(name string) (string, error) { return "/found/" + name, nil }
 	want := []program{{12, "/tmp/a folder/plugin"}, {34, `C:\plugin.exe`}}
-	same(t, running("darwin", "", says), want)
-	same(t, running("windows", "", says), want)
-	same(t, asked, []string{"ps", "powershell"})
+	same(t, running("darwin", "", look, says), want)
+	same(t, running("windows", "", look, says), want)
+	// By its full path, so that one in the current folder is not in the way of it on Windows.
+	same(t, asked, []string{"/found/ps", "/found/powershell"})
 	missing := runner(func(process.Request) (process.Result, error) { return process.Result{}, exec.ErrNotFound })
-	same(t, len(running("darwin", "", missing)), 0)
+	same(t, len(running("darwin", "", look, missing)), 0)
+	nowhere := func(string) (string, error) { return "", exec.ErrNotFound }
+	same(t, len(running("windows", "", nowhere, says)), 0)
+	same(t, len(asked), 2)
 }
 
 func TestLinuxKeepsThePathOfEachProgramInALink(t *testing.T) {
@@ -166,7 +171,7 @@ func TestLinuxKeepsThePathOfEachProgramInALink(t *testing.T) {
 		}
 	}
 	links(t, map[string]string{"7/exe": "/tmp/here/plugin"})
-	if got := running("linux", proc, nil); !reflect.DeepEqual(got, []program{{7, "/tmp/here/plugin"}, {8, ""}}) {
+	if got := running("linux", proc, nil, nil); !reflect.DeepEqual(got, []program{{7, "/tmp/here/plugin"}, {8, ""}}) {
 		t.Error(got)
 	}
 }

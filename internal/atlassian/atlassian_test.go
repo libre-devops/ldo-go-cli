@@ -3,6 +3,7 @@ package atlassian
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,7 +12,9 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 )
@@ -151,7 +154,8 @@ func TestTheAPITokenGoesWithItsEmailAndIsNeverShown(t *testing.T) {
 	}
 	profile := Profile{Name: "work", Site: atlassianfake.Site, Email: atlassianfake.Email, TokenEnv: "LAB_TOKEN"}
 	_, err = TokenFor(profile, keychain.Source{Getenv: env(nil)})
-	if hint := errs.HintOf(err); !errs.Is(err, errs.Auth) || !strings.Contains(hint, "export LAB_TOKEN=<token>") || !strings.Contains(hint, "token_keychain") {
+	if hint := errs.HintOf(err); !errs.Is(err, errs.Auth) || !strings.Contains(hint, "export LAB_TOKEN=<token>") || !strings.Contains(hint, "token_keychain") ||
+		!strings.Contains(hint, "token_command") {
 		t.Error(err, hint)
 	}
 }
@@ -174,6 +178,34 @@ func TestATokenCanComeFromTheKeychainTheProfileNames(t *testing.T) {
 	}
 	delete(kept.Saved, "jira")
 	if _, err := TokenFor(parsed.Profiles["work"], secrets); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), `no secret is saved as "jira"`) {
+		t.Error(err)
+	}
+}
+
+func TestATokenCanComeFromTheCommandTheProfileGives(t *testing.T) {
+	work := map[string]any{"site": atlassianfake.Site, "email": atlassianfake.Email, "token_command": []any{"op", "read", "x"}}
+	parsed, err := section(t, map[string]any{"profiles": map[string]any{"work": work}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := parsed.Profiles["work"]
+	if command := profile.TokenCommand; command.Setting != "token_command" || !slices.Equal(command.Words, []string{"op", "read", "x"}) ||
+		command.Config != "config.toml" {
+		t.Error(command, command.Words)
+	}
+	profile.TokenCommand = &secretcommand.Command{Setting: "token_command", Config: commandfake.OwnConfig(t, ""),
+		Words: commandfake.Printing(t, " "+atlassianfake.Env["JIRA_TOKEN"]+" ")}
+	client, _ := httpfake.Client(atlassianfake.New().Handler)
+	api, err := NewClient("Jira", profile, keychain.Source{Getenv: env(nil)}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me, err := api.Get(context.Background(), "/rest/api/3/myself", nil); err != nil || me["accountId"] != "acc1" {
+		t.Error(me, err)
+	}
+	work["token_command"] = "ATATT3x"
+	_, err = section(t, map[string]any{"profiles": map[string]any{"work": work}})
+	if !errs.Is(err, errs.Config) || !strings.Contains(err.Error(), "token_command must be a list") || strings.Contains(err.Error(), "ATATT3x") {
 		t.Error(err)
 	}
 }

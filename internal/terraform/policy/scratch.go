@@ -71,7 +71,7 @@ type program struct {
 // What lists the programs that are running, and what stops one: tests replace both. One that
 // has ended by itself is no matter.
 var (
-	started = func() []program { return running(runtime.GOOS, procFolder, process.Exec{}) }
+	started = func() []program { return running(runtime.GOOS, procFolder, process.FindProgram, process.Exec{}) }
 	stop    = func(id int) {
 		if found, err := os.FindProcess(id); err == nil {
 			_ = found.Kill()
@@ -100,7 +100,7 @@ func stopPrograms(name string, wait time.Duration) {
 
 // running is the programs that are running, as far as system tells: nothing when what lists
 // them is not there.
-func running(system, proc string, runner process.Runner) []program {
+func running(system, proc string, look process.LookPath, runner process.Runner) []program {
 	var found []program
 	if system == "linux" {
 		folders, _ := filepath.Glob(filepath.Join(proc, "[0-9]*"))
@@ -117,6 +117,11 @@ func running(system, proc string, runner process.Runner) []program {
 		listing = process.Request{Path: "powershell", Args: []string{"-NoProfile", "-NonInteractive", "-Command",
 			"Get-Process | ForEach-Object { '{0} {1}' -f $_.Id, $_.Path }"}}
 	}
+	path, err := look(listing.Path)
+	if err != nil {
+		return nil
+	}
+	listing.Path = path
 	// It is not stopped with the rest when a person stops the whole run.
 	said, err := runner.Run(context.Background(), listing)
 	if err != nil {

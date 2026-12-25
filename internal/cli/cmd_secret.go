@@ -14,12 +14,14 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/identity"
 )
 
 // The secret commands keep a password or token in the operating system's keychain. A
 // profile names a kept secret (password_keychain, client_secret_keychain or
-// token_keychain), so the config file never holds one and neither does the environment.
+// token_keychain), so the config file never holds one and neither does the environment. Or it
+// names a command that prints one (password_command and so on), which list shows too.
 
 // typedLimit is about as much of one typed line as a terminal hands over at the least
 // (macOS; Linux four times it). It drops the rest without a word.
@@ -44,7 +46,8 @@ func secretSetCommand(rt *Runtime) *cobra.Command {
 			"It goes in Windows Credential Manager, the macOS keychain or the Linux keyring, where only your own " +
 			"account can read it, and replaces any saved under that name. Then name it in a profile, never the secret " +
 			`itself: password_keychain = "snow-dev" for ServiceNow, token_keychain for Atlassian, client_secret_keychain ` +
-			"for a Microsoft or ServiceNow app. An environment variable that a profile reads still wins.\n\n" +
+			"for a Microsoft or ServiceNow app. An environment variable that a profile reads still wins. A secret that " +
+			"a password manager keeps need not be saved here: a profile can give the command that prints it.\n\n" +
 			"NAME is lowercase letters, digits, - and _.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -122,7 +125,8 @@ func secretListCommand(rt *Runtime) *cobra.Command {
 		Short: "List the secrets the config file's profiles name, and whether each is saved.",
 		Long: "List the secrets the config file's profiles name, and whether each is saved.\n\n" +
 			"It shows names only. FROM says what a command would use now: the environment variable, which wins when it " +
-			"is set, or the keychain.",
+			"is set, the keychain, or the program that a setting such as password_command runs. That program is looked " +
+			"for, not run.",
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			output, err := common.Output(rt)
@@ -136,14 +140,15 @@ func secretListCommand(rt *Runtime) *cobra.Command {
 			saved := savedSecrets(rt, uses)
 			rows, records := make([][]render.Cell, 0, len(uses)), make([]any, 0, len(uses))
 			for _, use := range uses {
-				row, record := use.shown(rt.Env(use.variable) != "", saved[use.name])
+				row, record := use.shown(rt.Env(use.variable) != "", saved[use.name], use.program(rt.Console))
 				rows, records = append(rows, row), append(records, record)
 			}
 			if err := rt.Console.Emit(output, []string{"NAME", "SAVED", "PROFILE", "SETTING", "VARIABLE", "FROM"}, rows, records); err != nil {
 				return err
 			}
 			if len(uses) == 0 {
-				rt.Console.Note("No profile names a secret in the keychain. %s says how to.", brand.Suggest("secret set --help"))
+				rt.Console.Note("No profile names a secret in the keychain, or a command that prints one. %s says how to.",
+					brand.Suggest("secret set --help"))
 			}
 			return nil
 		},
@@ -177,27 +182,63 @@ func secretDeleteCommand(rt *Runtime) *cobra.Command {
 	}
 }
 
-// secretUse is a profile's setting that names a kept secret, and the variable that wins
-// over it.
-type secretUse struct{ vendor, profile, setting, name, variable string }
+// secretUse is a profile's setting that names a kept secret, or a command that prints one, and
+// the variable that wins over it.
+type secretUse struct {
+	vendor, profile string
+	// secret is password, client_secret or token.
+	secret, variable string
+	// name is what the secret is kept as, and command what prints it: a use has one of them.
+	name    string
+	command *secretcommand.Command
+}
 
-// shown is the setting as a row and a record: whether its variable is set, and whether its
-// secret is saved, nil when nothing could say.
-func (u secretUse) shown(variableSet bool, saved *bool) ([]render.Cell, map[string]any) {
-	var from, isSaved any
-	source := render.Coloured("nothing", "yellow")
+// setting is the key it is given by.
+func (u secretUse) setting() string {
+	if u.command != nil {
+		return u.command.Setting
+	}
+	return u.secret + "_keychain"
+}
+
+// program is the name of the program the setting runs. It is empty, with a warning, when that
+// would not be run, and when the setting names a secret instead.
+func (u secretUse) program(console *render.Console) string {
+	if u.command == nil {
+		return ""
+	}
+	if _, err := u.command.Program(); err != nil {
+		console.Warn("%s %s: %s", u.vendor, u.profile, errs.Explain(err))
+		return ""
+	}
+	return u.command.ProgramName()
+}
+
+// shown is the setting as a row and a record: whether its variable is set, whether its secret
+// is saved, nil when nothing could say, and the program it runs.
+func (u secretUse) shown(variableSet bool, saved *bool, program string) ([]render.Cell, map[string]any) {
+	record := map[string]any{"name": nil, "saved": nil, "vendor": u.vendor, "profile": u.profile,
+		"setting": u.setting(), "variable": u.variable, "from": nil, "command": nil}
+	name, isSaved, source := "-", "-", render.Coloured("nothing", "yellow")
+	if u.command == nil {
+		name, isSaved = u.name, render.YesNo(saved)
+		record["name"] = u.name
+	}
 	if saved != nil {
-		isSaved = *saved
+		record["saved"] = *saved
+	}
+	if program != "" {
+		record["command"] = program
 	}
 	switch {
 	case variableSet:
-		from, source = "environment", render.Plain("environment")
+		record["from"], source = "environment", render.Plain("environment")
 	case saved != nil && *saved:
-		from, source = "keychain", render.Plain("keychain")
+		record["from"], source = "keychain", render.Plain("keychain")
+	case program != "":
+		record["from"], source = "command", render.Plain(program)
 	}
-	row := append(render.Cells(u.name, render.YesNo(saved), u.vendor+" "+u.profile, u.setting, u.variable), source)
-	return row, map[string]any{"name": u.name, "saved": isSaved, "vendor": u.vendor, "profile": u.profile,
-		"setting": u.setting, "variable": u.variable, "from": from}
+	return append(render.Cells(name, isSaved, u.vendor+" "+u.profile, u.setting(), u.variable), source), record
 }
 
 // secretUses are every secret the config file's profiles name.
@@ -209,8 +250,9 @@ func secretUses(rt *Runtime) ([]secretUse, error) {
 	}
 	if ms != nil {
 		for _, name := range ms.Names() {
-			found = append(found, secretUse{"microsoft", name, "client_secret_keychain", ms.Profiles[name].ClientSecretKeychain,
-				identity.SecretVariable})
+			profile := ms.Profiles[name]
+			found = append(found, secretUse{"microsoft", name, "client_secret", identity.SecretVariable,
+				profile.ClientSecretKeychain, profile.ClientSecretCommand})
 		}
 	}
 	snow, err := rt.SnowProfiles()
@@ -219,8 +261,9 @@ func secretUses(rt *Runtime) ([]secretUse, error) {
 	}
 	for _, profile := range snow {
 		found = append(found,
-			secretUse{"servicenow", profile.Name, "password_keychain", profile.PasswordKeychain, profile.PasswordEnv},
-			secretUse{"servicenow", profile.Name, "client_secret_keychain", profile.ClientSecretKeychain, profile.ClientSecretEnv})
+			secretUse{"servicenow", profile.Name, "password", profile.PasswordEnv, profile.PasswordKeychain, profile.PasswordCommand},
+			secretUse{"servicenow", profile.Name, "client_secret", profile.ClientSecretEnv, profile.ClientSecretKeychain,
+				profile.ClientSecretCommand})
 	}
 	sites, err := rt.AtlassianConfig()
 	if err != nil {
@@ -229,10 +272,10 @@ func secretUses(rt *Runtime) ([]secretUse, error) {
 	if sites != nil {
 		for _, name := range sites.Names() {
 			site := sites.Profiles[name]
-			found = append(found, secretUse{"atlassian", name, "token_keychain", site.TokenKeychain, site.TokenEnv})
+			found = append(found, secretUse{"atlassian", name, "token", site.TokenEnv, site.TokenKeychain, site.TokenCommand})
 		}
 	}
-	return slices.DeleteFunc(found, func(use secretUse) bool { return use.name == "" }), nil
+	return slices.DeleteFunc(found, func(use secretUse) bool { return use.name == "" && use.command == nil }), nil
 }
 
 // savedSecrets is whether each secret in uses is saved: not there, with a warning, once the
@@ -240,7 +283,9 @@ func secretUses(rt *Runtime) ([]secretUse, error) {
 func savedSecrets(rt *Runtime, uses []secretUse) map[string]*bool {
 	names := map[string]bool{}
 	for _, use := range uses {
-		names[use.name] = true
+		if use.name != "" {
+			names[use.name] = true
+		}
 	}
 	found := map[string]*bool{}
 	if len(names) == 0 {

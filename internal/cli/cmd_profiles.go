@@ -202,11 +202,14 @@ func servicenowProfiles(rt *Runtime) ([][]render.Cell, []any, error) {
 func snowSignedIn(rt *Runtime, profile servicenow.Profile) *bool {
 	yes, no := true, false
 	password, appSecret := rt.Env(profile.PasswordEnv) != "", rt.Env(profile.ClientSecretEnv) != ""
+	passwordElsewhere := profile.PasswordKeychain != "" || profile.PasswordCommand != nil
+	secretElsewhere := profile.ClientSecretKeychain != "" || profile.ClientSecretCommand != nil
 	switch {
-	case profile.Auth == "basic" && (password || profile.PasswordKeychain == ""):
+	case profile.Auth == "basic" && (password || !passwordElsewhere):
 		return &password
-	case profile.Auth == "basic", profile.TokenCache == "keychain", profile.ClientSecretKeychain != "" && !appSecret:
-		// Only the keychain could say, and reading it can prompt: not worth it for a listing.
+	case profile.Auth == "basic", profile.TokenCache == "keychain", secretElsewhere && !appSecret:
+		// Only the keychain or a password manager could say, and either can prompt: not worth it
+		// for a listing.
 		return nil
 	}
 	credential, err := rt.SnowCredential(profile)

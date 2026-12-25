@@ -6,12 +6,14 @@ package atlassian
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 )
 
 // The [atlassian] config section: Atlassian Cloud sites, for Jira and Confluence.
@@ -19,9 +21,10 @@ import (
 // Each profile is one site and the account on it. Jira and Confluence share a site, and
 // both read with the account's API token, sent with its email as HTTP Basic: the token
 // reads whatever that account can, and nothing more. The token never goes in the file: it
-// comes from an environment variable (JIRA_TOKEN unless a profile names another), or from
-// the operating system's keychain under the name a profile gives. Without an [atlassian]
-// section, JIRA_INSTANCE, JIRA_EMAIL and JIRA_TOKEN make a profile called env.
+// comes from an environment variable (JIRA_TOKEN unless a profile names another), from the
+// operating system's keychain under the name a profile gives, or from the command it gives.
+// Without an [atlassian] section, JIRA_INSTANCE, JIRA_EMAIL and JIRA_TOKEN make a profile
+// called env.
 
 // Section is the config file's section for Atlassian.
 const Section = "atlassian"
@@ -40,7 +43,8 @@ var (
 	siteName    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	email       = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 	sectionKeys = []string{"default_profile", "profiles"}
-	profileKeys = []string{"description", "site", "email", "token_env", "token_keychain"}
+	textKeys    = []string{"description", "site", "email", "token_env", "token_keychain"}
+	profileKeys = append(slices.Clone(textKeys), "token_command")
 )
 
 // ConfigTemplate is the [atlassian] section config init writes.
@@ -59,6 +63,8 @@ email = "you@example.com"
 # token_env = "` + TokenEnv + `"   another variable, for a second site
 # token_keychain = "jira"   the name of a token kept in the operating system's keychain
 #                           (` + brand.Command + ` secret set jira); the variable wins if set
+# token_command = ["op", "read", "op://Work/Jira/token"]   or a command that prints it, such
+#                           as a password manager's
 `
 
 // Profile is one Atlassian Cloud site, and the account to read it as.
@@ -70,7 +76,9 @@ type Profile struct {
 	// TokenKeychain is the name the token is kept under in the operating system's keychain;
 	// empty for none.
 	TokenKeychain string
-	Description   string
+	// TokenCommand is the command that prints it; nil for none.
+	TokenCommand *secretcommand.Command
+	Description  string
 }
 
 // Host is the site's host name, from its URL.
@@ -209,7 +217,7 @@ func parseProfile(name string, value any, path string) (Profile, error) {
 		return Profile{}, err
 	}
 	given := map[string]string{}
-	for _, key := range profileKeys {
+	for _, key := range textKeys {
 		if given[key], err = config.Text(body, key, where); err != nil {
 			return Profile{}, err
 		}
@@ -224,20 +232,20 @@ func parseProfile(name string, value any, path string) (Profile, error) {
 	if !envName.MatchString(tokenEnv) {
 		return Profile{}, errs.Configf("%s: token_env must be an environment variable's name", where)
 	}
-	kept, err := config.KeychainName(body, "token_keychain", where)
-	if err != nil {
+	profile := Profile{Name: name, TokenEnv: tokenEnv, Description: given["description"]}
+	if profile.Site, err = SiteURL(given["site"], where); err != nil {
 		return Profile{}, err
 	}
-	site, err := SiteURL(given["site"], where)
-	if err != nil {
+	if profile.Email, err = checkEmail(given["email"], where); err != nil {
 		return Profile{}, err
 	}
-	address, err := checkEmail(given["email"], where)
-	if err != nil {
+	if profile.TokenKeychain, err = config.KeychainName(body, "token_keychain", where); err != nil {
 		return Profile{}, err
 	}
-	return Profile{Name: name, Site: site, Email: address, TokenEnv: tokenEnv, TokenKeychain: kept,
-		Description: given["description"]}, nil
+	if profile.TokenCommand, err = config.SecretCommand(body, "token_command", where, path); err != nil {
+		return Profile{}, err
+	}
+	return profile, nil
 }
 
 func checkEmail(value, where string) (string, error) {

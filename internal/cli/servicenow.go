@@ -99,7 +99,8 @@ func (r *Runtime) SnowCredential(profile servicenow.Profile) (servicenow.Credent
 		return nil, err
 	}
 	options := servicenow.CredentialOptions{
-		Getenv: r.Env, Keychain: r.openKeychain, Store: r.TokenStore, HTTPClient: client, Now: r.Clock, Notify: r.Console.Notify,
+		Getenv: r.Env, Keychain: r.openKeychain, Commands: r.commands(), Store: r.TokenStore, HTTPClient: client, Now: r.Clock,
+		Notify:     r.Console.Notify,
 		SignInHint: "run " + brand.Suggest("snow sign-in -p "+profile.Name), HasBrowser: r.hasBrowser, OpenBrowser: r.openBrowser,
 	}
 	if r.interactive() {
@@ -114,6 +115,11 @@ func (r *Runtime) SnowCredential(profile servicenow.Profile) (servicenow.Credent
 	}
 	r.snow.credentials[profile.Name] = credential
 	return credential, nil
+}
+
+// SnowSignOut forgets the sign-in kept for the profile: true when there was one.
+func (r *Runtime) SnowSignOut(profile servicenow.Profile) (bool, error) {
+	return servicenow.SignOut(profile, servicenow.CredentialOptions{Getenv: r.Env, Keychain: r.openKeychain, Store: r.TokenStore})
 }
 
 // SnowTables is a Table API client for the profile, signed in by its credential.

@@ -1,6 +1,7 @@
 package servicenow
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -70,6 +71,30 @@ func TestAProfileCanNameTheSecretsItsKeychainHolds(t *testing.T) {
 		if found := errs.As(err); found == nil || found.Kind != errs.Config || strings.Contains(found.Message+found.Hint, "Hunter2!") {
 			t.Error(err)
 		}
+	}
+}
+
+func TestAProfileCanGiveTheCommandsThatPrintItsSecrets(t *testing.T) {
+	parsed, err := parse(t, map[string]any{"client_id": "abc", "password_command": []any{"op", "read", "x"},
+		"client_secret_command": []any{"snow-app"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev := parsed.Profiles["dev"]
+	if command := dev.PasswordCommand; command.Setting != "password_command" || !slices.Equal(command.Words, []string{"op", "read", "x"}) ||
+		command.Config != "config.toml" { // which must be your own when it is run
+		t.Error(command, command.Words, command.Config)
+	}
+	if command := dev.ClientSecretCommand; command.Setting != "client_secret_command" || !slices.Equal(command.Words, []string{"snow-app"}) {
+		t.Error(command, command.Words)
+	}
+	_, err = parse(t, map[string]any{"client_id": "abc", "password_command": []any{"op"}, "password_keychain": "snow-dev"})
+	if !errs.Is(err, errs.Config) || !strings.Contains(err.Error(), "set password_keychain or password_command, not both") {
+		t.Error(err)
+	}
+	_, err = parse(t, map[string]any{"sign_in": "sdk", "client_secret_command": []any{"op"}})
+	if !errs.Is(err, errs.Config) || !strings.Contains(err.Error(), `sign_in = "sdk"`) {
+		t.Error(err)
 	}
 }
 

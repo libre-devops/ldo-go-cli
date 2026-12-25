@@ -48,23 +48,23 @@ func (t *APIToken) GoString() string { return t.String() }
 // Authorization is the value that follows Basic in the Authorization header.
 func (t *APIToken) Authorization() string { return t.encoded }
 
-// TokenFor is the profile's email with the token in its token_env, or kept in the keychain
-// as its token_keychain, or an Auth error saying how to make one.
+// TokenFor is the profile's email with the token in its token_env, kept in the keychain as its
+// token_keychain, or printed by its token_command, or an Auth error saying how to make one.
 func TokenFor(profile Profile, secrets keychain.Source) (*APIToken, error) {
-	token, err := secrets.Find(profile.TokenEnv, profile.TokenKeychain)
+	token, err := secrets.Find(profile.TokenEnv, profile.TokenKeychain, profile.TokenCommand)
 	if err != nil {
 		return nil, err
 	}
 	if token = strings.TrimSpace(token); token == "" {
 		return nil, errs.Authf("no Atlassian API token in %s", profile.TokenEnv).
-			WithHint("create one at %s, then export %s=<token>, or save it in the keychain and name it in token_keychain",
-				TokenPage, profile.TokenEnv)
+			WithHint("create one at %s, then export %s=<token>, or save it in the keychain and name it in token_keychain, "+
+				"or give a command that prints it as token_command", TokenPage, profile.TokenEnv)
 	}
 	return NewAPIToken(profile.Email, token)
 }
 
-// NewClient is a client for the profile's site, named name (Jira or Confluence), reading
-// with the token its token_env holds, or the keychain does.
+// NewClient is a client for the profile's site, named name (Jira or Confluence), reading with
+// the token that TokenFor finds.
 func NewClient(name string, profile Profile, secrets keychain.Source, client *http.Client) (*httpx.Client, error) {
 	if err := profile.RequireRealSite(); err != nil {
 		return nil, err

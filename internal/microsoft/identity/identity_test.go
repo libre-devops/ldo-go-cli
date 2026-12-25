@@ -18,7 +18,9 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
@@ -128,6 +130,34 @@ func TestAClientSecretCanComeFromTheKeychainTheProfileNames(t *testing.T) {
 	opts.Getenv, kept.Asked = env(map[string]string{SecretVariable: "s"}), nil
 	if _, err := For(app, opts); err != nil || len(kept.Asked) > 0 {
 		t.Error(err, kept.Asked)
+	}
+}
+
+func TestAClientSecretCanComeFromTheCommandTheProfileGives(t *testing.T) {
+	var sent string
+	requests := &[]string{}
+	answer := login(t, requests)
+	httpClient, _ := httpfake.Client(func(r *http.Request) httpfake.Reply {
+		reply := answer(r)
+		if secret := r.PostForm.Get("client_secret"); secret != "" {
+			sent = secret
+		}
+		return reply
+	})
+	opts := Options{HTTPClient: httpClient, Getenv: env(nil)}
+	app := profile("client-secret")
+	app.ClientSecretCommand = &secretcommand.Command{Setting: "client_secret_command", Words: commandfake.Printing(t, "from the vault"),
+		Config: commandfake.OwnConfig(t, "")}
+	provider, err := For(app, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token, err := provider.GetToken(context.Background(), "https://graph.microsoft.com", tenant); err != nil || token.Token == "" || sent != "from the vault" {
+		t.Errorf("%v %v, with %q", token, err, sent)
+	}
+	app.ClientSecretCommand.Words = commandfake.Words(t, "fail", "1", "", "it is locked")
+	if _, err := For(app, opts); !errs.Is(err, errs.Auth) || !strings.Contains(err.Error(), "client_secret_command gave no secret") {
+		t.Error(err)
 	}
 }
 

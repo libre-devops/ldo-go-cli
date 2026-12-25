@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/atlassianfake"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/copilotfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/graphfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
@@ -39,9 +40,15 @@ type shapeCase struct {
 	setup func(t *testing.T, h *harness) []string
 }
 
-// secretsKept is profiles that name secrets, and a keychain that holds them.
-func secretsKept(_ *testing.T, h *harness) []string {
-	h.config(keptSecrets)
+// secretsKept is profiles that name secrets, a keychain that holds them, and one whose secret a
+// command prints, which only your own config file can name.
+func secretsKept(t *testing.T, h *harness) []string {
+	h.rt.ConfigPath = commandfake.OwnConfig(t, keptSecrets+`
+[microsoft.profiles.vault]
+tenant_id = "`+testTenant+`"
+auth = "client-secret"
+client_id = "44444444-4444-4444-4444-444444444444"
+client_secret_command = `+commandfake.TOML(commandfake.Printing(t, "app-secret"))+"\n")
 	h.keychain.Saved = map[string]string{"soc-app": "s", "snow-dev": "s", "jira": "s"}
 	return nil
 }

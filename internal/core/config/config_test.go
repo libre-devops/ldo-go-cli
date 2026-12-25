@@ -1,12 +1,15 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/sharedcases"
 )
 
 func write(t *testing.T, text string) string {
@@ -119,14 +122,56 @@ func TestASecretPutWhereItsNameGoesIsRefusedAndNotRepeated(t *testing.T) {
 	}
 }
 
-func TestTheDefaultPathFollowsTheEnvironment(t *testing.T) {
-	t.Setenv("LDO_CONFIG", "~/elsewhere.toml")
-	if got := DefaultPath(); strings.HasPrefix(got, "~") || !strings.HasSuffix(got, "elsewhere.toml") {
-		t.Fatal(got)
+func TestACommandIsAListOfWordsAndNeverTextForAShell(t *testing.T) {
+	seen := 0
+	for _, shared := range sharedcases.Cases(t, "secret-command") {
+		if sharedcases.Text(shared, "kind") != "setting" {
+			continue
+		}
+		seen++
+		value, _ := shared.Get("value")
+		command, err := SecretCommand(Table{"token_command": value}, "token_command", "here", "config.toml")
+		if valid, _ := shared.Get("valid"); valid != true {
+			if command != nil || !errs.Is(err, errs.Config) || !strings.HasPrefix(err.Error(), "here: token_command must be a list") {
+				t.Errorf("%s: %v %v", sharedcases.Name(shared), command, err)
+			}
+			continue
+		}
+		if err != nil || command.Setting != "token_command" || command.Config != "config.toml" || !reflect.DeepEqual(anys(command.Words), value) {
+			t.Errorf("%s: %v %v", sharedcases.Name(shared), command, err)
+		}
 	}
-	t.Setenv("LDO_CONFIG", "")
-	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
-	if got := DefaultPath(); got != filepath.Join("/tmp/xdg", "ldo", "config.toml") && os.PathSeparator == '/' {
-		t.Fatal(got)
+	if seen < 10 {
+		t.Errorf("only %d cases", seen)
+	}
+}
+
+func anys(words []string) []any {
+	all := make([]any, len(words))
+	for index, word := range words {
+		all[index] = word
+	}
+	return all
+}
+
+func TestWhatCannotBeACommandMayBeTheSecretSoItIsNotRepeated(t *testing.T) {
+	if command, err := SecretCommand(Table{}, "token_command", "here", ""); command != nil || err != nil {
+		t.Error(command, err)
+	}
+	_, err := SecretCommand(Table{"token_command": "hunter2"}, "token_command", "here", "")
+	if err == nil || strings.Contains(err.Error()+errs.HintOf(err), "hunter2") {
+		t.Error(err, errs.HintOf(err))
+	}
+	command, err := SecretCommand(Table{"token_command": []any{"hunter2"}}, "token_command", "here", "")
+	if shown := fmt.Sprintf("%v %+v %#v", command, command, command); err != nil || strings.Contains(shown, "hunter2") {
+		t.Error(shown, err)
+	}
+}
+
+func TestASecretIsInTheKeychainOrFromACommandAndNotBoth(t *testing.T) {
+	both := Table{"token_command": []any{"op"}, "token_keychain": "jira"}
+	_, err := SecretCommand(both, "token_command", "here", "")
+	if !errs.Is(err, errs.Config) || err.Error() != "here: set token_keychain or token_command, not both" {
+		t.Error(err)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/tokenfake"
 )
 
@@ -139,4 +140,21 @@ func TestSignOutOfAMemoryProfileHasNothingToForget(t *testing.T) {
 	h := newHarness(t, nil)
 	h.ok("entra", "sign-out", "-p", "other")
 	contains(t, h.err.String(), `keeps no sign-in (token_cache = "memory")`)
+}
+
+func TestSignOutOfAnApplicationSaysNoneIsKeptWithoutItsSecret(t *testing.T) {
+	h := newHarness(t, nil)
+	h.config(`
+[microsoft.profiles.app]
+tenant_id = "` + testTenant + `"
+auth = "client-secret"
+client_id = "44444444-4444-4444-4444-444444444444"
+client_secret_keychain = "soc-app"
+`)
+	h.rt.Keychain = func(keychain.Options) keychain.Store {
+		t.Error("the keychain was opened")
+		return h.keychain
+	}
+	h.ok("entra", "sign-out", "-p", "app")
+	contains(t, h.err.String(), "No sign-in was kept for app")
 }

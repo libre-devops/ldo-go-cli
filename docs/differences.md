@@ -33,6 +33,9 @@ the cases both tools share (`internal/fakes/sharedcases`) pass in both. What dif
   `ldo-go secret set` are the same entries in both.
 - **Its own sign-ins.** They are kept in `ldo-go-sign-ins.json`, beside the Python `ldo`'s
   file rather than in it, so neither tool reads the other's refresh tokens.
+- **A config file that a group can write to** may name a command for a secret only when that group is
+  yours alone, which `ldo-go` reads in `/etc/group` itself. The Python asks the system, which also knows
+  the groups that a directory such as LDAP keeps.
 
 ## JSON output
 

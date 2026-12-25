@@ -3,10 +3,12 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/snowfake"
 )
 
@@ -159,6 +161,20 @@ func TestSnowSignOutForgetsTheKeptSignIn(t *testing.T) {
 	basic := snowHarness(t, snowfake.New(), snowBasic)
 	basic.ok("snow", "sign-out")
 	contains(t, basic.err.String(), "nothing is kept")
+}
+
+func TestSnowSignOutNeverRunsACommandForASecret(t *testing.T) {
+	stops, ran := commandfake.Touching(t)
+	words := commandfake.TOML(stops)
+	h := newHarness(t, snowfake.New().Handler)
+	h.rt.ConfigPath = commandfake.OwnConfig(t, twoServiceNows("password_command = "+words, "client_secret_command = "+words))
+	h.ok("snow", "sign-out", "-p", "basic")
+	contains(t, h.err.String(), "nothing is kept")
+	h.ok("snow", "sign-out", "-p", "app")
+	contains(t, h.err.String(), "No sign-in was kept for app")
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("a command was run")
+	}
 }
 
 func TestSnowInstanceReportsTheReleaseAndExits3WithoutSIR(t *testing.T) {

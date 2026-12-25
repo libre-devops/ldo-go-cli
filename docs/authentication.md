@@ -178,7 +178,49 @@ a `password_env` of its own.
 - To save one from a script or another tool, pipe it in: `some-tool | ldo-go secret set snow-dev --stdin`.
   Windows PowerShell 5.1 changes letters such as `ä` into `?` when it pipes to a command. PowerShell 7
   does not.
-- WSL, containers and servers usually have no keyring running, so use the variable there.
+- Containers and servers usually have no keyring running, so use the variable there. Nor has WSL, which
+  can [use one that Windows keeps](#secrets-from-a-password-manager).
+
+## Secrets from a password manager
+
+A profile can give the command that prints a secret instead: a password manager's, a vault's, or a script
+of your own. `ldo-go` runs it when it needs the secret, uses what it prints, and keeps that nowhere.
+
+```toml
+[servicenow.profiles.dev]
+instance = "dev12345"
+auth = "basic"
+username = "admin"
+password_command = ["op", "read", "op://Work/ServiceNow/password"]
+```
+
+The settings are `password_command`, `client_secret_command` and `token_command`. They go on the same
+profiles as the keychain ones above, in place of them, and the same variables win over them.
+`ldo-go secret list` shows the program that each would run, without running it. The Python `ldo` has them
+too.
+
+| The secret is in | The command |
+| --- | --- |
+| 1Password | `["op", "read", "op://Work/ServiceNow/password"]` |
+| Bitwarden | `["bw", "get", "password", "ServiceNow dev"]`, in a shell where `BW_SESSION` is set, as `bw unlock` says how to |
+| KeePassXC | `["keepassxc-cli", "show", "-s", "-a", "Password", "/home/you/work.kdbx", "ServiceNow"]`, which asks for the database's password each time |
+| pass | `["pass", "show", "snow-dev"]`, or `["sh", "-c", "pass show snow-dev \| head -n 1"]` for an entry with more lines |
+| PowerShell SecretManagement | `["pwsh", "-NoProfile", "-Command", "Get-Secret snow-dev -AsPlainText"]` |
+| Azure Key Vault | `["az", "keyvault", "secret", "show", "--vault-name", "kv-soc", "--name", "snow-dev", "--query", "value", "-o", "tsv"]` |
+| Windows, and you are in WSL | `["ldo-go.exe", "secret", "get", "snow-dev", "--raw"]`, with `ldo-go` installed on Windows too, and the secret saved there. Or 1Password's `op.exe`, in place of `op` |
+
+- It is a list: the program, then each of its arguments. No shell reads it, so nothing in it is expanded.
+  Write `~` and variables out in full.
+- It must print the secret and nothing else, on one line. Anything else is an error, and so is a command
+  that fails, so what a locked password manager says is never sent as a password.
+- It can ask you for what it needs, and has two minutes.
+- Only your own config file can give one, in its usual place, and not a file given with `--config` or
+  `LDO_CONFIG`. On Linux and macOS no other account may be able to write to it. Whoever can change that
+  file can run a program as you, so look after it as you would a script.
+- The program is found on `PATH`, or by its full path, and never in the current folder.
+- On Windows, `az` and other `.cmd` files cannot be given a word with `"`, `%`, `!` or `^` in it. They and
+  PowerShell can print letters such as `£` in an older encoding, which is refused. For PowerShell, put
+  `[Console]::OutputEncoding = [Text.Encoding]::UTF8;` before the command.
 
 ## Your own app registration
 

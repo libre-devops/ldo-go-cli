@@ -90,16 +90,11 @@ func snowSignOutCommand(rt *Runtime) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			credential, err := rt.SnowCredential(selected)
-			if err != nil {
-				return err
-			}
-			oauth, ok := credential.(*servicenow.OAuth)
-			if !ok {
+			if selected.Auth == "basic" {
 				rt.Console.Note("profile %q uses basic sign-in, so nothing is kept", selected.Name)
 				return nil
 			}
-			forgot, err := oauth.SignOut()
+			forgot, err := rt.SnowSignOut(selected)
 			if err != nil {
 				return err
 			}

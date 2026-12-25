@@ -88,13 +88,15 @@ func (Exec) Run(ctx context.Context, request Request) (Result, error) {
 	result := Result{Stdout: stdout.String(), Stderr: stderr.String()}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
-		result.ExitCode = exitCode(exitErr)
+		result.ExitCode = ExitCode(exitErr)
 		return result, nil
 	}
 	return result, err
 }
 
-func exitCode(ended *exec.ExitError) int {
+// ExitCode is a program's exit code, or, when a signal stopped it, the signal's number below
+// zero, as Python has it.
+func ExitCode(ended *exec.ExitError) int {
 	if status, ok := ended.Sys().(syscall.WaitStatus); ok && status.Signaled() {
 		return -int(status.Signal())
 	}
@@ -126,7 +128,8 @@ type Command struct {
 	Executable  string
 	InstallHint string
 	Runner      Runner
-	LookPath    LookPath
+	// LookPath finds the program; FindProgram when nil.
+	LookPath LookPath
 	// Env is added to every run's environment.
 	Env func() []string
 	// Timeout bounds a run that is not interactive; two minutes when zero.
@@ -155,7 +158,7 @@ func (c *Command) Path() (string, error) {
 	}
 	look := c.LookPath
 	if look == nil {
-		look = exec.LookPath
+		look = FindProgram
 	}
 	found, err := look(c.Name)
 	if err != nil {

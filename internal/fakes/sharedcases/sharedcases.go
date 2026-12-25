@@ -13,6 +13,7 @@
 //   - json-schema.json: core/jsonschema, with core/yamlcheck and core/jsontext's Check
 //   - json-patch.json: core/jsonpatch
 //   - keychain.json: core/keychain
+//   - secret-command.json: core/secretcommand, core/config and core/configpath
 //   - wdl-expressions.json: microsoft/logicapps' expression reader
 //   - detection-continuous.json, detection-action-types.json and
 //     detection-exclusions.json: microsoft/detections

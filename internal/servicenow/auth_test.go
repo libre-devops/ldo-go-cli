@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,7 +14,9 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/httpfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/snowfake"
@@ -257,8 +260,9 @@ func TestSignInIgnoresTheKeptOneAndSignOutForgetsIt(t *testing.T) {
 	if got := strings.Join(instance.Grants(), ","); got != "password,password" || !oauth.HasKeptSignIn() {
 		t.Error(got)
 	}
-	if forgot, _ := oauth.SignOut(); !forgot || oauth.HasKeptSignIn() {
-		t.Error("the sign-in was not forgotten")
+	kept := profile(func(p *Profile) { p.ClientID = "client" })
+	if forgot, err := SignOut(kept, CredentialOptions{Getenv: environment(nil), Store: store}); !forgot || err != nil || oauth.HasKeptSignIn() {
+		t.Error("the sign-in was not forgotten", err)
 	}
 	if shown := fmt.Sprintf("%v %#v", oauth, oauth); strings.Contains(shown, snowfake.ClientSecret) || oauth.Scheme() != "Bearer" || oauth.SignInMethod() != "password" {
 		t.Error(shown)
@@ -335,6 +339,113 @@ func TestTheFactoryReadsSecretsAProfileNamesFromTheKeychain(t *testing.T) {
 	}
 	if token, err := made.(*OAuth).GetToken(ctx, "", ""); err != nil || token.Token == "" || strings.Join(instance.Grants(), ",") != "password" {
 		t.Error(token, err, instance.Grants())
+	}
+}
+
+// commanded is a setting that runs words, in your own config file.
+func commanded(t *testing.T, setting string, words []string) *secretcommand.Command {
+	t.Helper()
+	return &secretcommand.Command{Setting: setting, Words: words, Config: commandfake.OwnConfig(t, "")}
+}
+
+func TestTheFactoryReadsSecretsFromTheCommandsAProfileGives(t *testing.T) {
+	secret := commanded(t, "password_command", commandfake.Printing(t, snowfake.Password))
+	app := &secretcommand.Command{Setting: "client_secret_command", Words: commandfake.Printing(t, snowfake.ClientSecret), Config: secret.Config}
+	opts := CredentialOptions{Getenv: environment(nil), Store: tokenstore.NewMemory()}
+	basic, err := CredentialFor(profile(func(p *Profile) { p.Auth, p.Username, p.PasswordCommand = "basic", "ana", secret }), opts)
+	if want, _ := NewBasic("ana", snowfake.Password); err != nil || basic.(*Basic).Authorization() != want.Authorization() {
+		t.Fatal(basic, err)
+	}
+	instance := snowfake.New()
+	opts.HTTPClient, _ = httpfake.Client(instance.Handler)
+	made, err := CredentialFor(profile(func(p *Profile) {
+		p.Username, p.ClientID, p.SignIn = snowfake.Username, snowfake.ClientID, "password"
+		p.PasswordCommand, p.ClientSecretCommand = secret, app
+	}), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token, err := made.(*OAuth).GetToken(ctx, "", ""); err != nil || token.Token == "" || strings.Join(instance.Grants(), ",") != "password" {
+		t.Error(token, err, instance.Grants())
+	}
+}
+
+func TestThePasswordCommandIsNotRunWhileTheKeptSignInServes(t *testing.T) {
+	words := commandfake.Printing(t, snowfake.Password)
+	stops, ran := commandfake.Touching(t)
+	instance := snowfake.New()
+	opts := CredentialOptions{Getenv: environment(map[string]string{"SNOW_CLIENT_SECRET": snowfake.ClientSecret}), Store: tokenstore.NewMemory()}
+	opts.HTTPClient, _ = httpfake.Client(instance.Handler)
+	for _, printing := range [][]string{words, stops, stops} { // three commands, one after another
+		made, err := CredentialFor(profile(func(p *Profile) {
+			p.Username, p.ClientID, p.SignIn = snowfake.Username, snowfake.ClientID, "password"
+			p.PasswordCommand = commanded(t, "password_command", printing)
+		}), opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if token, err := made.(*OAuth).GetToken(ctx, "", ""); err != nil || token.Token == "" {
+			t.Fatal(token, err)
+		}
+	}
+	if got := strings.Join(instance.Grants(), ","); got != "password,refresh_token,refresh_token" {
+		t.Error(got)
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("the command was run")
+	}
+}
+
+func TestAKeptSignInIsNotForgottenForWantOfTheClientSecret(t *testing.T) {
+	// As in a scheduled run without the variable that holds it: nothing was refused.
+	instance, store := snowfake.New(), tokenstore.NewMemory()
+	if err := store.Save(key, `{"refresh_token": "kept"}`); err != nil {
+		t.Fatal(err)
+	}
+	oauth, notices, _ := credential(t, instance, OAuthOptions{Store: store}, "")
+	if _, err := oauth.GetToken(ctx, "", ""); !errs.Is(err, errs.Reauth) || !strings.Contains(err.Error(), "no client secret") {
+		t.Error(err)
+	}
+	if kept, there, err := store.Load(key); err != nil || !there || kept != `{"refresh_token": "kept"}` {
+		t.Error(kept, there, err)
+	}
+	if len(*notices) > 0 || len(instance.Grants()) > 0 {
+		t.Error(*notices, instance.Grants())
+	}
+}
+
+func TestSigningOutReadsNoSecret(t *testing.T) {
+	stops, ran := commandfake.Touching(t)
+	own := profile(func(p *Profile) {
+		p.ClientID = snowfake.ClientID
+		p.PasswordCommand, p.ClientSecretCommand = commanded(t, "password_command", stops), commanded(t, "client_secret_command", stops)
+	})
+	sdk := profile(func(p *Profile) { p.Name, p.SignIn, p.PublicClient = "sdk", "sdk", true })
+	for client, signedIn := range map[string]Profile{snowfake.ClientID: own, SDKClientID: sdk} {
+		store := tokenstore.NewMemory()
+		if err := store.Save("servicenow|"+own.Host()+"|"+client+"|"+signedIn.Name, `{"refresh_token": "kept"}`); err != nil {
+			t.Fatal(err)
+		}
+		opts := CredentialOptions{Getenv: environment(nil), Store: store}
+		if forgot, err := SignOut(signedIn, opts); !forgot || err != nil {
+			t.Error(signedIn.Name, forgot, err)
+		}
+		if forgot, err := SignOut(signedIn, opts); forgot || err != nil {
+			t.Error(signedIn.Name, forgot, err)
+		}
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("a command was run")
+	}
+	if _, err := SignOut(profile(nil), CredentialOptions{Getenv: environment(nil)}); err == nil || !strings.Contains(err.Error(), "has no OAuth client id") {
+		t.Error(err)
+	}
+}
+
+func TestAnApplicationNeverShowsItsSecret(t *testing.T) {
+	app := OAuthApp{Instance: snowfake.Instance, ClientID: snowfake.ClientID, ClientSecret: snowfake.ClientSecret, RedirectURI: snowfake.Redirect}
+	if shown := fmt.Sprintf("%v %+v %#v %v", app, app, app, &app); strings.Contains(shown, snowfake.ClientSecret) {
+		t.Error(shown)
 	}
 }
 

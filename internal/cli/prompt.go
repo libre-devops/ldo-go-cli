@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 
 	"golang.org/x/term"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/colour"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/process"
 	"github.com/libre-devops/ldo-go-cli/internal/core/webbrowser"
 )
 
@@ -88,7 +88,7 @@ func (r *Runtime) lookPath() func(string) (string, error) {
 	if r.LookPath != nil {
 		return r.LookPath
 	}
-	return exec.LookPath
+	return process.FindProgram
 }
 
 func (r *Runtime) openBrowser(link string) error {

@@ -19,6 +19,8 @@ var (
 	// more, so a name checked by RequireHost is safe inside a query's string literal.
 	hostPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$`)
 	separators  = regexp.MustCompile(`[,\s]+`)
+	// What every shell reads as it stands.
+	shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
 	// Some Microsoft APIs return seven fractional digits; the layouts below read nine.
 	durationPart = regexp.MustCompile(`(?i)(\d+)\s*([dhms])`)
 )
@@ -149,6 +151,14 @@ func reprControls(escaped string) string {
 		}
 	}
 	return out.String()
+}
+
+// ShellQuote is word for a shell to read back, quoted as Python's shlex.quote quotes it.
+func ShellQuote(word string) string {
+	if shellSafe.MatchString(word) {
+		return word
+	}
+	return "'" + strings.ReplaceAll(word, "'", `'"'"'`) + "'"
 }
 
 // ODataString quotes value as an OData string literal, doubling embedded single quotes.

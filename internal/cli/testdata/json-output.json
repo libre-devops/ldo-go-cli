@@ -1359,10 +1359,11 @@
   },
   "secret list": [
     {
+      "command": "null|string",
       "from": "string",
-      "name": "string",
+      "name": "null|string",
       "profile": "string",
-      "saved": "boolean",
+      "saved": "boolean|null",
       "setting": "string",
       "variable": "string",
       "vendor": "string"

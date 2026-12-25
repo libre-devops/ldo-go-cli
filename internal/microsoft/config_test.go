@@ -1,6 +1,7 @@
 package microsoft
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -94,6 +95,27 @@ func TestAClientSecretProfileCanNameTheSecretItsKeychainHolds(t *testing.T) {
 		"\"\nclient_secret_keychain = \"soc-app\"\n")
 	if err != nil || ms.Profiles["p"].ClientSecretKeychain != "soc-app" {
 		t.Error(ms, err)
+	}
+}
+
+func TestAClientSecretProfileCanGiveTheCommandThatPrintsItsSecret(t *testing.T) {
+	base := "[microsoft.profiles.p]\ntenant_id = \"" + tenant + "\"\nclient_id = \"" + sub +
+		"\"\nclient_secret_command = [\"op\", \"read\", \"op://Work/SOC app\"]\n"
+	ms, err := parse(t, base+"auth = \"client-secret\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if command := ms.Profiles["p"].ClientSecretCommand; command.Setting != "client_secret_command" || command.Config != "config.toml" ||
+		!slices.Equal(command.Words, []string{"op", "read", "op://Work/SOC app"}) {
+		t.Error(command, command.Words)
+	}
+	for more, want := range map[string]string{
+		"auth = \"interactive\"\n": `client_secret_command applies to auth = "client-secret"`,
+		"auth = \"client-secret\"\nclient_secret_keychain = \"soc-app\"\n": "set client_secret_keychain or client_secret_command, not both",
+	} {
+		if _, err := parse(t, base+more); !errs.Is(err, errs.Config) || !strings.HasSuffix(err.Error(), want) {
+			t.Error(err)
+		}
 	}
 }
 

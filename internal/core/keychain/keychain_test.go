@@ -17,8 +17,10 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/value"
 	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/sharedcases"
 )
@@ -502,11 +504,11 @@ func TestTheEnvironmentWinsAndTheKeychainIsThenLeftAlone(t *testing.T) {
 		}
 		return kept
 	}}
-	if got, err := source.Find("PASSWORD", "snow-dev"); got != "given" || err != nil || len(kept.Asked) > 0 {
+	if got, err := source.Find("PASSWORD", "snow-dev", nil); got != "given" || err != nil || len(kept.Asked) > 0 {
 		t.Errorf("%q %v %v", got, err, kept.Asked)
 	}
 	said := logged.String()
-	if !strings.Contains(said, "an environment variable is used, not the secret in the keychain") {
+	if !strings.Contains(said, "an environment variable is used, not the keychain") {
 		t.Errorf("logged %s", said)
 	}
 	for _, never := range []string{"given", "snow-dev", "PASSWORD"} {
@@ -515,7 +517,27 @@ func TestTheEnvironmentWinsAndTheKeychainIsThenLeftAlone(t *testing.T) {
 		}
 	}
 	env["PASSWORD"] = ""
-	if got, err := source.Find("PASSWORD", "snow-dev"); got != "kept" || err != nil {
+	if got, err := source.Find("PASSWORD", "snow-dev", nil); got != "kept" || err != nil {
+		t.Errorf("%q %v", got, err)
+	}
+}
+
+func TestACommandGivesTheSecretUnlessTheVariableHasIt(t *testing.T) {
+	words, ran := commandfake.Touching(t)
+	command := &secretcommand.Command{Setting: "password_command", Words: words, Config: commandfake.OwnConfig(t, "")}
+	env := map[string]string{"PASSWORD": "given"}
+	source := Source{Getenv: func(name string) string { return env[name] }, Open: func(Options) Store {
+		t.Error("the keychain was opened")
+		return keychainfake.New(nil)
+	}}
+	if got, err := source.Find("PASSWORD", "", command); got != "given" || err != nil {
+		t.Errorf("%q %v", got, err)
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("the command was run")
+	}
+	env["PASSWORD"] = ""
+	if got, err := source.Find("PASSWORD", "", command); got != "touched" || err != nil {
 		t.Errorf("%q %v", got, err)
 	}
 }
@@ -525,17 +547,17 @@ func TestAProfileThatNamesNoSecretNeverOpensTheKeychain(t *testing.T) {
 		t.Error("the keychain was opened")
 		return keychainfake.New(nil)
 	}}
-	if got, err := source.Find("PASSWORD", ""); got != "" || err != nil {
+	if got, err := source.Find("PASSWORD", "", nil); got != "" || err != nil {
 		t.Errorf("%q %v", got, err)
 	}
 }
 
 func TestASecretThatWasNeverSavedSaysHowToSaveIt(t *testing.T) {
 	source := Source{Getenv: func(string) string { return "" }, Open: func(Options) Store { return keychainfake.New(nil) }}
-	_, err := source.Find("PASSWORD", "snow-dev")
+	_, err := source.Find("PASSWORD", "snow-dev", nil)
 	has(t, err, errs.Auth, `no secret is saved as "snow-dev"`, "secret set snow-dev", "PASSWORD")
 	t.Setenv("LDO_TEST_PASSWORD", "from the real environment")
-	if got, err := (Source{}).Find("LDO_TEST_PASSWORD", ""); got != "from the real environment" || err != nil {
+	if got, err := (Source{}).Find("LDO_TEST_PASSWORD", "", nil); got != "from the real environment" || err != nil {
 		t.Errorf("%q %v", got, err)
 	}
 }

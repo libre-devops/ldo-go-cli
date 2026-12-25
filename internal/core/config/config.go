@@ -16,17 +16,17 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
+	"github.com/libre-devops/ldo-go-cli/internal/core/configpath"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
@@ -76,46 +76,13 @@ func (f *File) Section(name string) (Table, error) {
 	return section, nil
 }
 
-// DefaultPath is where the config file lives when no explicit path is given.
-func DefaultPath() string {
-	if override := os.Getenv(brand.ConfigEnv); override != "" {
-		return ExpandHome(override)
-	}
-	return filepath.Join(configBase(), brand.ConfigDir, "config.toml")
-}
-
-func configBase() string {
-	if runtime.GOOS == "windows" {
-		if appData := os.Getenv("APPDATA"); appData != "" {
-			return appData
-		}
-		home, _ := os.UserHomeDir()
-		return filepath.Join(home, "AppData", "Roaming")
-	}
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return xdg
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config")
-}
-
-// ExpandHome is path with a leading ~ made the home folder.
-func ExpandHome(path string) string {
-	if path == "~" || strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
-		if home, err := os.UserHomeDir(); err == nil {
-			return filepath.Join(home, path[1:])
-		}
-	}
-	return path
-}
-
 // Load reads and parses the config file: a ConfigNotFound error when it is absent.
 //
 // sections names the vendor sections that may appear; anything else at the top level is
 // then an error, so a typo fails loudly. nil skips that check.
 func Load(path string, sections []string) (*File, error) {
 	if path == "" {
-		path = DefaultPath()
+		path = configpath.Default()
 	}
 	text, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -146,7 +113,7 @@ func Parse(data Table, path string, sections []string) (*File, error) {
 		return nil, errs.Configf("%s: ca_bundle must be a path string", path)
 	}
 	if caBundle != "" {
-		file.CABundle = ExpandHome(caBundle)
+		file.CABundle = configpath.ExpandHome(caBundle)
 	}
 	if file.Proxy, err = Text(data, "proxy", path); err != nil {
 		return nil, errs.Configf(`%s: proxy must be a string, e.g. "127.0.0.1:3128"`, path)
@@ -179,6 +146,41 @@ func KeychainName(data Table, key, where string) (string, error) {
 			WithHint("save the secret with %s, and put NAME here", brand.Suggest("secret set NAME"))
 	}
 	return value, nil
+}
+
+// SecretCommand is data[key] as the command that prints a secret, nil when absent, or a Config
+// error. path is the config file it is in. What cannot be a command may be the secret itself,
+// and is not repeated.
+func SecretCommand(data Table, key, where, path string) (*secretcommand.Command, error) {
+	value, present := data[key]
+	if !present {
+		return nil, nil
+	}
+	words, ok := commandWords(value)
+	if !ok {
+		return nil, errs.Configf("%s: %s must be a list: a program, then each of its arguments", where, key).
+			WithHint(`such as %s = ["op", "read", "op://Work/ServiceNow/password"]`, key)
+	}
+	beside := strings.Replace(key, "_command", "_keychain", 1)
+	if _, both := data[beside]; both {
+		return nil, errs.Configf("%s: set %s or %s, not both", where, beside, key)
+	}
+	return &secretcommand.Command{Setting: key, Words: words, Config: path}, nil
+}
+
+// commandWords is value as a program and its arguments, and whether it is one: text would need
+// a shell to split it.
+func commandWords(value any) ([]string, bool) {
+	items, _ := value.([]any)
+	words := make([]string, 0, len(items))
+	for _, item := range items {
+		word, isText := item.(string)
+		if !isText || strings.Contains(word, "\x00") {
+			return nil, false
+		}
+		words = append(words, word)
+	}
+	return words, len(words) > 0 && words[0] != ""
 }
 
 // AsTable is value when it is a TOML table, else a Config error naming where.

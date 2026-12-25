@@ -16,12 +16,14 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/auth"
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
+	"github.com/libre-devops/ldo-go-cli/internal/core/configpath"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
 	"github.com/libre-devops/ldo-go-cli/internal/core/network"
 	"github.com/libre-devops/ldo-go-cli/internal/core/poll"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft/azcli"
@@ -44,7 +46,7 @@ type Runtime struct {
 	// AzRunner runs az, and Runner the other tools; process.Exec when nil.
 	AzRunner process.Runner
 	Runner   process.Runner
-	// LookPath finds a tool on PATH; exec.LookPath when nil.
+	// LookPath finds a tool on PATH; process.FindProgram when nil.
 	LookPath process.LookPath
 	// Credential makes a profile's token provider; identity.For when nil.
 	Credential func(microsoft.Profile) (auth.TokenProvider, error)
@@ -135,9 +137,16 @@ func (r *Runtime) openKeychain(options keychain.Options) keychain.Store {
 	return r.Keychain.Store(options)
 }
 
-// secrets is where a profile's secrets come from: the environment, else the keychain.
+// secrets is where a profile's secrets come from: the environment, else the keychain or a
+// command.
 func (r *Runtime) secrets() keychain.Source {
-	return keychain.Source{Getenv: r.Env, Open: r.openKeychain}
+	return keychain.Source{Getenv: r.Env, Open: r.openKeychain, Commands: r.commands()}
+}
+
+// commands runs what a profile gives to print a secret, on this run's network and for as long
+// as this run.
+func (r *Runtime) commands() secretcommand.Runner {
+	return secretcommand.Runner{Context: r.Ctx(), Env: func() []string { return r.Network().SubprocessEnv() }}
 }
 
 // ConfigFile is the config file, loaded once: a ConfigNotFound error when it is absent.
@@ -166,7 +175,7 @@ func (r *Runtime) ConfigPathInUse() string {
 	if r.ConfigPath != "" {
 		return r.ConfigPath
 	}
-	return config.DefaultPath()
+	return configpath.Default()
 }
 
 // Network is what the config file says about the network, with the environment for the
@@ -297,7 +306,7 @@ func (r *Runtime) Tokens(profile microsoft.Profile) (auth.TokenProvider, error) 
 			return nil, httpErr
 		}
 		credential, err = identity.For(profile, identity.Options{
-			HTTPClient: client, Getenv: r.Getenv, Store: r.TokenStore, Keychain: r.openKeychain,
+			HTTPClient: client, Getenv: r.Getenv, Store: r.TokenStore, Keychain: r.openKeychain, Commands: r.commands(),
 			Notify: r.Console.Notify, Now: r.Now,
 		})
 	}
@@ -338,6 +347,9 @@ func (r *Runtime) ReadAll() (string, error) {
 
 // SignOut forgets the sign-in a delegated profile keeps: false when none was kept.
 func (r *Runtime) SignOut(profile microsoft.Profile) (bool, error) {
+	if !profile.Delegated() {
+		return false, nil // it keeps none, and its secret need not be read to know that
+	}
 	client, err := r.HTTP()
 	if err != nil {
 		return false, err

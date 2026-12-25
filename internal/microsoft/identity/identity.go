@@ -6,7 +6,7 @@
 // Secrets never come from the config file. They come from the environment, under the
 // same names the Azure SDKs use, so a CI job configured for one works for the other; or, on
 // a person's own machine, from the operating system's keychain, under the name a profile
-// gives.
+// gives, or from the command it gives.
 package identity
 
 import (
@@ -25,6 +25,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 	"github.com/libre-devops/ldo-go-cli/internal/microsoft"
 )
@@ -55,6 +56,8 @@ type Options struct {
 	// Keychain opens the operating system's keychain, when a profile keeps something there;
 	// its own when nil.
 	Keychain keychain.Opener
+	// Commands runs the command that a profile gives for its client secret.
+	Commands secretcommand.Runner
 	// Now is time.Now when nil.
 	Now func() time.Time
 }
@@ -106,14 +109,15 @@ func clientOptions(profile microsoft.Profile, opts Options) azcore.ClientOptions
 }
 
 func clientSecret(profile microsoft.Profile, opts Options) (auth.TokenProvider, error) {
-	secret, err := keychain.Source{Getenv: opts.getenv, Open: opts.Keychain}.Find(SecretVariable, profile.ClientSecretKeychain)
+	source := keychain.Source{Getenv: opts.getenv, Open: opts.Keychain, Commands: opts.Commands}
+	secret, err := source.Find(SecretVariable, profile.ClientSecretKeychain, profile.ClientSecretCommand)
 	if err != nil {
 		return nil, err
 	}
 	if secret == "" {
 		return nil, errs.Authf("profile %q needs a client secret", profile.Name).
-			WithHint("set %s, or save it in the keychain and name it in client_secret_keychain; the config file never holds secrets",
-				SecretVariable)
+			WithHint("set %s, or save it in the keychain and name it in client_secret_keychain, or give a command that prints it "+
+				"as client_secret_command; the config file never holds secrets", SecretVariable)
 	}
 	credential, err := azidentity.NewClientSecretCredential(profile.TenantID, profile.ClientID, secret,
 		&azidentity.ClientSecretCredentialOptions{ClientOptions: clientOptions(profile, opts), AdditionallyAllowedTenants: []string{"*"}})

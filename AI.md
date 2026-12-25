@@ -38,13 +38,14 @@ files. Never add a command that changes a tenant or an instance without being as
 
 ```text
 cmd/ldo-go/             main: signals, then cli.Execute
-internal/core/          vendor-neutral: errs, config, brand, httpx, network and probe,
-                        keychain (the operating system's store of secrets), tokenstore,
-                        poll, inputs and sheets (CSV and Excel), rowfilters,
-                        logging, value (the shape of a document), jsontext and yamltext
-                        (Python's readers and writers, byte for byte), yamlreader,
-                        yamlcheck, jsonschema, fieldpaths, jsonmerge, jsonpatch, markdown,
-                        render, colour, sorting, textfiles, webbrowser
+internal/core/          vendor-neutral: errs, config, configpath (your own config file),
+                        brand, httpx, network and probe, process, keychain (the operating
+                        system's store of secrets), secretcommand (a secret that another
+                        program prints), tokenstore, poll, inputs and sheets (CSV and
+                        Excel), rowfilters, logging, value (the shape of a document),
+                        jsontext and yamltext (Python's readers and writers, byte for
+                        byte), yamlreader, yamlcheck, jsonschema, fieldpaths, jsonmerge,
+                        jsonpatch, markdown, render, colour, sorting, textfiles, webbrowser
 internal/microsoft/     the shared Microsoft layer: clouds, profiles, tokens, API clients;
                         identity and azcli are its helpers
 internal/microsoft/*/   one package per API: entra, xdr, graph, azure, pim, ...
@@ -79,7 +80,7 @@ It also fails for a package with no tests. A new vendor goes in its `vendors` ma
 - `internal/fakes/sharedcases` holds the cases the Python `ldo` and the PowerShell module run
   too (reading and checking JSON, YAML and Terraform policies, paths, merging, JSON Schema,
   Logic Apps' expressions, detection checks, pivoting on an indicator, changing incidents, the
-  secrets a keychain gives back).
+  secrets a keychain gives back and a command prints).
   The package each file names runs every case. Never edit a case here: it changes in the
   Python repository first, and the folder is copied.
 
@@ -120,9 +121,13 @@ kept in a file of this tool's own.
 - All HTTP goes through `core/httpx`, which follows `core/network` (the proxy, `no_proxy`
   and the certificates); `az` runs with the same environment. Never build an `http.Client`
   of your own.
+- A program is found with `process.FindProgram`, never `exec.LookPath`, which on Windows looks in
+  the current folder first and then refuses what it finds there.
 - A token or secret is never printed (only with an explicit `--raw`), never logged, and never
   accepted on the command line. A type holding one has a `String` and `GoString` that leave
   it out. A proxy address can hold a password: show one only through `network.Redact`.
+- A profile's secret comes from `keychain.Source`: its variable, the keychain, or a command that
+  prints it (`core/secretcommand`), which only your own config file can give.
 - Go maps lose order: where a file is written back, or order is part of the output, use
   `yamltext.Ordered`.
 - A document read from JSON or YAML has the shape `core/value` describes, as Python's `json`

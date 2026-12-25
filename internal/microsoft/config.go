@@ -9,13 +9,15 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 )
 
 // Microsoft profiles are the [microsoft] section of the config file. A profile is a
 // tenant, optionally pinned to one subscription, in one cloud, with one way of getting
 // tokens. Tenant and subscription ids describe an environment, not code, so they live in
-// the config file; a client secret never does, and is read from the environment.
+// the config file; a client secret never does, and is read from the environment, the operating
+// system's keychain or a command, instead.
 
 // Section is the config file's section for Microsoft.
 const Section = "microsoft"
@@ -36,7 +38,7 @@ var needsClientID = []string{"client-secret", "workload-identity"}
 
 var sectionKeys = []string{"default_profile", "profiles"}
 var profileKeys = []string{"description", "tenant_id", "subscription_id", "cloud", "mde_url", "auth",
-	"client_id", "client_secret_keychain", "workspace", "workspace_id", "token_cache"}
+	"client_id", "client_secret_keychain", "client_secret_command", "workspace", "workspace_id", "token_cache"}
 
 // ConfigTemplate is the section config init writes.
 var ConfigTemplate = fmt.Sprintf(`# Microsoft profiles. Each is a tenant, optionally pinned to a subscription.
@@ -85,6 +87,8 @@ tenant_id = "%[3]s"
 # client_secret_keychain = "soc-app"   for client-secret: the name of a secret kept in the
 #                              operating system's keychain (%[1]s secret set soc-app);
 #                              AZURE_CLIENT_SECRET wins if set
+# client_secret_command = ["op", "read", "op://Work/SOC app/secret"]   or a command that
+#                              prints it, such as a password manager's
 #
 # For interactive and device-code, token_cache says where the sign-in is kept between
 # commands, so you are not asked to sign in for each one:
@@ -107,8 +111,10 @@ type Profile struct {
 	Auth     string
 	ClientID string
 	// ClientSecretKeychain is the name a client secret is kept under in the operating
-	// system's keychain; empty for none.
+	// system's keychain, and ClientSecretCommand the command that prints it, for a password
+	// manager; empty and nil for none.
 	ClientSecretKeychain string
+	ClientSecretCommand  *secretcommand.Command
 	// Workspace is the Log Analytics workspace by any of its names; WorkspaceID the older
 	// key, the Workspace ID alone. At most one of them is set.
 	Workspace   string
@@ -229,6 +235,9 @@ func parseProfile(name string, value any, path string) (Profile, error) {
 	if err := readAuth(&profile, data, where); err != nil {
 		return Profile{}, err
 	}
+	if err := readSecret(&profile, data, where, path); err != nil {
+		return Profile{}, err
+	}
 	if err := readRest(&profile, data, where); err != nil {
 		return Profile{}, err
 	}
@@ -264,12 +273,6 @@ func readAuth(profile *Profile, data config.Table, where string) error {
 	if slices.Contains(needsClientID, profile.Auth) && profile.ClientID == "" {
 		return errs.Configf("%s: auth = %q needs a client_id", where, profile.Auth)
 	}
-	if profile.ClientSecretKeychain, err = config.KeychainName(data, "client_secret_keychain", where); err != nil {
-		return err
-	}
-	if profile.ClientSecretKeychain != "" && profile.Auth != "client-secret" {
-		return errs.Configf(`%s: client_secret_keychain applies to auth = "client-secret"`, where)
-	}
 	cache, err := config.Text(data, "token_cache", where)
 	if err != nil || cache == "" {
 		return err
@@ -283,6 +286,22 @@ func readAuth(profile *Profile, data config.Table, where string) error {
 	}
 	profile.TokenCache = cache
 	return nil
+}
+
+// readSecret reads where the profile's client secret is, which only one method of signing in
+// has a use for.
+func readSecret(profile *Profile, data config.Table, where, path string) error {
+	for _, key := range []string{"client_secret_keychain", "client_secret_command"} {
+		if _, given := data[key]; given && profile.Auth != "client-secret" {
+			return errs.Configf(`%s: %s applies to auth = "client-secret"`, where, key)
+		}
+	}
+	var err error
+	if profile.ClientSecretKeychain, err = config.KeychainName(data, "client_secret_keychain", where); err != nil {
+		return err
+	}
+	profile.ClientSecretCommand, err = config.SecretCommand(data, "client_secret_command", where, path)
+	return err
 }
 
 func readRest(profile *Profile, data config.Table, where string) error {

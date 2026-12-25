@@ -106,6 +106,7 @@ username = "admin"
 | `token_cache` | Where the sign-in is kept: `file` (the default), `keychain` (encrypted) or `memory`. See [Keeping a sign-in](authentication.md#keeping-a-sign-in). |
 | `password_env`, `client_secret_env` | Other variables to read the password and secret from, for a second instance. |
 | `password_keychain`, `client_secret_keychain` | The names the password and secret are saved under in the operating system's keychain. See [Secrets in the keychain](authentication.md#secrets-in-the-keychain). |
+| `password_command`, `client_secret_command` | The commands that print the password and secret, in place of those two. See [Secrets from a password manager](authentication.md#secrets-from-a-password-manager). |
 
 `-p` picks a profile, or `LDO_SNOW_PROFILE`; without either, the section's `default_profile`,
 then the one `SNOW_INSTANCE_URL` makes (called `env`), then the only one there is.

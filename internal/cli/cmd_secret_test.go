@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
 	"github.com/libre-devops/ldo-go-cli/internal/core/keychain"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/commandfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/keychainfake"
 	"github.com/libre-devops/ldo-go-cli/internal/fakes/snowfake"
 )
@@ -199,11 +202,11 @@ func TestSecretListSaysWhereEachProfilesSecretComesFrom(t *testing.T) {
 	rows := h.listed()
 	want := []map[string]any{
 		{"name": "soc-app", "saved": true, "vendor": "microsoft", "profile": "soc-app", "setting": "client_secret_keychain",
-			"variable": "AZURE_CLIENT_SECRET", "from": "environment"},
+			"variable": "AZURE_CLIENT_SECRET", "from": "environment", "command": nil},
 		{"name": "snow-dev", "saved": true, "vendor": "servicenow", "profile": "dev", "setting": "password_keychain",
-			"variable": "SNOW_INSTANCE_PASSWORD", "from": "keychain"},
+			"variable": "SNOW_INSTANCE_PASSWORD", "from": "keychain", "command": nil},
 		{"name": "jira", "saved": false, "vendor": "atlassian", "profile": "site", "setting": "token_keychain",
-			"variable": "JIRA_TOKEN", "from": nil},
+			"variable": "JIRA_TOKEN", "from": nil, "command": nil},
 	}
 	if !reflect.DeepEqual(rows, want) {
 		t.Error(rows)
@@ -246,7 +249,8 @@ func TestSecretListWithoutAnyNeverOpensTheKeychain(t *testing.T) {
 	if out := h.ok("secret", "list", "-o", "json"); out != "[]\n" {
 		t.Errorf("%q", out)
 	}
-	contains(t, h.err.String(), "No profile names a secret in the keychain. 'ldo-go secret set --help' says how to.")
+	contains(t, h.err.String(), "No profile names a secret in the keychain, or a command that prints one.",
+		"'ldo-go secret set --help' says how to.")
 }
 
 func TestACommandUsesTheSecretItsProfileNames(t *testing.T) {
@@ -271,40 +275,137 @@ func TestACommandUsesTheSecretItsProfileNames(t *testing.T) {
 	}
 }
 
-func TestProfilesNeverOpensTheKeychainToSayWhoIsSignedIn(t *testing.T) {
-	h := newHarness(t, nil)
-	h.config(`
+// twoServiceNows is a config file with a profile for each way of signing in to ServiceNow, whose
+// secrets are where the two settings say.
+func twoServiceNows(password, secret string) string {
+	return `
 [servicenow.profiles.basic]
 instance = "` + snowfake.Instance + `"
 auth = "basic"
 username = "ana"
-password_keychain = "snow-dev"
+` + password + `
 
 [servicenow.profiles.app]
 instance = "` + snowfake.Instance + `"
 client_id = "` + snowfake.ClientID + `"
-client_secret_keychain = "snow-app"
-`)
-	h.rt.Keychain = func(keychain.Options) keychain.Store {
-		t.Error("the keychain was opened")
-		return h.keychain
-	}
-	signedIn := func() map[any]any {
-		var rows []map[string]any
-		if err := json.Unmarshal([]byte(h.ok("profiles", "-o", "json")), &rows); err != nil {
-			t.Fatal(err)
+` + secret + `
+`
+}
+
+func TestProfilesNeverReadsASecretToSayWhoIsSignedIn(t *testing.T) {
+	stops, ran := commandfake.Touching(t)
+	for _, text := range []string{
+		twoServiceNows(`password_keychain = "snow-dev"`, `client_secret_keychain = "snow-app"`),
+		twoServiceNows("password_command = "+commandfake.TOML(stops), "client_secret_command = "+commandfake.TOML(stops)),
+	} {
+		h := newHarness(t, nil)
+		h.rt.ConfigPath = commandfake.OwnConfig(t, text)
+		h.rt.Keychain = func(keychain.Options) keychain.Store {
+			t.Error("the keychain was opened")
+			return h.keychain
 		}
-		found := map[any]any{}
-		for _, row := range rows {
-			found[row["name"]] = row["signed_in"]
+		signedIn := func() map[any]any {
+			var rows []map[string]any
+			if err := json.Unmarshal([]byte(h.ok("profiles", "-o", "json")), &rows); err != nil {
+				t.Fatal(err)
+			}
+			found := map[any]any{}
+			for _, row := range rows {
+				found[row["name"]] = row["signed_in"]
+			}
+			return found
 		}
-		return found
+		if found := signedIn(); !reflect.DeepEqual(found, map[any]any{"basic": nil, "app": nil}) {
+			t.Error(found)
+		}
+		h.env["SNOW_INSTANCE_PASSWORD"], h.env["SNOW_CLIENT_SECRET"] = "p", "s"
+		if found := signedIn(); !reflect.DeepEqual(found, map[any]any{"basic": true, "app": false}) {
+			t.Error(found)
+		}
 	}
-	if found := signedIn(); !reflect.DeepEqual(found, map[any]any{"basic": nil, "app": nil}) {
-		t.Error(found)
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("a command was run")
 	}
-	h.env["SNOW_INSTANCE_PASSWORD"], h.env["SNOW_CLIENT_SECRET"] = "p", "s"
-	if found := signedIn(); !reflect.DeepEqual(found, map[any]any{"basic": true, "app": false}) {
-		t.Error(found)
+}
+
+// Commands that print a secret ----------------------------------------------------------
+
+// withCommands is a config file whose profiles have a command each, and one that names a kept
+// secret.
+func withCommands(password, token []string) string {
+	return `
+[servicenow.profiles.dev]
+instance = "` + snowfake.Instance + `"
+auth = "basic"
+username = "` + snowfake.Username + `"
+password_command = ` + commandfake.TOML(password) + `
+
+[servicenow.profiles.prod]
+instance = "` + snowfake.Instance + `"
+auth = "basic"
+username = "ana"
+password_env = "PROD_PASSWORD"
+password_keychain = "snow-prod"
+
+[atlassian.profiles.site]
+site = "https://example.atlassian.net"
+email = "ana@corp.example"
+token_command = ` + commandfake.TOML(token) + `
+`
+}
+
+func TestSecretListShowsTheProgramACommandWouldRunWithoutRunningIt(t *testing.T) {
+	stops, ran := commandfake.Touching(t)
+	h := newHarness(t, nil)
+	h.rt.ConfigPath = commandfake.OwnConfig(t, withCommands(append(stops, "op://Work/ServiceNow"), []string{"no-such-program", "x"}))
+	h.keychain.Saved["snow-prod"] = "p4ss-word"
+	name := filepath.Base(stops[0])
+	rows := h.listed()
+	warned := h.err.String()
+	want := []map[string]any{
+		{"name": nil, "saved": nil, "vendor": "servicenow", "profile": "dev", "setting": "password_command",
+			"variable": "SNOW_INSTANCE_PASSWORD", "from": "command", "command": name},
+		{"name": "snow-prod", "saved": true, "vendor": "servicenow", "profile": "prod", "setting": "password_keychain",
+			"variable": "PROD_PASSWORD", "from": "keychain", "command": nil},
+		{"name": nil, "saved": nil, "vendor": "atlassian", "profile": "site", "setting": "token_command",
+			"variable": "JIRA_TOKEN", "from": nil, "command": nil},
 	}
+	if !reflect.DeepEqual(rows, want) {
+		t.Error(rows)
+	}
+	contains(t, warned, "atlassian site: the program that token_command starts with was not found")
+	h.neverShown("no-such-program", "op://") // the first may be the secret, put there by mistake
+	table := h.ok("secret", "list")
+	for _, line := range strings.Split(table, "\n") {
+		if strings.Contains(line, "servicenow dev") &&
+			!slices.Equal(strings.Fields(line), []string{"-", "-", "servicenow", "dev", "password_command", "SNOW_INSTANCE_PASSWORD", name}) {
+			t.Error(line)
+		}
+	}
+	contains(t, table, "servicenow dev", "nothing")
+	h.neverShown("no-such-program", "op://", "p4ss-word")
+	h.env["JIRA_TOKEN"] = "t"
+	if rows := h.listed(); rows[2]["from"] != "environment" {
+		t.Error(rows[2])
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("the command was run")
+	}
+}
+
+func TestACommandUsesWhatTheProfilesCommandPrints(t *testing.T) {
+	text := withCommands(commandfake.Printing(t, snowfake.Password), []string{"op"})
+	h := newHarness(t, snowfake.New().Handler)
+	h.rt.ConfigPath = commandfake.OwnConfig(t, text)
+	contains(t, h.ok("snow", "whoami", "-p", "dev", "-vv"), "Ana Analyst")
+	h.neverShown(snowfake.Password)
+	// The same file somewhere else is not your own, so what it names is not run.
+	h.rt.ConfigPath = filepath.Join(t.TempDir(), "copy.toml")
+	h.config(text)
+	h.fails(ExitError, "snow", "whoami", "-p", "dev")
+	if !errs.Is(h.ended, errs.Config) || !strings.Contains(h.ended.Error(), "only run from your own config file") {
+		t.Error(h.ended)
+	}
+	h.ok("secret", "list")
+	contains(t, h.err.String(), "only run from your own config file")
 }

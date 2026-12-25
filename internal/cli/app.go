@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -15,6 +14,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/logging"
 	"github.com/libre-devops/ldo-go-cli/internal/core/render"
 	"github.com/libre-devops/ldo-go-cli/internal/core/textfiles"
+	"github.com/libre-devops/ldo-go-cli/internal/core/util"
 )
 
 // Exit codes, the same for every command, so scripts can branch on them.
@@ -256,18 +256,11 @@ func commandName(root *cobra.Command, args []string) string {
 	return strings.TrimSpace(path)
 }
 
-// shellSafe is an argument that every shell reads as it stands.
-var shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
-
-// shellJoin is args as one command line, for a shell to read back: quoted as Python's
-// shlex.join quotes them.
+// shellJoin is args as one command line, for a shell to read back.
 func shellJoin(args []string) string {
 	quoted := make([]string, len(args))
 	for index, arg := range args {
-		if !shellSafe.MatchString(arg) {
-			arg = "'" + strings.ReplaceAll(arg, "'", `'"'"'`) + "'"
-		}
-		quoted[index] = arg
+		quoted[index] = util.ShellQuote(arg)
 	}
 	return strings.Join(quoted, " ")
 }

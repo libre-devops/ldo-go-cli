@@ -14,7 +14,9 @@ It is the Python `ldo`'s own file, at `~/.config/ldo/config.toml` (`%APPDATA%\ld
 Windows), or wherever `--config` or `LDO_CONFIG` points, so a profile set up for one works
 for the other. It is created readable only by you, has a section per vendor, and never holds
 a secret: a profile can name one kept in the
-[operating system's keychain](authentication.md#secrets-in-the-keychain). Unknown keys are
+[operating system's keychain](authentication.md#secrets-in-the-keychain), or give the command
+that prints it, such as a
+[password manager's](authentication.md#secrets-from-a-password-manager). Unknown keys are
 rejected, so a typo fails loudly. On Windows, write a path in
 single quotes (`ca_bundle = 'C:\certs\corp.pem'`) or with forward slashes: in double quotes,
 TOML reads a backslash as the start of an escape.
@@ -55,6 +57,7 @@ A profile is a tenant, optionally pinned to a subscription, with one way of gett
 | `auth` | How it signs in: `azure-cli` (the default), `interactive`, `device-code`, `client-secret`, `workload-identity` or `managed-identity`. See [Signing in](authentication.md). |
 | `client_id` | The app registration, or user-assigned managed identity, to sign in with. |
 | `client_secret_keychain` | For `client-secret`: the name the secret is saved under in the operating system's keychain. See [Secrets in the keychain](authentication.md#secrets-in-the-keychain). |
+| `client_secret_command` | For `client-secret`: the command that prints the secret, in place of `client_secret_keychain`. See [Secrets from a password manager](authentication.md#secrets-from-a-password-manager). |
 | `token_cache` | Where an `interactive` or `device-code` profile keeps its sign-in: `file` (the default), `keychain` (encrypted) or `memory`. See [Keeping a sign-in](authentication.md#keeping-a-sign-in). |
 | `cloud` | `public` (the default), `usgov` (GCC High) or `china`. Point the Azure CLI at the same one with `az cloud set`. |
 | `workspace` | The Log Analytics workspace for `logs` without `--workspace`: its name, its resource id or its Workspace ID (see [Log Analytics](azure.md#log-analytics)). |
@@ -214,6 +217,7 @@ service:
 | `LDO_PROFILE`, `LDO_SNOW_PROFILE`, `LDO_ATLASSIAN_PROFILE` | The Microsoft, ServiceNow and Atlassian profile, as `--profile`. |
 | `LDO_LOG_FORMAT`, `LDO_LOG_LEVEL` | As `--log-format` and `--log-level`. |
 | `LDO_SERVICE_NAME`, `LDO_TRACE_ID` and the rest | What OTLP logs say about themselves; see [OpenTelemetry logs](#opentelemetry-logs). |
+| `LDO_SECRET_COMMAND` | Set to `1` for a command that a profile runs for a secret. While it is set `ldo-go` runs no other, so one that uses `ldo-go` itself cannot go round for ever. |
 | `LDO_TOKEN_CACHE` | Another file for kept sign-ins, e.g. a container volume. |
 | `LDO_PROXY_ADDRESS` | The proxy for `ldo-go` (and the Azure CLI it runs), winning over `proxy` and `HTTPS_PROXY`, e.g. `127.0.0.1:3129` for cntlm. |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY` | As every tool reads them. See [Proxies and certificates](network.md). |

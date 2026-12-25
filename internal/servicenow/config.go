@@ -13,6 +13,7 @@ import (
 	"github.com/libre-devops/ldo-go-cli/internal/core/brand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/config"
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
+	"github.com/libre-devops/ldo-go-cli/internal/core/secretcommand"
 	"github.com/libre-devops/ldo-go-cli/internal/core/tokenstore"
 )
 
@@ -28,9 +29,9 @@ import (
 //
 // Passwords and client secrets never go in the file. They come from environment variables
 // (SNOW_INSTANCE_PASSWORD and SNOW_CLIENT_SECRET unless a profile names others), from the
-// operating system's keychain under the names a profile gives, or are asked for, hidden,
-// when you sign in. Without a [servicenow] section, SNOW_INSTANCE_URL makes a profile
-// called env.
+// operating system's keychain under the names a profile gives, from the commands a profile
+// gives, or are asked for, hidden, when you sign in. Without a [servicenow] section,
+// SNOW_INSTANCE_URL makes a profile called env.
 
 // Section is the config file's section for ServiceNow.
 const Section = "servicenow"
@@ -71,9 +72,11 @@ var (
 	instanceName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	sectionKeys  = []string{"default_profile", "profiles"}
 	profileKeys  = []string{"description", "instance", "username", "auth", "client_id", "sign_in", "redirect_uri",
-		"token_cache", "password_env", "password_keychain", "client_secret_env", "client_secret_keychain", "public_client"}
+		"token_cache", "password_env", "password_keychain", "password_command", "client_secret_env", "client_secret_keychain",
+		"client_secret_command", "public_client"}
 	// sdkSets is what sign_in = "sdk" settles itself, so a profile may not set them too.
-	sdkSets = []string{"client_id", "redirect_uri", "client_secret_env", "client_secret_keychain", "public_client"}
+	sdkSets = []string{"client_id", "redirect_uri", "client_secret_env", "client_secret_keychain", "client_secret_command",
+		"public_client"}
 )
 
 // ConfigTemplate is the [servicenow] section config init writes.
@@ -108,6 +111,8 @@ client_id = "<client id>"
 # password_keychain = "snow-dev"   the name of a password kept in the operating system's
 #                       keychain (` + brand.Command + ` secret set snow-dev); the variable wins if set
 # client_secret_keychain = "snow-dev-app"   the same, for the client secret
+# password_command = ["op", "read", "op://Work/ServiceNow/password"]   or a command that
+#                       prints it, such as a password manager's (client_secret_command too)
 `
 
 // Profile is one ServiceNow instance, and the account to sign in to it with.
@@ -128,6 +133,10 @@ type Profile struct {
 	// operating system's keychain (core/keychain); empty for none.
 	PasswordKeychain     string
 	ClientSecretKeychain string
+	// PasswordCommand and ClientSecretCommand are the commands that print them, for a password
+	// manager (core/secretcommand); nil for none.
+	PasswordCommand     *secretcommand.Command
+	ClientSecretCommand *secretcommand.Command
 	// PublicClient is that the entry has no secret; sign_in = "sdk" implies it.
 	PublicClient bool
 	Description  string
@@ -307,7 +316,17 @@ func parseProfile(name string, value any, path string) (Profile, error) {
 	if err := checkProfile(given, where); err != nil {
 		return Profile{}, err
 	}
-	return buildProfile(name, data, given, where)
+	profile, err := buildProfile(name, data, given, where)
+	if err != nil {
+		return Profile{}, err
+	}
+	if profile.PasswordCommand, err = config.SecretCommand(data, "password_command", where, path); err != nil {
+		return Profile{}, err
+	}
+	if profile.ClientSecretCommand, err = config.SecretCommand(data, "client_secret_command", where, path); err != nil {
+		return Profile{}, err
+	}
+	return profile, nil
 }
 
 // checkProfile is a Config error for a setting that cannot be used, or one that does not

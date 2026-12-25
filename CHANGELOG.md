@@ -4,6 +4,26 @@ Every change a user would notice goes under `## Unreleased`, which becomes the v
 section at a release. `ldo-go` follows the Python `ldo`: a change there that `ldo-go` takes
 is noted here too.
 
+## Unreleased
+
+### Added
+
+- `password_command`, `client_secret_command` and `token_command`: a profile can give the command that
+  prints its secret. So 1Password, Bitwarden, KeePassXC, `pass`, Azure Key Vault or a script of your own
+  can keep it, on Linux, macOS and Windows, and in WSL it can be one that Windows keeps. Only your own
+  config file can give one, no shell reads it, and what it prints is never shown or logged.
+- `ldo-go secret list` shows these too, with the program each would run. In its JSON `command` is new, and
+  `name` and `saved` are null for one.
+
+### Fixed
+
+- On Windows, a program called `az` in the current folder kept `ldo-go` from finding the Azure CLI. It was
+  never run. So it was for `terraform`, `terraform-docs`, `tfpolicy` and `powershell`. A program is now
+  looked for only in the folders that `PATH` gives in full, on every system.
+- A kept ServiceNow sign-in is no longer forgotten when there is no client secret to use it with, as in a
+  scheduled run without the variable.
+- `ldo-go snow sign-out` and `ldo-go entra sign-out` no longer read a profile's secrets.
+
 ## 0.23.0
 
 ### Added
