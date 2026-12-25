@@ -69,6 +69,8 @@ func newMac(options Options) Store {
 	return &store{kept: kept, title: title, limit: 1900}
 }
 
+func (m *macKeychain) readBack(name string) ([]byte, bool, error) { return m.read(name) }
+
 func (m *macKeychain) names(name string) []string { return []string{"-s", m.service, "-a", name} }
 
 func (m *macKeychain) read(name string) ([]byte, bool, error) {
@@ -165,6 +167,8 @@ func newLinux(options Options) Store {
 	// secret-tool reads 8,192 bytes, and keeps what it read of a longer one.
 	return &store{kept: kept, title: title, limit: 8191}
 }
+
+func (l *secretService) readBack(name string) ([]byte, bool, error) { return l.read(name) }
 
 // names are the attributes the keyring packages of Python and Go use.
 func (l *secretService) names(name string) []string {

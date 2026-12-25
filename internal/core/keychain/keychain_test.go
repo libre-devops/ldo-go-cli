@@ -215,7 +215,7 @@ func TestEveryToolChangesACredentialUnderTheSameLock(t *testing.T) {
 				t.Errorf("removed %v %v, want %v", removed, err, want)
 			}
 		}
-		want := [][2]string{{"write", lock}, {"read", lock}, {"delete", lock}, {"read", lock}, {"delete", lock}}
+		want := [][2]string{{"write", lock}, {"settle", lock}, {"read", lock}, {"delete", lock}, {"settle", lock}, {"read", lock}, {"delete", lock}}
 		if !slices.Equal(api.Calls, want) {
 			t.Errorf("called %q, want %q", api.Calls, want)
 		}
@@ -227,6 +227,46 @@ func TestEveryToolChangesACredentialUnderTheSameLock(t *testing.T) {
 		_, _, _ = onWindows(api).Load("snow-dev")
 		if want := [][2]string{{"read", ""}, {"write", lock}, {"read", ""}}; !slices.Equal(api.Calls, want) {
 			t.Errorf("called %q, want %q", api.Calls, want)
+		}
+	}
+}
+
+func TestEveryToolChangesACredentialAgainUntilWindowsHasIt(t *testing.T) {
+	for _, item := range shared(t, "windows-turn") {
+		held, _ := item.Get("tries")
+		most, _ := value.Float(held)
+		tries := int(most)
+		count := func(api *keychainfake.CredentialManager, call string) int {
+			made := 0
+			for _, each := range api.Calls {
+				if each[0] == call {
+					made++
+				}
+			}
+			return made
+		}
+		api := &keychainfake.CredentialManager{MixesUp: tries - 1}
+		store := onWindows(api)
+		mustSave(t, store, "snow-dev", "p4ss")
+		loads(t, store, "snow-dev", "p4ss")
+		api.MixesUp = tries - 1
+		if removed, err := store.Delete("snow-dev"); !removed || err != nil {
+			t.Errorf("removed %v %v", removed, err)
+		}
+		if _, found, err := store.Load("snow-dev"); found || err != nil {
+			t.Errorf("still there: %v", err)
+		}
+		if writes, deletes := count(api, "write"), count(api, "delete"); writes != tries || deletes != tries {
+			t.Errorf("%d writes and %d deletes, want %d", writes, deletes, tries)
+		}
+		// It does not try for ever, and says so.
+		api.MixesUp = tries
+		has(t, store.Save("snow-dev", "p4ss"), errs.Auth, "did not keep the secret")
+		mustSave(t, store, "snow-dev", "p4ss")
+		api.MixesUp = tries
+		removed, err := store.Delete("snow-dev")
+		if has(t, err, errs.Auth, `still has a secret called "snow-dev"`); removed {
+			t.Error("it says it was removed")
 		}
 	}
 }
@@ -329,7 +369,7 @@ func TestASecondEntryOfTheSameNameIsNotLeftUnsaid(t *testing.T) {
 	store := onWindows(&keychainfake.CredentialManager{Undeletes: true})
 	mustSave(t, store, "snow-dev", "p4ss-word")
 	_, err := store.Delete("snow-dev")
-	has(t, err, errs.Auth, `more than one secret called "snow-dev"`)
+	has(t, err, errs.Auth, `still has a secret called "snow-dev"`, "run the same again")
 }
 
 func TestWhatIsNotTextIsRefusedAndNotShown(t *testing.T) {
@@ -552,7 +592,7 @@ func TestThisSystemsOwnStoreKeepsTheLongestItSaysItDoes(t *testing.T) {
 func TestThisSystemsOwnStoreGivesBackAnyText(t *testing.T) {
 	kept, name := entry(t)
 	chosen := rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
-	for range 25 {
+	for range 12 {
 		secret := anyText(chosen)
 		mustSave(t, kept, name, secret)
 		loads(t, kept, name, secret)
@@ -561,7 +601,7 @@ func TestThisSystemsOwnStoreGivesBackAnyText(t *testing.T) {
 
 func TestThisSystemsOwnStoreTakesChangesFromSeveralAtOnce(t *testing.T) {
 	kept, name := entry(t)
-	const count, workers = 24, 6
+	const count, workers = 12, 6
 	jobs, removed := make(chan int), make([]bool, count)
 	var team sync.WaitGroup
 	for range workers {

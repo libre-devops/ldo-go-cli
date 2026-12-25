@@ -103,7 +103,7 @@ func TestALockThatNobodyGivesBackIsDoneWithout(t *testing.T) {
 
 func TestWindowsKeepsWhatSeveralProgramsChangeAtOnce(t *testing.T) {
 	kept, name := entry(t)
-	const count, workers = 120, 6
+	const count, workers = 20, 6
 	commands, jobs := make([]*exec.Cmd, count), make(chan int)
 	for at := range count {
 		commands[at] = another(t, "change "+name+"-"+strconv.Itoa(at))

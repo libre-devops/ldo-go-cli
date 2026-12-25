@@ -13,3 +13,4 @@ func (systemCredentials) Read(string) ([]byte, bool, error)  { return nil, false
 func (systemCredentials) Write(string, string, []byte) error { return errNotWindows }
 func (systemCredentials) Delete(string) (bool, error)        { return false, errNotWindows }
 func (systemCredentials) Turn(string) func()                 { return func() {} }
+func (systemCredentials) Settle()                            {}

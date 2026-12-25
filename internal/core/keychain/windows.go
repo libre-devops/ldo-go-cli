@@ -15,6 +15,8 @@ type Credentials interface {
 	Delete(target string) (bool, error)
 	// Turn waits for whoever holds the lock called name, and holds it until release is called.
 	Turn(name string) (release func())
+	// Settle waits until a read shows what is kept, and not what a program was just told.
+	Settle()
 }
 
 const (
@@ -25,6 +27,14 @@ const (
 // credentialManager keeps generic credentials called <service>:<name>. The secret is UTF-16, as
 // Windows' own tools write it, so one added by hand in Credential Manager, or with cmdkey,
 // is read as well.
+//
+// Windows mixes up credentials that several programs change at the same moment, whichever
+// credentials they are: one that was saved can be gone, and one that was removed back, and a
+// program that looks at once is told that all is well. Of those that six programs saved at once,
+// 3 in 100 were lost, and of those they removed, 14 in 100 (Windows 11 build 26300, and Windows
+// Server 2022 and 2025 do it too). So the tools that share these entries take turns to change them,
+// and as no other program does, each change is looked at once Windows has settled, and made again
+// when it is not there.
 type credentialManager struct {
 	api     Credentials
 	service string
@@ -38,7 +48,7 @@ func newWindows(options Options) Store {
 	}
 	kept := &credentialManager{api: api, service: options.Service, hint: "it needs a normal sign-in to Windows, which a " +
 		"service or an SSH session may not have: there, " + options.Instead}
-	return &store{kept: kept, title: windowsTitle, limit: windowsLimit, utf16: true}
+	return &store{kept: kept, title: windowsTitle, limit: windowsLimit, utf16: true, again: 4}
 }
 
 func (w *credentialManager) target(name string) string { return w.service + ":" + name }
@@ -57,11 +67,12 @@ func (w *credentialManager) remove(name string) (bool, error) {
 	return removed, w.refused("write to", err)
 }
 
-// turn is the lock that every tool which shares these entries changes them under. Windows mixes
-// up credentials that several programs change at the same moment, after telling each that it is
-// done: on Windows 11 (26300), of those that six saved at once, 3 in 100 were gone a moment
-// later, and of those that six removed, 14 in 100 were back.
 func (w *credentialManager) turn() func() { return w.api.Turn(`Local\` + w.service + "-keychain") }
+
+func (w *credentialManager) readBack(name string) ([]byte, bool, error) {
+	w.api.Settle()
+	return w.read(name)
+}
 
 func (w *credentialManager) refused(action string, err error) error {
 	if err == nil {

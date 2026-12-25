@@ -18,6 +18,7 @@
 package keychain
 
 import (
+	"bytes"
 	"context"
 	"regexp"
 	"runtime"
@@ -116,6 +117,8 @@ type kept interface {
 	// turn is held while an entry is changed and checked, until what it gives is called:
 	// nothing, for a store that takes changes from several commands at once.
 	turn() (release func())
+	// readBack is read, once a change to name can be seen.
+	readBack(name string) ([]byte, bool, error)
 }
 
 // store is what every system's has in common: what goes in comes out, or it is an error.
@@ -126,6 +129,8 @@ type store struct {
 	limit int
 	// utf16 is that it keeps text as Windows does, in UTF-16.
 	utf16 bool
+	// again is how often a change is made again, while it is not there to see.
+	again int
 }
 
 func (s *store) Title() string { return s.title }
@@ -154,17 +159,16 @@ func (s *store) Save(name, value string) error {
 		return err
 	}
 	defer s.kept.turn()()
-	if err := s.kept.write(name, data); err != nil {
-		return err
+	for range 1 + s.again {
+		if err := s.kept.write(name, data); err != nil {
+			return err
+		}
+		if now, found, err := s.kept.readBack(name); err != nil || found && bytes.Equal(now, data) {
+			return err
+		}
 	}
-	switch now, found, err := s.Load(name); {
-	case err != nil:
-		return err
-	case !found || now != value:
-		return errs.Authf("%s did not keep the secret as it was given", s.title).
-			WithHint("another entry may have the same name: %s, then save it again", brand.Suggest("secret delete "+name))
-	}
-	return nil
+	return errs.Authf("%s did not keep the secret as it was given", s.title).
+		WithHint("another entry may have the same name: %s, then save it again", brand.Suggest("secret delete "+name))
 }
 
 func (s *store) Delete(name string) (bool, error) {
@@ -172,17 +176,16 @@ func (s *store) Delete(name string) (bool, error) {
 		return false, err
 	}
 	defer s.kept.turn()()
-	removed, err := s.kept.remove(name)
-	if err != nil || !removed {
-		return false, err
+	for try := range 1 + s.again {
+		if removed, err := s.kept.remove(name); err != nil || !removed {
+			return try > 0 && err == nil, err
+		}
+		if _, still, err := s.kept.readBack(name); err != nil || !still {
+			return err == nil, err
+		}
 	}
-	if _, still, err := s.kept.read(name); err != nil {
-		return false, err
-	} else if still {
-		return false, errs.Authf("%s had more than one secret called %q, and still has one", s.title, name).
-			WithHint("run the same again to remove the next")
-	}
-	return true, nil
+	return false, errs.Authf("%s still has a secret called %q", s.title, name).
+		WithHint("there may be more than one: run the same again to remove the next")
 }
 
 // bytes is value as this store keeps it: an Input error for one it would not give back.

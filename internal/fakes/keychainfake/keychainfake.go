@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -86,9 +87,30 @@ type CredentialManager struct {
 	Broken bool
 	// Forgets is that what is written is not kept, and Undeletes that nothing goes.
 	Forgets, Undeletes bool
+	// MixesUp is how many of the next changes go wrong as they do in Windows: each is right when
+	// it is read at once, and undone when it settles.
+	MixesUp int
 	// Calls are what was called, each with the lock that was held: "write" and its name.
-	Calls [][2]string
-	held  string
+	Calls  [][2]string
+	held   string
+	undone map[string]Entry
+}
+
+// Settle shows what is kept.
+func (c *CredentialManager) Settle() {
+	c.Calls = append(c.Calls, [2]string{"settle", c.held})
+	if c.undone != nil {
+		c.Kept, c.undone = c.undone, nil
+	}
+}
+
+// change is that something is about to change.
+func (c *CredentialManager) change() {
+	if c.MixesUp > 0 {
+		c.MixesUp--
+		c.undone = map[string]Entry{}
+		maps.Copy(c.undone, c.Kept)
+	}
 }
 
 // Turn holds the lock called name.
@@ -125,6 +147,7 @@ func (c *CredentialManager) Write(target, user string, blob []byte) error {
 	if len(blob) > 2560 {
 		return windowsError("The stub received bad data.")
 	}
+	c.change()
 	if !c.Forgets {
 		if c.Kept == nil {
 			c.Kept = map[string]Entry{}
@@ -136,6 +159,7 @@ func (c *CredentialManager) Write(target, user string, blob []byte) error {
 
 func (c *CredentialManager) Delete(target string) (bool, error) {
 	_, found := c.Kept[target]
+	c.change()
 	if !c.Undeletes {
 		delete(c.Kept, target)
 	}

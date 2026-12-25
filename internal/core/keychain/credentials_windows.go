@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"runtime"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -67,6 +68,11 @@ func (systemCredentials) Turn(name string) func() {
 		runtime.UnlockOSThread()
 	}
 }
+
+// Settle waits until a read shows what Windows keeps. While another program changes a credential,
+// reads come from memory, which can differ from what is on the disk. On the slowest machine it was
+// measured on, that was over in 50 ms.
+func (systemCredentials) Settle() { time.Sleep(250 * time.Millisecond) }
 
 func (systemCredentials) Read(target string) ([]byte, bool, error) {
 	name, err := windows.UTF16PtrFromString(target)
