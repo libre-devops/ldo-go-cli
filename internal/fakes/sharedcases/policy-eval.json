@@ -2292,6 +2292,98 @@
       "expect": "Disabled"
     },
     {
+      "name": "A list parameter may hold any of its allowed values",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "in": "[parameters('refused')]"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        },
+        "parameters": {
+          "refused": {
+            "type": "Array",
+            "allowedValues": [
+              "TLS1_0",
+              "TLS1_1",
+              "TLS1_2"
+            ],
+            "defaultValue": [
+              "TLS1_0"
+            ]
+          }
+        }
+      },
+      "parameters": {
+        "refused": [
+          "TLS1_0",
+          "TLS1_1"
+        ]
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_1"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
+      "name": "An empty list of allowed values limits nothing",
+      "definition": {
+        "mode": "All",
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Storage/storageAccounts"
+              },
+              {
+                "field": "Microsoft.Storage/storageAccounts/minimumTlsVersion",
+                "equals": "[parameters('refused')]"
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        },
+        "parameters": {
+          "refused": {
+            "type": "String",
+            "allowedValues": [],
+            "defaultValue": "TLS1_1"
+          }
+        }
+      },
+      "resource": {
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "stapp",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-app/providers/Microsoft.Storage/storageAccounts/stapp",
+        "location": "uksouth",
+        "properties": {
+          "minimumTlsVersion": "TLS1_1"
+        }
+      },
+      "expect": "Deny"
+    },
+    {
       "name": "Modify gives the resource as it would be",
       "definition": {
         "mode": "All",

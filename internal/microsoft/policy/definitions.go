@@ -377,13 +377,46 @@ func checkValue(definition, name string, spec object, found any) error {
 		return errs.Inputf("%s: parameter %s is a %s, not %s", definition, name, pyStr(written), pyRepr(found))
 	}
 	allowed, ok := get(spec, "allowedValues").([]any)
-	if ok && !contained(allowed, found) {
-		shown := make([]string, len(allowed))
-		for index, item := range allowed {
-			shown[index] = jsontext.Dumps(item, 0)
-		}
-		return errs.Inputf("%s: %s is not an allowed value of %s", definition, jsontext.Dumps(found, 0), name).
-			WithHint("its allowed values, compared exactly: %s", strings.Join(shown, ", "))
+	if !ok {
+		return nil
 	}
-	return nil
+	refused := notAllowed(found, allowed)
+	if len(refused) == 0 {
+		return nil
+	}
+	verdict := "is not an allowed value"
+	if len(refused) > 1 {
+		verdict = "are not allowed values"
+	}
+	return errs.Inputf("%s: %s %s of %s", definition, listed(refused), verdict, name).
+		WithHint("its allowed values, compared exactly: %s", listed(allowed))
+}
+
+// notAllowed is what of a value is not allowed. An Array parameter's allowed values are those
+// of its items, so a list may hold any of them, and what is refused is each item that is not
+// one. An empty list of allowed values limits nothing: definitions of Microsoft's own have one.
+func notAllowed(found any, allowed []any) []any {
+	if len(allowed) == 0 || contained(allowed, found) {
+		return nil
+	}
+	items, isList := found.([]any)
+	if !isList {
+		return []any{found}
+	}
+	var refused []any
+	for _, item := range items {
+		if !contained(allowed, item) {
+			refused = append(refused, item)
+		}
+	}
+	return refused
+}
+
+// listed is values as a message lists them: each as JSON, with commas between.
+func listed(values []any) string {
+	shown := make([]string, len(values))
+	for index, item := range values {
+		shown[index] = jsontext.Dumps(item, 0)
+	}
+	return strings.Join(shown, ", ")
 }

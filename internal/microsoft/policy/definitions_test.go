@@ -140,24 +140,68 @@ func TestParametersTakeGivenValuesThenDefaults(t *testing.T) {
 func TestParameterValuesAreCheckedAsAzureChecksAnAssignment(t *testing.T) {
 	found, err := DefinitionFrom(doc(t, `{"name": "d", "parameters": {"effect": `+effectParam+`, "count": {"type": "Integer"}, `+
 		`"tags": {"type": "Array", "defaultValue": []}, "on": {"type": "Boolean", "defaultValue": true}, `+
-		`"when": {"type": "DateTime", "defaultValue": "x"}}, "policyRule": `+auditRule+`}`), "", "", nil)
+		`"when": {"type": "DateTime", "defaultValue": "x"}, `+
+		`"zones": {"type": "Array", "allowedValues": ["1", "2", "3"], "defaultValue": []}}, "policyRule": `+auditRule+`}`), "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for given, message := range map[string]string{
-		`{"tags": []}`:                     "needs a value for count, which has no default",
-		`{"count": 1, "other": 1}`:         "has no parameter other",
-		`{"count": "one"}`:                 "parameter count is a Integer, not 'one'",
-		`{"count": 1, "effect": "audit"}`:  "is not an allowed value of effect",
-		`{"count": 1, "on": "yes"}`:        "parameter on is a Boolean",
-		`{"count": 1, "tags": {}}`:         "parameter tags is a Array",
-		`{"count": true}`:                  "parameter count is a Integer, not True",
-		`{"count": 1, "when": ["a"]}`:      "parameter when is a DateTime",
-		`{"count": 1, "other": 1, "b": 2}`: "has no parameter b, other",
+		`{"tags": []}`:                           "needs a value for count, which has no default",
+		`{"count": 1, "other": 1}`:               "has no parameter other",
+		`{"count": "one"}`:                       "parameter count is a Integer, not 'one'",
+		`{"count": 1, "effect": "audit"}`:        `d: "audit" is not an allowed value of effect`,
+		`{"count": 1, "on": "yes"}`:              "parameter on is a Boolean",
+		`{"count": 1, "tags": {}}`:               "parameter tags is a Array",
+		`{"count": true}`:                        "parameter count is a Integer, not True",
+		`{"count": 1, "when": ["a"]}`:            "parameter when is a DateTime",
+		`{"count": 1, "other": 1, "b": 2}`:       "has no parameter b, other",
+		`{"count": 1, "zones": ["1", "4"]}`:      `d: "4" is not an allowed value of zones`,
+		`{"count": 1, "zones": ["4", "1", "5"]}`: `d: "4", "5" are not allowed values of zones`,
 	} {
 		_, err := ResolveParameters(found, obj(t, given))
 		inputError(t, err, message)
 	}
+}
+
+func TestAListMayHoldAnyOfItsAllowedValues(t *testing.T) {
+	for _, zones := range []string{`[]`, `["2"]`, `["3","1"]`, `["1","2","3"]`} {
+		found, err := DefinitionFrom(doc(t, `{"parameters": {"zones": {"type": "Array", "allowedValues": ["1", "2", "3"], "defaultValue": `+
+			zones+`}}, "policyRule": `+auditRule+`}`), "", "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, given := range []string{`{}`, `{"zones": ` + zones + `}`} {
+			if values, err := ResolveParameters(found, obj(t, given)); err != nil || compactJSON(values) != `{"zones":`+zones+`}` {
+				t.Errorf("%s with a default of %s: %s %v", given, zones, compactJSON(values), err)
+			}
+		}
+	}
+}
+
+func TestAnEmptyListOfAllowedValuesLimitsNothing(t *testing.T) {
+	found, err := DefinitionFrom(doc(t, `{"parameters": {"member": {"type": "String", "allowedValues": [], "defaultValue": "Administrator"}}, `+
+		`"policyRule": `+auditRule+`}`), "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for given, want := range map[string]string{`{}`: `{"member":"Administrator"}`, `{"member": "ana"}`: `{"member":"ana"}`} {
+		if values, err := ResolveParameters(found, obj(t, given)); err != nil || compactJSON(values) != want {
+			t.Errorf("%s: %s %v", given, compactJSON(values), err)
+		}
+	}
+}
+
+func TestAllowedValuesThatAreListsAreEachAWholeValue(t *testing.T) {
+	found, err := DefinitionFrom(doc(t, `{"parameters": {"pairs": {"type": "Array", "allowedValues": [["1", "2"], ["2", "3"]]}}, "policyRule": `+
+		auditRule+`}`), "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResolveParameters(found, obj(t, `{"pairs": ["2", "3"]}`)); err != nil {
+		t.Error(err)
+	}
+	_, err = ResolveParameters(found, obj(t, `{"pairs": ["1", "3"]}`))
+	inputError(t, err, `"1", "3" are not allowed values of pairs`)
 }
 
 func TestValuesFromTheCommandLineReadAsJSONUnlessTextIsWanted(t *testing.T) {
