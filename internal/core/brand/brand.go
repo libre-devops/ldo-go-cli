@@ -16,7 +16,7 @@ import (
 var pseudoVersion = regexp.MustCompile(`[0-9]{14}-[0-9a-f]{12}(\+.*)?$`)
 
 // developmentVersion is the version of a build that was not given one.
-const developmentVersion = "0.21.1-dev"
+const developmentVersion = "0.22.0-dev"
 
 // buildVersion is the release, set at build time, as the release builds are, with
 // -ldflags "-X github.com/libre-devops/ldo-go-cli/internal/core/brand.buildVersion=0.1.0".
