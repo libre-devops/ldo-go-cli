@@ -127,12 +127,11 @@ func TestAForbiddenServiceEndsTheCheck(t *testing.T) {
 
 func TestAWatchRechecksOnlyWhatIsOutstanding(t *testing.T) {
 	var onboarded atomic.Bool
-	requests := 0
+	var requests atomic.Int32 // the devices are looked up at the same time
 	handler := services(&onboarded)
 	counting := func(r *http.Request) httpfake.Reply {
 		if strings.HasPrefix(r.URL.Path, "/api/machines") {
-			requests++
-			if requests >= 3 {
+			if requests.Add(1) >= 3 {
 				onboarded.Store(true)
 			}
 		}
@@ -149,8 +148,8 @@ func TestAWatchRechecksOnlyWhatIsOutstanding(t *testing.T) {
 	}
 	// Pass 1 looks both up (web02 twice: by name, then as the first label of an FQDN);
 	// pass 2 only web02, the one left outstanding.
-	if requests != 4 {
-		t.Errorf("%d Defender requests", requests)
+	if requests.Load() != 4 {
+		t.Errorf("%d Defender requests", requests.Load())
 	}
 }
 
