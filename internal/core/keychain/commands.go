@@ -33,6 +33,8 @@ func (a *asked) ask(action string, stdin []byte, args ...string) (process.Result
 	return done, err
 }
 
+func (a *asked) turn() func() { return func() {} }
+
 func (a *asked) refused(action, why string) error {
 	return errs.Authf("cannot %s %s: %s", action, a.title, why).WithHint("%s", a.hint)
 }

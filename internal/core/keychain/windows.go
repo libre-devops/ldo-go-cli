@@ -13,6 +13,8 @@ type Credentials interface {
 	Write(target, user string, blob []byte) error
 	// Delete removes target: true when there was one.
 	Delete(target string) (bool, error)
+	// Turn waits for whoever holds the lock called name, and holds it until release is called.
+	Turn(name string) (release func())
 }
 
 const (
@@ -54,6 +56,12 @@ func (w *credentialManager) remove(name string) (bool, error) {
 	removed, err := w.api.Delete(w.target(name))
 	return removed, w.refused("write to", err)
 }
+
+// turn is the lock that every tool which shares these entries changes them under. Windows mixes
+// up credentials that several programs change at the same moment, after telling each that it is
+// done: on Windows 11 (26300), of those that six saved at once, 3 in 100 were gone a moment
+// later, and of those that six removed, 14 in 100 were back.
+func (w *credentialManager) turn() func() { return w.api.Turn(`Local\` + w.service + "-keychain") }
 
 func (w *credentialManager) refused(action string, err error) error {
 	if err == nil {

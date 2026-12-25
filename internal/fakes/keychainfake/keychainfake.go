@@ -86,6 +86,18 @@ type CredentialManager struct {
 	Broken bool
 	// Forgets is that what is written is not kept, and Undeletes that nothing goes.
 	Forgets, Undeletes bool
+	// Calls are what was called, each with the lock that was held: "write" and its name.
+	Calls [][2]string
+	held  string
+}
+
+// Turn holds the lock called name.
+func (c *CredentialManager) Turn(name string) func() {
+	if c.held != "" {
+		panic("a turn is taken while another is held")
+	}
+	c.held = name
+	return func() { c.held = "" }
 }
 
 // windowsError is an error in Windows' own words, which are a sentence.
@@ -93,7 +105,8 @@ type windowsError string
 
 func (e windowsError) Error() string { return string(e) }
 
-func (c *CredentialManager) check() error {
+func (c *CredentialManager) check(call string) error {
+	c.Calls = append(c.Calls, [2]string{call, c.held})
 	if c.Broken {
 		return windowsError("A specified logon session does not exist. It may already have been terminated.")
 	}
@@ -102,11 +115,11 @@ func (c *CredentialManager) check() error {
 
 func (c *CredentialManager) Read(target string) ([]byte, bool, error) {
 	entry, found := c.Kept[target]
-	return slices.Clone(entry.Blob), found, c.check()
+	return slices.Clone(entry.Blob), found, c.check("read")
 }
 
 func (c *CredentialManager) Write(target, user string, blob []byte) error {
-	if err := c.check(); err != nil {
+	if err := c.check("write"); err != nil {
 		return err
 	}
 	if len(blob) > 2560 {
@@ -126,7 +139,7 @@ func (c *CredentialManager) Delete(target string) (bool, error) {
 	if !c.Undeletes {
 		delete(c.Kept, target)
 	}
-	return found, c.check()
+	return found, c.check("delete")
 }
 
 // Call is one run of a command: its arguments, and what it was given to read.

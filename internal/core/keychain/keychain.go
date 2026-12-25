@@ -113,6 +113,9 @@ type kept interface {
 	write(name string, data []byte) error
 	// remove removes one entry called name: true when there was one.
 	remove(name string) (bool, error)
+	// turn is held while an entry is changed and checked, until what it gives is called:
+	// nothing, for a store that takes changes from several commands at once.
+	turn() (release func())
 }
 
 // store is what every system's has in common: what goes in comes out, or it is an error.
@@ -150,6 +153,7 @@ func (s *store) Save(name, value string) error {
 	if err != nil {
 		return err
 	}
+	defer s.kept.turn()()
 	if err := s.kept.write(name, data); err != nil {
 		return err
 	}
@@ -167,6 +171,7 @@ func (s *store) Delete(name string) (bool, error) {
 	if err := CheckName(name); err != nil {
 		return false, err
 	}
+	defer s.kept.turn()()
 	removed, err := s.kept.remove(name)
 	if err != nil || !removed {
 		return false, err

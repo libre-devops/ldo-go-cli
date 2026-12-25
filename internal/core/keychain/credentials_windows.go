@@ -3,6 +3,7 @@ package keychain
 import (
 	"bytes"
 	"errors"
+	"runtime"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -41,6 +42,31 @@ var (
 	credDelete = advapi32.NewProc("CredDeleteW")
 	credFree   = advapi32.NewProc("CredFree")
 )
+
+// turnWait is how long a turn is waited for, in milliseconds: one takes a few.
+var turnWait uint32 = 10_000
+
+// Turn holds a named mutex. It guards against a rare fault, so one that cannot be had, as when
+// a program that has it hangs, is done without.
+func (systemCredentials) Turn(name string) func() {
+	called, err := windows.UTF16PtrFromString(name)
+	if err != nil {
+		return func() {}
+	}
+	lock, _ := windows.CreateMutex(nil, false, called) // that it exists already is an error too
+	if lock == 0 {
+		return func() {}
+	}
+	runtime.LockOSThread() // the mutex is this thread's, and only it can let go
+	ended, _ := windows.WaitForSingleObject(lock, turnWait)
+	return func() {
+		if ended == windows.WAIT_OBJECT_0 || ended == windows.WAIT_ABANDONED {
+			_ = windows.ReleaseMutex(lock)
+		}
+		_ = windows.CloseHandle(lock)
+		runtime.UnlockOSThread()
+	}
+}
 
 func (systemCredentials) Read(target string) ([]byte, bool, error) {
 	name, err := windows.UTF16PtrFromString(target)

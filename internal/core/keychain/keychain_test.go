@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/libre-devops/ldo-go-cli/internal/core/errs"
@@ -200,6 +201,32 @@ func TestANameIsSafeWhereverItGoes(t *testing.T) {
 			if len(on.calls()) > 0 {
 				t.Errorf("%q reached a command", name)
 			}
+		}
+	}
+}
+
+func TestEveryToolChangesACredentialUnderTheSameLock(t *testing.T) {
+	for _, item := range shared(t, "windows-turn") {
+		api := &keychainfake.CredentialManager{}
+		lock := strings.Replace(sharedcases.Text(item, "value"), "SERVICE", Service, 1)
+		mustSave(t, onWindows(api), "snow-dev", "p4ss")
+		for _, want := range []bool{true, false} {
+			if removed, err := onWindows(api).Delete("snow-dev"); removed != want || err != nil {
+				t.Errorf("removed %v %v, want %v", removed, err, want)
+			}
+		}
+		want := [][2]string{{"write", lock}, {"read", lock}, {"delete", lock}, {"read", lock}, {"delete", lock}}
+		if !slices.Equal(api.Calls, want) {
+			t.Errorf("called %q, want %q", api.Calls, want)
+		}
+		// Reading needs no turn, and one that fails is given up.
+		api.Calls = nil
+		_, _, _ = onWindows(api).Load("snow-dev")
+		api.Broken = true
+		has(t, onWindows(api).Save("snow-dev", "p4ss"), errs.Auth, "logon session")
+		_, _, _ = onWindows(api).Load("snow-dev")
+		if want := [][2]string{{"read", ""}, {"write", lock}, {"read", ""}}; !slices.Equal(api.Calls, want) {
+			t.Errorf("called %q, want %q", api.Calls, want)
 		}
 	}
 }
@@ -529,6 +556,42 @@ func TestThisSystemsOwnStoreGivesBackAnyText(t *testing.T) {
 		secret := anyText(chosen)
 		mustSave(t, kept, name, secret)
 		loads(t, kept, name, secret)
+	}
+}
+
+func TestThisSystemsOwnStoreTakesChangesFromSeveralAtOnce(t *testing.T) {
+	kept, name := entry(t)
+	const count, workers = 24, 6
+	jobs, removed := make(chan int), make([]bool, count)
+	var team sync.WaitGroup
+	for range workers {
+		team.Go(func() {
+			for at := range jobs { // every other one is removed again
+				one := name + "-" + strconv.Itoa(at)
+				if err := kept.Save(one, "value "+strconv.Itoa(at)); err != nil {
+					t.Error(err)
+				}
+				if at%2 == 1 {
+					gone, err := kept.Delete(one)
+					removed[at] = gone && err == nil
+				}
+			}
+		})
+	}
+	for at := range count {
+		jobs <- at
+	}
+	close(jobs)
+	team.Wait()
+	for at := range count {
+		one := name + "-" + strconv.Itoa(at)
+		got, found, err := kept.Load(one)
+		if err != nil || found == (at%2 == 1) || found && got != "value "+strconv.Itoa(at) || removed[at] != (at%2 == 1) {
+			t.Errorf("%d: %q %v %v, removed %v", at, got, found, err, removed[at])
+		}
+		if _, err := kept.Delete(one); err != nil {
+			t.Error(err)
+		}
 	}
 }
 

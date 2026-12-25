@@ -1,5 +1,5 @@
 {
-  "about": "How a secret is written to, and read from, each operating system's store: core.keychain here, core/keychain in the Go tool, and the Secrets module in the PowerShell one. A 'save' is a secret kept as snow-dev, and the bytes (in hexadecimal) given to Windows' CredWriteW and to secret-tool's standard input, and the line given to 'security -i' (SERVICE is the name of the tool's config folder); it must also read back the same. A 'macos-read' is what 'security find-generic-password -w' shows, what -g adds on standard error (null when it need not be asked), and the secret that is, or null when it is not text. A 'length' is the most of one character each keeps: one more is refused. A 'name' is whether a secret can be called that.",
+  "about": "How a secret is written to, and read from, each operating system's store: core.keychain here, core/keychain in the Go tool, and the Secrets module in the PowerShell one. A 'save' is a secret kept as snow-dev, and the bytes (in hexadecimal) given to Windows' CredWriteW and to secret-tool's standard input, and the line given to 'security -i' (SERVICE is the name of the tool's config folder); it must also read back the same. A 'macos-read' is what 'security find-generic-password -w' shows, what -g adds on standard error (null when it need not be asked), and the secret that is, or null when it is not text. A 'length' is the most of one character each keeps: one more is refused. A 'name' is whether a secret can be called that. A 'windows-turn' is the lock, a named mutex, held on Windows while an entry is changed and checked, because it mixes up those changed at the same moment.",
   "version": 1,
   "cases": [
     {
@@ -244,6 +244,11 @@
       "kind": "name",
       "value": "a/b",
       "ok": false
+    },
+    {
+      "name": "the lock that every tool changes a credential under",
+      "kind": "windows-turn",
+      "value": "Local\\SERVICE-keychain"
     }
   ]
 }
