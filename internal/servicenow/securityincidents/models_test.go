@@ -33,6 +33,18 @@ func TestAFieldIsReadFromItsDictionaryRow(t *testing.T) {
 	}
 }
 
+func TestOnlyTextNamesAField(t *testing.T) {
+	for _, element := range []any{nil, true, 7.0, []any{"state"}, map[string]any{"value": "it's"}} {
+		row := servicenow.Record{"name": Table, "element": element}
+		if one := FieldFrom(row); one.Name != "" {
+			t.Errorf("%v: %q", element, one.Name)
+		}
+		if found := nearestFields([]servicenow.Record{row}, []string{Table}); len(found) != 0 {
+			t.Errorf("%v: %v", element, found)
+		}
+	}
+}
+
 func TestSystemFieldsAndReadOnlyOnesCannotBeSet(t *testing.T) {
 	for name, settable := range map[string]bool{"state": true, "sys_created_on": false, "sys_id": false, "number": false} {
 		one := dictionary(servicenow.Record{"element": name})

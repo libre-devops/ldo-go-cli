@@ -86,14 +86,16 @@ type Field struct {
 var dictionaryFields = []string{"name", "element", "column_label", "internal_type", "reference", "mandatory", "read_only",
 	"max_length", "default_value", "choice"}
 
-// FieldFrom is a field as sys_dictionary defines it, without its choices or overrides.
+// FieldFrom is a field as sys_dictionary defines it, without its choices or overrides. Its
+// name is text or empty: a hint puts it in a command, so anything else is no name.
 func FieldFrom(record servicenow.Record) Field {
+	name, _ := record["element"].(string)
 	length, err := strconv.Atoi(fields.Text(record, "max_length"))
 	if err != nil || length < 0 {
 		length = 0
 	}
 	return Field{
-		Name: fields.Text(record, "element"), Label: fields.Text(record, "column_label"),
+		Name: name, Label: fields.Text(record, "column_label"),
 		Kind: fields.Text(record, "internal_type"), Table: fields.Text(record, "name"),
 		Reference: fields.Text(record, "reference"), Mandatory: isTrue(record, "mandatory"), ReadOnly: isTrue(record, "read_only"),
 		MaxLength: length, Default: fields.Text(record, "default_value"), Choice: cmp.Or(fields.Text(record, "choice"), noChoice),

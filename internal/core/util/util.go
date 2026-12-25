@@ -324,14 +324,14 @@ func ASCIILower(text string) string {
 // (Levenshtein), counted in characters, as Python counts them.
 func EditDistance(first, second string) int {
 	other := []rune(second)
-	previous := make([]int, len(other)+1)
-	for column := range previous {
-		previous[column] = column
+	previous := []int{0}
+	for column := range other {
+		previous = append(previous, column+1)
 	}
 	row := 0
 	for _, char := range first {
 		row++
-		current := make([]int, 1, len(other)+1)
+		current := make([]int, 1, len(previous))
 		current[0] = row
 		for column, otherChar := range other {
 			cost := 1
