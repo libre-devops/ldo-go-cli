@@ -183,7 +183,7 @@ func (c *Command) RunInteractive(ctx context.Context, env []string, args ...stri
 }
 
 func (c *Command) run(ctx context.Context, interactive bool, extra []string, args []string) (string, error) {
-	result, err := c.start(ctx, Request{Args: args, Env: extra, Interactive: interactive})
+	result, err := c.start(ctx, c.label(args), Request{Args: args, Env: extra, Interactive: interactive})
 	switch {
 	case err != nil && isFinal(err):
 		return "", err
@@ -212,7 +212,7 @@ func (c *Command) Attempt(ctx context.Context, args ...string) (Outcome, error) 
 
 // AttemptWith is Attempt with extra environment.
 func (c *Command) AttemptWith(ctx context.Context, env []string, args ...string) (Outcome, error) {
-	result, err := c.ended(ctx, Request{Args: args, Env: env})
+	result, err := c.ended(ctx, c.label(args), Request{Args: args, Env: env})
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -220,14 +220,15 @@ func (c *Command) AttemptWith(ctx context.Context, env []string, args ...string)
 }
 
 // Exchange is Attempt for a program that is given a secret, or gives one: stdin is what it
-// reads, and what it wrote comes back as it was, with nothing stripped or logged.
+// reads, and what it wrote comes back as it was, with nothing stripped. None of that is
+// logged, nor are the arguments: only that the program was run.
 func (c *Command) Exchange(ctx context.Context, stdin []byte, args ...string) (Result, error) {
-	return c.ended(ctx, Request{Args: args, Stdin: stdin})
+	return c.ended(ctx, c.Name, Request{Args: args, Stdin: stdin})
 }
 
 // ended runs request to an end of its own: an error when it had none.
-func (c *Command) ended(ctx context.Context, request Request) (Result, error) {
-	result, err := c.start(ctx, request)
+func (c *Command) ended(ctx context.Context, label string, request Request) (Result, error) {
+	result, err := c.start(ctx, label, request)
 	switch {
 	case err != nil && isFinal(err):
 		return Result{}, err
@@ -243,15 +244,15 @@ func (c *Command) notRun(why string) error {
 	return c.fail("%s could not be run: %s", c.Name, why).WithHint("check that %s works by itself", c.Name)
 }
 
-// start runs the program to its end, as request says but for its path. The error is to be
-// passed on as it is when isFinal says so; any other is the system's own, for a program that
-// could not be started.
-func (c *Command) start(ctx context.Context, request Request) (Result, error) {
+// start runs the program to its end, as request says but for its path. label is what a log
+// and an error call the run. The error is to be passed on as it is when isFinal says so; any
+// other is the system's own, for a program that could not be started.
+func (c *Command) start(ctx context.Context, label string, request Request) (Result, error) {
 	path, err := c.Path()
 	if err != nil {
 		return Result{}, err
 	}
-	slog.Debug("running " + c.label(request.Args))
+	slog.Debug("running " + label)
 	timeout := c.Timeout
 	if timeout == 0 {
 		timeout = 2 * time.Minute
@@ -273,7 +274,7 @@ func (c *Command) start(ctx context.Context, request Request) (Result, error) {
 	result, err := runner.Run(ctx, request)
 	switch ended := ctx.Err(); {
 	case errors.Is(ended, context.DeadlineExceeded):
-		return Result{}, c.fail("%s timed out after %gs", c.label(request.Args), timeout.Seconds())
+		return Result{}, c.fail("%s timed out after %gs", label, timeout.Seconds())
 	case ended != nil:
 		return Result{}, ended
 	}

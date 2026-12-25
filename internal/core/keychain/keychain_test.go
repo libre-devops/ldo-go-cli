@@ -285,8 +285,8 @@ func TestASecretIsNeverAnArgumentOrInALog(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(logged.String(), "running secret-tool store") {
-		t.Errorf("nothing was logged: %s", logged)
+	if said := logged.String(); !strings.Contains(said, "running secret-tool") || strings.Contains(said, "snow-dev") {
+		t.Errorf("the log says %s", said)
 	}
 }
 

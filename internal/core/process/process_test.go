@@ -230,7 +230,7 @@ func TestAnExchangePassesBytesBothWaysAndNeverLogsOrShowsThem(t *testing.T) {
 	t.Cleanup(func() { slog.SetDefault(before) })
 	runner := &fake{result: Result{Stdout: "  k\xc3\xa4y\r\n\x1b[0m\n", Stderr: "n\xffte", ExitCode: 3}}
 	command := &Command{Name: "vault", Runner: runner, LookPath: found}
-	done, err := command.Exchange(context.Background(), []byte("s3cret"), "store")
+	done, err := command.Exchange(context.Background(), []byte("s3cret"), "store", "soc-app")
 	if err != nil || done.Stdout != runner.result.Stdout || done.Stderr != runner.result.Stderr || done.ExitCode != 3 {
 		t.Errorf("%q %q %d %v", done.Stdout, done.Stderr, done.ExitCode, err)
 	}
@@ -240,6 +240,9 @@ func TestAnExchangePassesBytesBothWaysAndNeverLogsOrShowsThem(t *testing.T) {
 	shown := fmt.Sprintf("%v %+v %#v %v %+v %#v", done, done, done, runner.seen[0], runner.seen[0], runner.seen[0]) + logged.String()
 	if strings.Contains(shown, "s3cret") || strings.Contains(shown, "k\xc3") || strings.Contains(shown, "115 51") {
 		t.Error(shown)
+	}
+	if said := logged.String(); !strings.Contains(said, `msg="running vault"`) || strings.Contains(said, "soc-app") {
+		t.Errorf("the log says %s", said)
 	}
 }
 

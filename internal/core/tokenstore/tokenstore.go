@@ -335,12 +335,12 @@ func (f *File) lock() (func(), error) {
 	for deadline := time.Now().Add(timeout); ; time.Sleep(50 * time.Millisecond) {
 		held, err := tryLock(handle)
 		if err == nil && held {
-			return func() { handle.Close() }, nil // which lets go of it
+			return func() { _ = handle.Close() }, nil // which lets go of it: nothing is written to it
 		}
 		if err == nil && time.Now().Before(deadline) {
 			continue
 		}
-		handle.Close()
+		_ = handle.Close()
 		if err != nil {
 			return nil, errs.Authf("cannot lock %s: %v", f.Path, err)
 		}
