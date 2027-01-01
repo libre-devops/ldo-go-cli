@@ -1,4 +1,4 @@
-package policy
+package terraform
 
 import (
 	"errors"

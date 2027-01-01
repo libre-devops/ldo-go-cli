@@ -1,0 +1,1194 @@
+{
+ "about": "A module held against the schema of its providers (the terraform coverage command). schema is what terraform providers schema -json writes, for two made-up providers and Terraform's own. Each case is a module folder: its files by path, and the text of its .schema-coverage.yaml (null for none). It gives either what the check finds (its problems in order, each with the resource's first line; how many resource blocks were checked, how many exclusions each hid a gap, and how many deprecated arguments and blocks are left out; the providers of the resources checked; warnings; and the check in one line), or error, a message the check fails with, which names files by their path in the folder. Apart from the errors, the warnings, the messages and the blocks Terraform keeps for itself, every case is what schema_coverage.py, the script the modules carried, finds with python-hcl2 8.2.0.",
+ "schema": {
+  "format_version": "1.0",
+  "provider_schemas": {
+   "registry.terraform.io/hashicorp/example": {
+    "provider": {
+     "version": 0,
+     "block": {
+      "description_kind": "plain"
+     }
+    },
+    "resource_schemas": {
+     "example_bucket": {
+      "version": 0,
+      "block": {
+       "attributes": {
+        "acl": {
+         "type": "string",
+         "description_kind": "plain",
+         "optional": true,
+         "deprecated": true
+        },
+        "arn": {
+         "type": "string",
+         "description_kind": "plain",
+         "computed": true
+        },
+        "id": {
+         "type": "string",
+         "description_kind": "plain",
+         "optional": true,
+         "computed": true
+        },
+        "name": {
+         "type": "string",
+         "description_kind": "plain",
+         "required": true
+        },
+        "region": {
+         "type": "string",
+         "description_kind": "plain",
+         "optional": true,
+         "computed": true
+        },
+        "rule": {
+         "type": [
+          "list",
+          [
+           "object",
+           {
+            "name": "string"
+           }
+          ]
+         ],
+         "description_kind": "plain",
+         "optional": true
+        },
+        "tags": {
+         "type": [
+          "map",
+          "string"
+         ],
+         "description_kind": "plain",
+         "optional": true
+        },
+        "tags_all": {
+         "type": [
+          "map",
+          "string"
+         ],
+         "description_kind": "plain",
+         "optional": true,
+         "computed": true
+        }
+       },
+       "block_types": {
+        "grant": {
+         "nesting_mode": "set",
+         "block": {
+          "attributes": {
+           "to": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+           }
+          },
+          "description_kind": "plain",
+          "deprecated": true
+         }
+        },
+        "lifecycle_rule": {
+         "nesting_mode": "list",
+         "block": {
+          "attributes": {
+           "days": {
+            "type": "number",
+            "description_kind": "plain",
+            "optional": true
+           },
+           "name": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+           }
+          },
+          "description_kind": "plain",
+          "block_types": {
+           "transition": {
+            "nesting_mode": "set",
+            "block": {
+             "attributes": {
+              "days": {
+               "type": "number",
+               "description_kind": "plain",
+               "optional": true
+              },
+              "storage_class": {
+               "type": "string",
+               "description_kind": "plain",
+               "required": true
+              }
+             },
+             "description_kind": "plain"
+            }
+           }
+          }
+         }
+        },
+        "logging": {
+         "nesting_mode": "list",
+         "block": {
+          "attributes": {
+           "prefix": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+           },
+           "target": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+           }
+          },
+          "description_kind": "plain"
+         }
+        },
+        "timeouts": {
+         "nesting_mode": "single",
+         "block": {
+          "attributes": {
+           "create": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+           },
+           "delete": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+           }
+          },
+          "description_kind": "plain"
+         }
+        },
+        "versioning": {
+         "nesting_mode": "list",
+         "block": {
+          "attributes": {
+           "enabled": {
+            "type": "bool",
+            "description_kind": "plain",
+            "optional": true
+           },
+           "mfa_delete": {
+            "type": "bool",
+            "description_kind": "plain",
+            "optional": true
+           }
+          },
+          "description_kind": "plain"
+         }
+        }
+       },
+       "description_kind": "plain"
+      }
+     },
+     "example_queue": {
+      "version": 0,
+      "block": {
+       "attributes": {
+        "delay": {
+         "type": "number",
+         "description_kind": "plain",
+         "optional": true
+        },
+        "id": {
+         "type": "string",
+         "description_kind": "plain",
+         "computed": true
+        },
+        "name": {
+         "type": "string",
+         "description_kind": "plain",
+         "required": true
+        }
+       },
+       "description_kind": "plain"
+      }
+     }
+    },
+    "data_source_schemas": {
+     "example_bucket": {
+      "version": 0,
+      "block": {
+       "attributes": {
+        "name": {
+         "type": "string",
+         "description_kind": "plain",
+         "required": true
+        },
+        "owner": {
+         "type": "string",
+         "description_kind": "plain",
+         "optional": true
+        }
+       }
+      }
+     }
+    }
+   },
+   "registry.terraform.io/hashicorp/pause": {
+    "resource_schemas": {
+     "pause_sleep": {
+      "version": 0,
+      "block": {
+       "attributes": {
+        "create_duration": {
+         "type": "string",
+         "description_kind": "plain",
+         "optional": true
+        },
+        "id": {
+         "type": "string",
+         "description_kind": "plain",
+         "computed": true
+        }
+       },
+       "description_kind": "plain"
+      }
+     }
+    }
+   },
+   "terraform.io/builtin/terraform": {
+    "resource_schemas": {
+     "terraform_data": {
+      "version": 0,
+      "block": {
+       "attributes": {
+        "id": {
+         "type": "string",
+         "description_kind": "plain",
+         "computed": true
+        },
+        "input": {
+         "type": "dynamic",
+         "description_kind": "plain",
+         "optional": true
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "a resource that sets everything, and leaves the deprecated out",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n\n  timeouts {\n    create = \"10m\"\n    delete = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 0 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "arguments and blocks never set, and no timeouts",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name = var.name\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "region",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "rule",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "tags",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "lifecycle_rule",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "no_timeouts",
+     "path": "timeouts",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the resource takes a timeouts block and has none: add one"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "versioning",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 7 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a map is an argument and a block is a block, whatever their names",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name = var.name\n  region = var.region\n  rule = []\n  tags = {\n    logging    = \"no\"\n    versioning = \"no\"\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 1 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "an argument written as blocks is set",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  tags   = var.tags\n  rule {\n    name = \"one\"\n  }\n  rule {\n    name = \"two\"\n  }\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 0 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a dynamic block is the block it makes, and its content is looked into",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  dynamic \"logging\" {\n    for_each = var.logging == null ? [] : [var.logging]\n    iterator = log\n    content {\n      target = log.value.target\n    }\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.prefix",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 1 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a dynamic block in the content of a dynamic block",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n  dynamic \"lifecycle_rule\" {\n    for_each = var.rules\n    content {\n      name = lifecycle_rule.value.name\n      days = lifecycle_rule.value.days\n      dynamic \"transition\" {\n        for_each = lifecycle_rule.value.transitions\n        content {\n          storage_class = transition.value.storage_class\n        }\n      }\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "lifecycle_rule.transition.days",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 1 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a dynamic block with no content sets the block, and nothing in it",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  dynamic \"logging\" {\n    for_each = []\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.prefix",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.target",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 2 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a static and a dynamic block of one name are each looked into",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  logging {\n    target = \"first\"\n  }\n  dynamic \"logging\" {\n    for_each = var.more\n    content {\n      target = logging.value\n    }\n  }\n  logging {\n    target = \"third\"\n    prefix = \"logs/\"\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.prefix",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.prefix",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 2 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "blocks written on one line",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  logging { target = var.log_bucket }\n  lifecycle_rule { name = \"keep\" }\n  versioning { enabled = true }\n  timeouts { create = each.value.timeouts.create }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "lifecycle_rule.days",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "lifecycle_rule.transition",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging.prefix",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "versioning.mfa_delete",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 4 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "braces, names and equals signs that are not the resource's own",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name = \"${var.prefix}-${lower(join(\"-\", [for part in var.parts : \"{${part}}\"]))}\"\n  # region = \"commented out\"\n  // tags = {}\n  /* rule = []\n     logging {\n       target = \"commented out\"\n     }\n  */\n  tags = { for key, value in var.tags : key => value if value != \"}\" }\n  rule = jsondecode(<<-JSON\n    [{ \"name\": \"one\" }]\n    }\n    region = \"in a heredoc\"\n    versioning {\n  JSON\n  )\n  lifecycle_rule {\n    name = <<EOT\nlogging {\n  target = \"in a heredoc\"\n}\nEOT\n    days = (\n      var.days == null\n      ? 30 # region = \"in brackets\"\n      : var.days\n    )\n    transition {\n      days          = 10\n      storage_class = \"COLD\" /* prefix = 1 */\n    }\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "region",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "logging",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "versioning",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 3 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "Terraform's own arguments and blocks are not the provider's",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  for_each   = var.queues\n  provider   = example.other\n  depends_on = [example_bucket.this]\n  name       = each.key\n  delay      = each.value.delay\n\n  lifecycle {\n    ignore_changes  = [delay]\n    prevent_destroy = true\n  }\n\n  connection {\n    host = self.name\n  }\n\n  provisioner \"local-exec\" {\n    command = \"echo ${self.name}\"\n  }\n}\n\nresource \"example_queue\" \"counted\" {\n  count = var.enabled ? 1 : 0\n  name  = \"one\"\n  delay = 0\n}\n"
+   },
+   "exclusions": null,
+   "problems": [],
+   "checked": 2,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 2 resource blocks checked, 0 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "a deprecated argument and block still set",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  acl = \"private\"\n  grant {\n  }\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "deprecated",
+     "path": "acl",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has deprecated it: stop setting it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "deprecated",
+     "path": "grant",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has deprecated it: stop setting it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "missing",
+     "path": "grant.to",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 3 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "what the provider does not have",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  colour = \"blue\"\n  arn    = \"set, though the provider works it out\"\n  website {\n    index = \"index.html\"\n  }\n  dynamic \"cors\" {\n    for_each = var.cors\n    content {\n      origin = cors.value\n    }\n  }\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n    format = \"json\"\n    fields {\n      name = \"time\"\n    }\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "colour",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "logging.format",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "logging.fields",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "cors",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "website",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 5 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "timeouts is not looked into",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n\n  timeouts {\n    update = \"1h\"\n  }\n}\n"
+   },
+   "exclusions": null,
+   "problems": [],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 0 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "id and tags_all are ignored at every depth",
+   "files": {
+    "main.tf": "resource \"pause_sleep\" \"this\" {\n  create_duration = \"30s\"\n}\n"
+   },
+   "exclusions": null,
+   "problems": [],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/pause"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 0 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "exclusions hide what is missing, for every resource of the type",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"one\" {\n  name = \"one\"\n  timeouts {\n    create = \"10m\"\n  }\n}\n\nresource \"example_bucket\" \"two\" {\n  name = \"two\"\n  tags = var.tags\n  logging {\n    target = var.log_bucket\n  }\n  timeouts {\n    create = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": "# Gaps left on purpose.\n\nexclusions:\n  - path: example_bucket.region\n    reason: The provider's own region is always right here.\n  - path: example_bucket.rule\n    reason: Rules are their own module.\n  - path: example_bucket.lifecycle_rule\n    reason: >-\n      Lifecycle rules are their own module,\n      which this one is used beside.\n  - path: example_bucket.logging.prefix\n    reason: 'One bucket per source: no prefix.'\n  - path: example_bucket.versioning\n    reason: \"Versioned by the account's own baseline.\"\n",
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.one",
+     "kind": "missing",
+     "path": "tags",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.one",
+     "kind": "missing",
+     "path": "logging",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 2,
+   "excluded": 5,
+   "left_out": 4,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 2 resource blocks checked, 2 problems, 5 documented exclusions, 4 deprecated arguments left out"
+  },
+  {
+   "name": "only what is missing can be excluded",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n  acl    = \"private\"\n  colour = \"blue\"\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: example_bucket.acl\n    reason: Still wanted.\n  - path: example_bucket.colour\n    reason: Still wanted.\n  - path: example_bucket.timeouts\n    reason: The defaults are fine.\n",
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "deprecated",
+     "path": "acl",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has deprecated it: stop setting it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "unknown",
+     "path": "colour",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider's schema has no such argument or block: remove it"
+    },
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_bucket.this",
+     "kind": "no_timeouts",
+     "path": "timeouts",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the resource takes a timeouts block and has none: add one"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.acl",
+     "provider": null,
+     "message": "it is excluded, but only what is missing can be, and this is deprecated: stop setting it"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.colour",
+     "provider": null,
+     "message": "it is excluded, but only what is missing can be, and this is unknown: remove it"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.timeouts",
+     "provider": null,
+     "message": "it is excluded, but only what is missing can be, and this is no_timeouts: add one"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 1,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 6 problems, 0 documented exclusions, 1 deprecated arguments left out"
+  },
+  {
+   "name": "an exclusion that hides nothing says why",
+   "files": {
+    "main.tf": "resource \"example_bucket\" \"this\" {\n  name   = var.name\n  region = var.region\n  rule   = var.rules\n  tags   = var.tags\n\n  lifecycle_rule {\n    name = \"expire\"\n    days = 30\n\n    transition {\n      days          = 10\n      storage_class = \"COLD\"\n    }\n  }\n\n  logging {\n    target = var.log_bucket\n    prefix = \"logs/\"\n  }\n\n  versioning {\n    enabled    = true\n    mfa_delete = false\n  }\n\n  timeouts {\n    create = \"10m\"\n    delete = \"10m\"\n  }\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: example_bucket.region\n    reason: It is set now.\n  - path: example_bucket.acl\n    reason: Deprecated, and left out.\n  - path: example_bucket.grant\n    reason: Deprecated, and left out.\n  - path: example_bucket.this.region\n    reason: Written with the resource's name.\n  - path: example_bucket.logging.format\n    reason: The provider has no such argument.\n  - path: example_bucket.website.index\n    reason: The provider has no such block.\n  - path: example_queue.delay\n    reason: No queue is managed here.\n  - path: example_topic.name\n    reason: No such resource type.\n  - path: example_bucket\n    reason: Only a resource type.\n",
+   "problems": [
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket",
+     "provider": null,
+     "message": "it is excluded, but example_bucket has no such argument or block: check the path"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.acl",
+     "provider": null,
+     "message": "it is excluded, but it is deprecated, and leaving that out is no gap: remove it"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.grant",
+     "provider": null,
+     "message": "it is excluded, but it is deprecated, and leaving that out is no gap: remove it"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.logging.format",
+     "provider": null,
+     "message": "it is excluded, but example_bucket has no such argument or block: check the path"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.region",
+     "provider": null,
+     "message": "it is excluded but is not a gap any more: remove the entry"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.this.region",
+     "provider": null,
+     "message": "it is excluded, but example_bucket has no such argument or block: check the path"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_bucket.website.index",
+     "provider": null,
+     "message": "it is excluded, but example_bucket has no such argument or block: check the path"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_queue.delay",
+     "provider": null,
+     "message": "it is excluded, but no example_queue is checked in this module: a path starts with the resource type, and names no resource"
+    },
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "example_topic.name",
+     "provider": null,
+     "message": "it is excluded, but no example_topic is checked in this module: a path starts with the resource type, and names no resource"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 2,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 9 problems, 0 documented exclusions, 2 deprecated arguments left out"
+  },
+  {
+   "name": "a second provider's resources are checked, and Terraform's own is not",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n\nresource \"pause_sleep\" \"after\" {\n  depends_on = [example_queue.this]\n}\n\nresource \"terraform_data\" \"this\" {\n  input = example_queue.this.name\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "main.tf",
+     "line": 1,
+     "resource": "example_queue.this",
+     "kind": "missing",
+     "path": "delay",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "main.tf",
+     "line": 5,
+     "resource": "pause_sleep.after",
+     "kind": "missing",
+     "path": "create_duration",
+     "provider": "registry.terraform.io/hashicorp/pause",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 2,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example",
+    "registry.terraform.io/hashicorp/pause"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 2 resource blocks checked, 2 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "a resource type the schema lacks is not checked, and a warning says so",
+   "files": {
+    "main.tf": "resource \"other_thing\" \"one\" {\n  name = \"one\"\n}\n\nresource \"other_thing\" \"two\" {\n  name = \"two\"\n}\n\nresource \"another_thing\" \"this\" {}\n\nresource \"example_queue\" \"this\" {\n  name  = \"one\"\n  delay = 0\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: other_thing.size\n    reason: Not in the schema.\n",
+   "problems": [
+    {
+     "file": ".schema-coverage.yaml",
+     "line": null,
+     "resource": null,
+     "kind": "stale_exclusion",
+     "path": "other_thing.size",
+     "provider": null,
+     "message": "it is excluded, but no other_thing is checked in this module: a path starts with the resource type, and names no resource"
+    }
+   ],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [
+    "1 resource block of type another_thing not checked: the schema has no another_thing",
+    "2 resource blocks of type other_thing not checked: the schema has no other_thing"
+   ],
+   "summary": "schema coverage: 1 resource blocks checked, 1 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "only resources, in the folder's own .tf files, in name order",
+   "files": {
+    "b.tf": "resource \"example_queue\" \"b\" {\n  name = \"b\"\n}\n",
+    "a.tf": "# A comment first.\n\nlocals {\n  name = \"a\"\n}\n\ndata \"example_bucket\" \"this\" {\n  name = local.name\n}\n\nmodule \"inner\" {\n  source = \"./modules/inner\"\n}\n\nresource \"example_queue\" \"z\" {\n  name = \"z\"\n}\n\nresource \"example_queue\" \"a\" {\n  name = \"a\"\n}\n",
+    "modules/inner/main.tf": "resource \"example_queue\" \"inner\" {\n  name = \"inner\"\n}\n",
+    "examples/minimal/main.tf": "resource \"example_queue\" \"example\" {\n  name = \"example\"\n}\n",
+    "main.tf.json": "{\"resource\": {\"example_queue\": {\"json\": {\"name\": \"json\"}}}}\n",
+    "notes.txt": "resource \"example_queue\" \"notes\" {\n  name = \"notes\"\n}\n"
+   },
+   "exclusions": null,
+   "problems": [
+    {
+     "file": "a.tf",
+     "line": 15,
+     "resource": "example_queue.z",
+     "kind": "missing",
+     "path": "delay",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "a.tf",
+     "line": 19,
+     "resource": "example_queue.a",
+     "kind": "missing",
+     "path": "delay",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    },
+    {
+     "file": "b.tf",
+     "line": 1,
+     "resource": "example_queue.b",
+     "kind": "missing",
+     "path": "delay",
+     "provider": "registry.terraform.io/hashicorp/example",
+     "message": "the provider has it and the module never sets it: expose it, or list it in .schema-coverage.yaml with the reason"
+    }
+   ],
+   "checked": 3,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 3 resource blocks checked, 3 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "no resources",
+   "files": {
+    "variables.tf": "variable \"name\" {\n  type = string\n}\n"
+   },
+   "exclusions": "# Nothing is excluded.\n",
+   "problems": [],
+   "checked": 0,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [],
+   "warnings": [],
+   "summary": "schema coverage: 0 resource blocks checked, 0 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "an exclusions file with an empty list",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name  = \"one\"\n  delay = 0\n}\n"
+   },
+   "exclusions": "exclusions: []\n",
+   "problems": [],
+   "checked": 1,
+   "excluded": 0,
+   "left_out": 0,
+   "providers": [
+    "registry.terraform.io/hashicorp/example"
+   ],
+   "warnings": [],
+   "summary": "schema coverage: 1 resource blocks checked, 0 problems, 0 documented exclusions, 0 deprecated arguments left out"
+  },
+  {
+   "name": "an exclusion with no reason",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: example_queue.delay\n",
+   "error": ".schema-coverage.yaml: every exclusion needs a path and a reason: {\"path\": \"example_queue.delay\"}"
+  },
+  {
+   "name": "an exclusion with a blank reason",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: example_queue.delay\n    reason: '  '\n",
+   "error": ".schema-coverage.yaml: every exclusion needs a path and a reason: {\"path\": \"example_queue.delay\", \"reason\": \"  \"}"
+  },
+  {
+   "name": "an exclusion with no path",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n"
+   },
+   "exclusions": "exclusions:\n  - reason: Not wanted.\n",
+   "error": ".schema-coverage.yaml: every exclusion needs a path and a reason: {\"reason\": \"Not wanted.\"}"
+  },
+  {
+   "name": "exclusions that are not a list",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n"
+   },
+   "exclusions": "exclusions:\n  example_queue.delay: Not wanted.\n",
+   "error": ".schema-coverage.yaml: exclusions is not a list"
+  },
+  {
+   "name": "exclusions that are not YAML",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n}\n"
+   },
+   "exclusions": "exclusions:\n  - path: [example_queue.delay\n",
+   "error": ".schema-coverage.yaml: not YAML: the [ never closed by ] at line 2, column 11"
+  },
+  {
+   "name": "a file whose block does not close",
+   "files": {
+    "main.tf": "resource \"example_queue\" \"this\" {\n  name = \"one\"\n"
+   },
+   "exclusions": null,
+   "error": "main.tf: line 1: a block is not closed"
+  },
+  {
+   "name": "a folder with no .tf files",
+   "files": {
+    "README.md": "# Nothing here\n"
+   },
+   "exclusions": null,
+   "error": ". has no .tf files"
+  }
+ ]
+}

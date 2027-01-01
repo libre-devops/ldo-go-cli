@@ -64,7 +64,7 @@ is written down in [How it differs](docs/differences.md).
 | `ldo-go planner` | Microsoft Planner: plans, buckets, tasks, and a task for each Message Center post, or one a month summing them up | [message center](docs/message-center.md#raising-tasks) |
 | `ldo-go jira` | Jira Cloud: issues by JQL or project, one issue with its description as Markdown, projects; assign, transition, label and comment on issues, with `--write` | [atlassian](docs/atlassian.md) |
 | `ldo-go confluence` | Confluence Cloud: spaces, pages, one page as Markdown, CQL search | [atlassian](docs/atlassian.md) |
-| `ldo-go terraform` | a Terraform module's variables and outputs in name order, and its README from HEADER.md and terraform-docs | [terraform](docs/terraform.md) |
+| `ldo-go terraform` | a Terraform module's variables and outputs in name order, its README from HEADER.md and terraform-docs, and whether it exposes every argument and block its providers offer (`ldo-go terraform coverage`) | [terraform](docs/terraform.md) |
 | `ldo-go terraform policy` | Terraform policies and their tests offline: their layout, the Libre DevOps standard, tfpolicy's own checks, and whether a test would notice each policy going wrong | [terraform](docs/terraform.md#terraform-policies) |
 | `ldo-go az` | switch the Azure CLI between profiles | [signing in](docs/authentication.md) |
 | `ldo-go network test` | test the way out through a corporate proxy: the proxy, the certificates, each service | [network](docs/network.md) |
@@ -98,7 +98,8 @@ go install github.com/libre-devops/ldo-go-cli/cmd/ldo-go@latest
 
 Or from the source, with [just](https://github.com/casey/just): `just build` writes
 `bin/ldo-go`. The Azure CLI is needed only for `azure-cli` profiles, terraform-docs only for
-`ldo-go terraform docs`, and tfpolicy and terraform only for `ldo-go terraform policy`.
+`ldo-go terraform docs`, tfpolicy and terraform only for `ldo-go terraform policy`, and
+terraform for `ldo-go terraform coverage` only when no schema file is given.
 
 ## Quickstart
 

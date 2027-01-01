@@ -255,7 +255,7 @@ func load(path string) (*Source, error) {
 	file, err := textfiles.Read(path)
 	var notText *textfiles.NotTextError
 	if errors.As(err, &notText) {
-		return &Source{Path: path, Body: &Body{}, Err: &UnreadableError{notText.Line, "this is not UTF-8 text"}}, nil
+		return &Source{Path: path, Body: &Body{}, Err: &UnreadableError{Line: notText.Line, Reason: "this is not UTF-8 text"}}, nil
 	}
 	if err != nil {
 		return nil, err

@@ -4,7 +4,8 @@
 
 `ldo-go terraform` keeps a Terraform (or OpenTofu) module's files tidy the way its README
 expects: its variables and outputs in name order, and a README made of a hand-written
-`HEADER.md` above the tables terraform-docs writes. It also checks
+`HEADER.md` above the tables terraform-docs writes. It checks that a module
+[exposes everything its providers offer](#schema-coverage), and it checks
 [Terraform policies](#terraform-policies) and their tests. `sort`, `docs` and `policy fmt` are
 the only `ldo-go` commands that change files, and only the files of the folders named; nothing
 here signs in anywhere, plans or applies.
@@ -19,6 +20,8 @@ ldo-go terraform sort -r --check             # change nothing; exit 3 when a fil
 ldo-go terraform docs                        # README.md from HEADER.md and terraform-docs
 ldo-go terraform docs -r                     # and each folder beneath with a HEADER.md of its own
 ldo-go terraform docs -r --check             # change nothing; exit 3 when a README is out of date
+ldo-go terraform coverage                    # every argument and block of its resources exposed? exit 3 when not
+ldo-go terraform coverage --schema .ldo/schema.json   # held against a schema file, with no terraform needed
 ```
 
 A module's usual upkeep, as a `just` recipe in the module's own repository:
@@ -74,6 +77,96 @@ With `-r`, every folder beneath with a `HEADER.md` of its own (an example, a sub
 written too. `--header` and `--readme` name other files, found in each folder. `--check`
 changes nothing, and exits 3 when a README is out of date: when its top is not `HEADER.md`,
 or terraform-docs would write its tables differently.
+
+## Schema coverage
+
+`terraform coverage` checks that a module exposes everything its providers offer. Each
+`resource` in a folder's own `.tf` files is held against the schema of its provider:
+
+| Kind | What it is | What to do |
+| --- | --- | --- |
+| `missing` | an argument or a nested block the provider has, which the resource never sets | expose it, or list it as a gap left on purpose |
+| `no_timeouts` | a resource that takes a `timeouts` block and has none | add the block |
+| `deprecated` | a deprecated argument or block the resource still sets | stop setting it |
+| `unknown` | an argument or block the provider's schema does not have | remove it |
+| `stale_exclusion` | an entry of the exclusions file that hides no gap | remove the entry, or correct its path |
+
+An argument or block is set when the resource names it, whatever value it gives. A `dynamic`
+block is the block it makes, and its `content` is looked into; a list of objects written as
+blocks is the argument it is. Every block of a name is looked into by itself, so a static
+`logging` block and a `dynamic "logging"` each have to set all of its arguments. A deprecated
+argument that is left out is as it should be: it is counted, and never reported. `id` and
+`tags_all` are never expected, the arguments inside `timeouts` are the module's own choice,
+and Terraform's own (`for_each`, `count`, `depends_on`, `provider`, `lifecycle`,
+`provisioner`, `connection`) are not the provider's.
+
+Only the folder's own `.tf` files are read: not the folders beneath it (give each its own
+run), not `.tf.json` files, and not data sources. Several folders can be given at once.
+
+### The schema
+
+Without `--schema`, `ldo-go` asks terraform (or OpenTofu's `tofu`, when `terraform` is not
+on `PATH`) for the schema of the providers each folder is initialised with, which is what
+`terraform providers schema -json` writes. The folder has to be initialised already.
+`ldo-go` never runs `terraform init`: a folder that is not initialised is an error that says
+so. The versions come from the folder's `.terraform.lock.hcl`, and a line on stderr names
+them, so a run against the oldest provider a module allows reads differently from one
+against the newest:
+
+```text
+held against registry.terraform.io/hashicorp/aws 6.75.0
+schema coverage: 6 resource blocks checked, 0 problems, 2 documented exclusions, 0 deprecated arguments left out
+```
+
+With `--schema FILE`, every folder is held against that file and no tool is needed. A file
+does not say which versions it was written from, so they are shown as not known. A resource
+whose type the schema does not have is not checked, and a warning says so, apart from
+`terraform_data`, which is Terraform's own.
+
+### Gaps left on purpose
+
+A gap a module leaves on purpose goes in `.schema-coverage.yaml`, beside its `.tf` files,
+with the reason, so the decision is reviewed with the module:
+
+```yaml
+exclusions:
+  - path: aws_lb.access_logs.prefix
+    reason: One bucket per load balancer, so there is no prefix to choose.
+```
+
+A `path` is the resource type, then the argument or block, with nested blocks separated by
+dots. It names no resource, so two resources of one type share their exclusions. Only what
+is `missing` can be excluded. An entry that hides no gap is a problem too, so the file stays
+honest, and its message says why: the argument is set now, it is deprecated, the provider
+has no such argument, or the module has no resource of that type.
+
+### Output and exit codes
+
+Each problem is a row: the file and the resource's line, the resource, the kind, the path,
+and what to do. `-o json` adds the module's folder, the provider's address and its version:
+
+```bash
+ldo-go terraform coverage -o json             # for a script
+ldo-go terraform coverage modules/a modules/b # several folders, each with its own schema
+```
+
+It exits 0 when there is nothing to put right, 3 when it finds anything, so a pipeline can
+gate on it, and 1 when a folder cannot be checked.
+
+### Instead of schema_coverage.py
+
+It does what `schema_coverage.py`, the script each Libre DevOps module carried, did: it
+finds the same problems in the same order and ends with the same line, and it reads the same
+`.schema-coverage.yaml`. Four things differ. It exits 3 where the script exited 1. A
+`connection` block is Terraform's own here, where the script called it unknown. A resource
+type the schema lacks gets a warning, where the script said nothing. And an entry that hides
+no gap says why. As a `just` recipe in the module's own repository:
+
+```text
+schema-coverage:
+    terraform init -backend=false -input=false
+    ldo-go terraform coverage
+```
 
 ## Terraform policies
 

@@ -53,8 +53,8 @@ internal/microsoft/devices/  a composite, using entra, xdr and intune
 internal/microsoft/copilot/  a composite, using detections (its Kusto emulator tests)
 internal/servicenow/    the ServiceNow vendor, with instance/ and securityincidents/ on it
 internal/atlassian/     the Atlassian vendor, with jira/ and confluence/ on it
-internal/terraform/     modules as files: the HCL splitter and the tools, with sort/, docs/
-                        and policy/
+internal/terraform/     modules as files: the HCL splitter, the reader of blocks and the
+                        tools, with sort/, docs/, coverage/ and policy/
 internal/cli/           the ldo-go command: parses, calls a client, renders. No logic here.
 internal/fakes/         test fakes, one package per concern
 ```

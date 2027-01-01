@@ -21,7 +21,10 @@
 //   - pivot.json: microsoft/xdr's pivot (recorded in part in the Python repository, and
 //     never here)
 //   - incident-changes.json: microsoft/incidents' changes
-//   - tfpolicy-read.json and tfpolicy-lint.json: terraform/policy's reader, and its Lint
+//   - tfpolicy-read.json and tfpolicy-lint.json: terraform's reader, and terraform/policy's
+//     Lint
+//   - terraform-coverage.json: terraform/coverage (its cases are what the script the modules
+//     carried finds)
 package sharedcases
 
 import (

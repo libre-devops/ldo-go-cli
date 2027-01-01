@@ -4,6 +4,19 @@ Every change a user would notice goes under `## Unreleased`, which becomes the v
 section at a release. `ldo-go` follows the Python `ldo`: a change there that `ldo-go` takes
 is noted here too.
 
+## Unreleased
+
+### Added
+
+- `ldo-go terraform coverage` checks that a Terraform module exposes every argument and block of the
+  resources it manages. Each resource in a folder's own `.tf` files is held against the schema of its
+  provider, asked of terraform in a folder that is initialised already, or read from a file with
+  `--schema`. It finds what is missing, a `timeouts` block a resource could have, a deprecated argument
+  still set and one the provider does not have. A gap left on purpose goes in the module's
+  `.schema-coverage.yaml` with its reason, and an entry that hides no gap is found too, with why. It does
+  what the `schema_coverage.py` script in each Libre DevOps module did, finding the same problems with the
+  same last line, needs no Python, and exits 3 when it finds anything.
+
 ## 0.24.0
 
 ### Added

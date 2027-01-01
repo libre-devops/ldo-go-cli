@@ -88,6 +88,14 @@ func terraformModule(t *testing.T, h *harness) []string {
 	return []string{terraformfake.WriteModule(t, filepath.Join(t.TempDir(), "module"))}
 }
 
+// terraformCoverage is a module with a problem in a resource, and one in its exclusions
+// file, which has no line, resource or provider.
+func terraformCoverage(t *testing.T, h *harness) []string {
+	tools := terraformfake.New("terraform")
+	h.rt.LookPath, h.rt.Runner = tools.LookPath, tools
+	return []string{coverageModule(t, "module", coverageStale, true)}
+}
+
 // terraformPolicies is policies with findings that have a line and findings that have none,
 // from each check that gives both.
 func terraformPolicies(t *testing.T, h *harness) []string {
@@ -311,6 +319,7 @@ var shapeCases = []shapeCase{
 	{args: []string{"confluence", "search", "type = page"}, handler: siteShapes, env: atlassianfake.Env},
 	{args: []string{"terraform", "sort"}, setup: terraformModule},
 	{args: []string{"terraform", "docs"}, setup: terraformModule},
+	{args: []string{"terraform", "coverage"}, setup: terraformCoverage},
 	{args: []string{"terraform", "policy", "check"}, setup: terraformPolicies},
 	{args: []string{"terraform", "policy", "lint"}, setup: terraformPolicies},
 	{args: []string{"terraform", "policy", "validate"}, setup: invalidPolicies},

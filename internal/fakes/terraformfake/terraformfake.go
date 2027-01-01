@@ -1,6 +1,6 @@
 // Package terraformfake is a made-up Terraform module on disk, policies about one and their
-// tests, and stand-ins for the tools run on them: terraform fmt, terraform-docs and
-// tfpolicy, found on a fake PATH only when a test says they are there.
+// tests, and stand-ins for the tools run on them: terraform fmt and its provider schema,
+// terraform-docs and tfpolicy, found on a fake PATH only when a test says they are there.
 package terraformfake
 
 import (
@@ -15,7 +15,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/libre-devops/ldo-go-cli/internal/core/jsontext"
 	"github.com/libre-devops/ldo-go-cli/internal/core/process"
+	"github.com/libre-devops/ldo-go-cli/internal/core/yamltext"
+	"github.com/libre-devops/ldo-go-cli/internal/fakes/sharedcases"
 )
 
 // The module's files, as written: its variables and outputs out of order.
@@ -85,11 +88,92 @@ func write(t testing.TB, folder string, files map[string]string) string {
 // blocks.
 const Refused = "= ="
 
+// The providers of the shared coverage cases, by their addresses.
+const (
+	Example = "registry.terraform.io/hashicorp/example"
+	Pause   = "registry.terraform.io/hashicorp/pause"
+)
+
+// Lock is what terraform init writes beside a module: the version of each provider it chose.
+const Lock = `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "` + Example + `" {
+  version     = "1.2.3"
+  constraints = ">= 1.0.0"
+  hashes = [
+    "h1:6hxW2mbiFxqoI6MyMn0vIDqFXpYHoIsA4UjS0pDe3Ko=",
+  ]
+}
+
+provider "` + Pause + `" {
+  version = "0.4.0"
+  hashes = [
+    "h1:Vb0nOYXoXo3zTHgzHXLkVUGTU6qZPhEDQ1rkJzZJt7c=",
+  ]
+}
+`
+
+// NotInitialised is what terraform says, in a box, when asked for the schema of a folder it
+// has not initialised.
+const NotInitialised = "\x1b[31m╷\x1b[0m\n" +
+	"\x1b[31m│\x1b[0m \x1b[1m\x1b[31mError: \x1b[0m\x1b[1mInconsistent dependency lock file\x1b[0m\n" +
+	"\x1b[31m│\x1b[0m To make the initial dependency selections, run:\n" +
+	"\x1b[31m│\x1b[0m   terraform init\n" +
+	"\x1b[31m╵\x1b[0m\n"
+
+// schemaStore is where the terraform here keeps the schema of a folder it has initialised.
+var schemaStore = filepath.Join(".terraform", "schema.json")
+
+// CoverageSchema is the provider schema of the shared coverage cases, as terraform writes it.
+func CoverageSchema(t testing.TB) string {
+	t.Helper()
+	schema, _ := sharedcases.File(t, "terraform-coverage").Get("schema")
+	return jsontext.Dumps(schema, 0)
+}
+
+// CoverageCase is the shared coverage case of this name.
+func CoverageCase(t testing.TB, name string) yamltext.Ordered {
+	t.Helper()
+	for _, found := range sharedcases.Cases(t, "terraform-coverage") {
+		if sharedcases.Name(found) == name {
+			return found
+		}
+	}
+	t.Fatalf("no shared coverage case named %q", name)
+	return nil
+}
+
+// WriteCase writes the module of a shared coverage case in folder: its files, and its
+// exclusions when it has them. With initialised, as terraform init leaves it too: a lock
+// file, and the schema of its providers where the terraform here finds it.
+func WriteCase(t testing.TB, folder string, found yamltext.Ordered, initialised bool) string {
+	t.Helper()
+	files := map[string]string{}
+	listed, _ := found.Get("files")
+	held, _ := listed.(yamltext.Ordered)
+	for _, pair := range held {
+		files[pair.Key], _ = pair.Value.(string)
+	}
+	if exclusions, _ := found.Get("exclusions"); exclusions != nil {
+		files[".schema-coverage.yaml"], _ = exclusions.(string)
+	}
+	if initialised {
+		files[".terraform.lock.hcl"] = Lock
+		files[filepath.ToSlash(schemaStore)] = CoverageSchema(t)
+	}
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return write(t, folder, files)
+}
+
 // Tools stand in for PATH and for running a program: terraform fmt formats nothing (and
 // says Formatted), or with -list=false drops the blanks that end a line in .tf files;
 // terraform-docs writes Generated between a README's markers, or with --output-check fails
-// as the real one does when the README differs; and tfpolicy judges policies as the real one
-// does, with no provider and no network.
+// as the real one does when the README differs; terraform providers schema writes the schema
+// of a folder WriteCase initialised, and fails as the real one does in any other; and
+// tfpolicy judges policies as the real one does, with no provider and no network.
 type Tools struct {
 	mu        sync.Mutex
 	present   []string
@@ -128,6 +212,9 @@ func (t *Tools) Run(_ context.Context, request process.Request) (process.Result,
 	if strings.HasSuffix(request.Path, "tfpolicy") {
 		return judge(request.Args)
 	}
+	if slices.Contains(request.Args, "providers") {
+		return schemaOf(strings.TrimPrefix(request.Args[0], "-chdir="))
+	}
 	if slices.Contains(request.Args, "-list=false") {
 		return format(request)
 	}
@@ -136,6 +223,16 @@ func (t *Tools) Run(_ context.Context, request process.Request) (process.Result,
 		out.WriteString(file + "\n")
 	}
 	return process.Result{Stdout: out.String()}, nil
+}
+
+// schemaOf is the provider schema of a folder WriteCase initialised: any other fails as the
+// real terraform does.
+func schemaOf(folder string) (process.Result, error) {
+	data, err := os.ReadFile(filepath.Join(folder, schemaStore))
+	if err != nil {
+		return process.Result{ExitCode: 1, Stderr: NotInitialised}, nil
+	}
+	return process.Result{Stdout: string(data)}, nil
 }
 
 func (t *Tools) docs(args []string) (process.Result, error) {

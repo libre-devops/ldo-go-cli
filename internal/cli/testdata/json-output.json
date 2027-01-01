@@ -1481,6 +1481,19 @@
       "web_service_access_only": "string"
     }
   },
+  "terraform coverage": [
+    {
+      "file": "string",
+      "kind": "string",
+      "line": "null|number",
+      "message": "string",
+      "module": "string",
+      "path": "string",
+      "provider": "null|string",
+      "provider_version": "null|string",
+      "resource": "null|string"
+    }
+  ],
   "terraform docs": [
     {
       "folder": "string",
